@@ -1586,9 +1586,12 @@ function startConv(node, clickedBtn) {
 
   const delay = clickedBtn ? 520 : 100;
   if (node === 'surprise') {
-    const pick = SURPRISE[Math.floor(Math.random()*SURPRISE.length)];
+    const shuffled = [...SURPRISE].sort(() => Math.random()-.5);
+    const pick = shuffled[0];
+    const altPick = shuffled[1];
+    const altResult = { ...TREE[altPick].result, _isSurpriseAlt: true };
     setTimeout(() => {
-      typeSeq(["nie pytam – po prostu wiem co lubisz 😎", "oto mój typ na dziś wieczór:"], () => showResult(TREE[pick].result));
+      typeSeq(["nie pytam – po prostu wiem co lubisz 😎", "oto mój typ na dziś wieczór:"], () => showResult({ ...TREE[pick].result, _alt: altResult }));
     }, delay);
   } else {
     setTimeout(() => renderNode('start'), delay);
@@ -1728,8 +1731,11 @@ function showResult(r) {
           playClick();
           restartEl.style.display = 'none';
           addBubble('u', 'Już to widziałem/am');
+          const seenMsgs = r._alt._isSurpriseAlt
+            ? ["aha, ten znasz... dobra, losujemy jeszcze raz 🎲", "mam dla Ciebie coś innego:"]
+            : ["aha, widziałeś/aś? to dobrze – znaczy masz gust 😄", "to spróbuj czegoś w podobnym klimacie:"];
           setTimeout(() => {
-            typeSeq(["dobra, to w podobnym stylu – mam coś innego dla Ciebie:"], () => {
+            typeSeq(seenMsgs, () => {
               showResult(r._alt);
             });
           }, 400);
