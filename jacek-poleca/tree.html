@@ -219,9 +219,13 @@ function saveChanges() {
   const overrides = {};
   Object.keys(defaults).forEach(k => {
     const entry = {};
-    ['main','alt'].forEach(t => {
-      if (current[k][t].title !== defaults[k][t].title || current[k][t].url !== defaults[k][t].url) {
-        entry[t] = { title: current[k][t].title, url: current[k][t].url };
+    [['main','result'],['alt','alt']].forEach(([src, dest]) => {
+      const c = current[k][src], d = defaults[k][src];
+      const changed = c.title !== d.title || c.url !== d.url;
+      const tipChanged = (c.tip || '') !== (d.tip || '');
+      if (changed || tipChanged) {
+        entry[dest] = { title: c.title, url: c.url };
+        if (c.tip) entry[dest].tip = c.tip;
       }
     });
     if (Object.keys(entry).length) overrides[k] = entry;
@@ -332,8 +336,31 @@ function makeRow(rowData, isMain, key, path) {
   tr.appendChild(posterTd);
   setPoster(wrap, rowData.url);
 
+  // tip (only on main row)
+  if (isMain) {
+    const tipTd = document.createElement('td');
+    tipTd.colSpan = 5;
+    tipTd.style.cssText = 'padding: 0 10px 8px; border-top: none;';
+    const tipInput = document.createElement('input');
+    tipInput.type = 'text';
+    tipInput.placeholder = 'Komentarz Jacka (opcjonalnie)…';
+    tipInput.value = rowData.tip || '';
+    tipInput.style.cssText = 'width:100%; font-family:inherit; font-size:12px; font-style:italic; color:#555; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
+    tipInput.addEventListener('input', () => {
+      current[key][type].tip = tipInput.value.trim() || undefined;
+      markChanged();
+    });
+    tipTd.appendChild(tipInput);
+    // insert tip row after main row
+    const tipTr = document.createElement('tr');
+    tipTr.className = 'tip-row';
+    tipTr.appendChild(tipTd);
+    tr._tipTr = tipTr;
+  }
+
   function markChanged() {
-    const isChanged = current[key][type].title !== defaults[key][type].title || current[key][type].url !== defaults[key][type].url;
+    const c = current[key][type], d = defaults[key][type];
+    const isChanged = c.title !== d.title || c.url !== d.url || (c.tip||'') !== (d.tip||'');
     tr.classList.toggle('changed', isChanged);
     updateChangesBadge();
   }
@@ -410,7 +437,9 @@ DATA.forEach(section => {
       tbody.appendChild(subRow);
       lastSubcat = subcat;
     }
-    tbody.appendChild(makeRow(row.main, true,  row.key, row.path));
+    const mainRow = makeRow(row.main, true,  row.key, row.path);
+    tbody.appendChild(mainRow);
+    if (mainRow._tipTr) tbody.appendChild(mainRow._tipTr);
     tbody.appendChild(makeRow(row.alt,  false, row.key, row.path));
   });
 
