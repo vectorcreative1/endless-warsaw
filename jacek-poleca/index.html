@@ -379,7 +379,7 @@ body.chat-active #bg-mobile img {
 .rc-tags   { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:11px; }
 .rc-tag    { background:var(--yellow); color:var(--black); font-size:10px; font-weight:800; padding:3px 9px; border-radius:100px; }
 .rc-desc   { font-size:13px; line-height:1.6; color:#333; margin-bottom:13px; }
-.rc-tip    { font-size:12px; font-style:italic; color:#555; margin-bottom:10px; padding-left:10px; border-left:2px solid #F3B702; line-height:1.5; }
+.rc-tip    { font-size:12px; font-style:italic; color:#666; margin-bottom:12px; padding:8px 12px; background:#fffbe8; border-radius:8px; line-height:1.6; }
 .rc-where  { font-size:12px; font-weight:700; color:#666; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .rc-where-badge { background:var(--navy); color:var(--white); padding:3px 10px; border-radius:100px; font-size:11px; font-weight:700; }
 
@@ -1099,6 +1099,7 @@ const TREE = {
       title:"Sex Education", orig:"Sex Education · Netflix · od 2019",
       tags:["Coming-of-age","Komedia","Ciepły"],
       desc:"Syn seksuologa zostaje nieformalnym doradcą szkolnym. Śmieszne, mądre i zaskakująco wzruszające.",
+      tip:"ten serial rozbiera na czynniki pierwsze to, jak dorasta się dziś – z humorem i bez ściemy.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1117,6 +1118,7 @@ const TREE = {
       title:"Barry", orig:"Barry · HBO · 2018–2023",
       tags:["Czarny humor","Kryminał","Oryginalny"],
       desc:"Płatny zabójca próbuje zostać aktorem. Absurdalny, brutalny i uzależniający jak nic innego.",
+      tip:"Bill Hader wymyślił własny gatunek – coś między komedią, dramatem i thrillerem.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
     alt: {
@@ -1135,6 +1137,7 @@ const TREE = {
       title:"The Good Place", orig:"The Good Place · NBC · 2016–2020",
       tags:["Fantasy","Komedia","Filozoficzny"],
       desc:"Kobieta trafia do raju przez pomyłkę. Serial o etyce i duszy, który gwarantuje śmiech na każdym odcinku.",
+      tip:"rzadko zdarza się komedia, która zostaje z Wami po napisach – ta zostaje.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1191,6 +1194,7 @@ const TREE = {
       title:"Nasz Planet", orig:"Our Planet · Netflix · 2019",
       tags:["Przyrodniczy","Dokument","Spektakularny"],
       desc:"David Attenborough i obrazy, od których szczęka opada. Najpiękniej sfilmowany dokument przyrodniczy w historii.",
+      tip:"David Attenborough i przyroda w najlepszym wydaniu – oglądajcie na dużym ekranie.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1208,6 +1212,7 @@ const TREE = {
       title:"Bo Burnham: Inside", orig:"Bo Burnham: Inside · Netflix · 2021",
       tags:["Stand-up","Muzyczny","Wyjątkowy"],
       desc:"Jednoosobowy show nagrany w izolacji. Zabawny, wzruszający i niepokojący jednocześnie.",
+      tip:"Bo Burnham nakręcił to sam w lockdownie – i zrobił coś, czego nikt się nie spodziewał.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1225,6 +1230,7 @@ const TREE = {
       title:"Dylemat społeczny", orig:"The Social Dilemma · Netflix · 2020",
       tags:["Dokument","Społeczny","Niepokojący"],
       desc:"Twórcy Facebooka i Instagrama opowiadają, jak zaprojektowali uzależnienie. Obowiązkowy.",
+      tip:"po tym filmie inaczej patrzysz na telefon w dłoni – i na własne nawyki.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1242,6 +1248,7 @@ const TREE = {
       title:"RuPaul's Drag Race", orig:"RuPaul's Drag Race · od 2009",
       tags:["Talent show","Rozrywka","Kolorowy"],
       desc:"Najsłynniejszy konkurs dragowy świata. Kreatywność i kostiumy, które trzeba zobaczyć.",
+      tip:"guilty pleasure, które wciąga jak narkotyk – każdy odcinek to osobne show.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1259,6 +1266,7 @@ const TREE = {
       title:"Chef's Table", orig:"Chef's Table · Netflix · od 2015",
       tags:["Kulinarny","Dokument","Inspirujący"],
       desc:"Portrety najlepszych szefów kuchni świata. Kino dokumentalne w najczystszej formie.",
+      tip:"kamera, jedzenie i dobre opowiadanie historii – rzadko się to tak zdarza.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1278,6 +1286,7 @@ const TREE = {
       title:"Kingsman: Tajne służby", orig:"Kingsman · Matthew Vaughn · 2014",
       tags:["Szpiegowski","Akcja","Stylowy"],
       desc:"Młody chłopak zostaje werbowany do tajnej organizacji szpiegowskiej. Stylowe, dowcipne i pełne akcji.",
+      tip:"szpiegowski film z dystansem do siebie – elegancja i humor w jednym.",
       channel:"Disney+", badge:"VOD Disney+"
     },
     alt: {
@@ -1296,6 +1305,7 @@ const TREE = {
       title:"Największy showman", orig:"The Greatest Showman · 2017",
       tags:["Musical","Familijny","Feel-good"],
       desc:"P.T. Barnum buduje cyrk marzeń. Muzycznie, kolorowo i wzruszająco.",
+      tip:"Pixar w szczytowej formie – płaczą dorośli, nie dzieci.",
       channel:"Disney+", badge:"VOD Disney+"
     },
     alt: {
@@ -1371,6 +1381,7 @@ const TREE = {
       title:"Matrix", orig:"Matrix · Wachowski · 1999",
       tags:["Sci-Fi","Akcja","Kultowy"],
       desc:"Czy rzeczywistość jest prawdziwa? Klasyk kina sci-fi, który zmienił wszystko.",
+      tip:"Matrix to nie tylko akcja – to filozofia w kostiumie science fiction.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
     alt: {
@@ -1389,6 +1400,7 @@ const TREE = {
       title:"Władca Pierścieni: Drużyna Pierścienia", orig:"LOTR: Fellowship · Peter Jackson · 2001",
       tags:["Fantasy","Epicki","Klasyk"],
       desc:"Hobit rusza w podróż, żeby zniszczyć Jeden Pierścień. Absolutny klasyk gatunku.",
+      tip:"trzy filmy, jeden świat – jeśli jeszcze nie widzieliście, macie przed sobą coś wyjątkowego.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
     alt: {
@@ -1407,6 +1419,7 @@ const TREE = {
       title:"Gdzie jest Nemo", orig:"Finding Nemo · Pixar · 2003",
       tags:["Animacja","Familijny","Feel-good"],
       desc:"Ojciec wyrusza przez ocean by znaleźć syna. Pixar w absolutnej formie – wzruszające dla każdego.",
+      tip:"Pixar potrafi opowiedzieć o stracie tak, że nie możesz tego zapomnieć.",
       channel:"Disney+", badge:"VOD Disney+"
     },
     alt: {
@@ -1426,6 +1439,7 @@ const TREE = {
       title:"Greys Anatomy", orig:"Grey's Anatomy · ABC · od 2005",
       tags:["Romans","Dramat medyczny","Długi"],
       desc:"Chirurdzy, miłości i codzienne dramaty w szpitalu. Wciągający serial, przy którym nie widzisz jak leci czas.",
+      tip:"Grey's Anatomy to maraton, nie sprint – dajcie sobie kilka odcinków zanim ocenicie.",
       channel:"Disney+", badge:"VOD Disney+"
     },
     alt: {
@@ -1483,6 +1497,7 @@ const TREE = {
       title:"Wild Wild Country", orig:"Wild Wild Country · Netflix · 2018",
       tags:["Historyczny","Dokument","Szokujący"],
       desc:"Sekta religijna przejmuje miasto w Oregonie. Brzmi nieprawdopodobnie – bo jest nieprawdopodobne.",
+      tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1521,6 +1536,7 @@ const TREE = {
       title:"My Next Guest Needs No Introduction", orig:"David Letterman · Netflix · od 2018",
       tags:["Talk show","Wywiady","Prestiżowy"],
       desc:"David Letterman rozmawia z największymi postaciami świata. Długo, głęboko i naprawdę ciekawie.",
+      tip:"Letterman pyta inaczej niż wszyscy – rozmowy z prawdziwą głębią.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1539,6 +1555,7 @@ const TREE = {
       title:"Our Universe", orig:"Our Universe · Netflix · 2022",
       tags:["Nauka","Przyroda","Spektakularny"],
       desc:"Morgan Freeman oprowadza po kosmosie i naturze. Zdjęcia i muzyka na poziomie kinowym.",
+      tip:"kosmos nigdy nie wyglądał tak pięknie – i tak blisko.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1557,6 +1574,7 @@ const TREE = {
       title:"Get Back", orig:"The Beatles: Get Back · Disney+ · 2021",
       tags:["Muzyczny","Dokument","Legendarny"],
       desc:"Peter Jackson oddaje 60 godzin sesji nagraniowej Beatlesów. Oglądasz, jak rodzą się arcydzieła.",
+      tip:"trzy godziny z Beatlesami w studio – i ani chwili nudy.",
       channel:"Disney+", badge:"VOD Disney+"
     },
     alt: {
@@ -1575,6 +1593,7 @@ const TREE = {
       title:"Parts Unknown", orig:"Anthony Bourdain: Parts Unknown · CNN · 2013–2018",
       tags:["Podróże","Kulinaria","Autentyczny"],
       desc:"Bourdain jedzie tam gdzie nikt inny – jedzenie jako klucz do kultury. Każdy odcinek to małe arcydzieło.",
+      tip:"Bourdain to nie kulinarne show – to reportaż o ludziach i miejscach.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -1593,6 +1612,7 @@ const TREE = {
       title:"Formula 1: Drive to Survive", orig:"Formula 1: Drive to Survive · Netflix · od 2019",
       tags:["Motoryzacja","Sport","Dramat"],
       desc:"Kulisy sezonu F1 – kłótnie, polityka i wyścigi. Nawet nie musisz znać sportu żeby być wciągniętym.",
+      tip:"nawet jeśli nie interesujesz się F1 – za kulisami jest prawdziwy dramat.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
