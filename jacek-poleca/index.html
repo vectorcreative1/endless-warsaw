@@ -523,7 +523,7 @@ body.chat-active #bg-mobile img {
 #restart button:active { transform: scale(.98); }
 
 #top-links {
-  position: fixed; top: 16px; left: 20px; z-index: 100;
+  position: fixed; top: 16px; left: 60px; z-index: 100;
   display: flex; align-items: center; gap: 24px;
 }
 .top-link-main {
@@ -538,6 +538,17 @@ body.chat-active #bg-mobile img {
   letter-spacing: .03em; padding: 0; transition: opacity .15s;
 }
 .top-link-how:hover { opacity: .75; }
+
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 36px; height: 36px;
+  background: none; border: none; cursor: pointer;
+  font-size: 20px; color: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  transition: background .15s, color .15s;
+}
+.modal-close:hover { background: rgba(0,0,0,.12); color: rgba(0,0,0,.7); }
 </style>
 </head>
 <body>
@@ -618,7 +629,7 @@ body.chat-active #bg-mobile img {
 <!-- HOW IT WORKS MODAL -->
 <div id="how-modal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:24px;">
   <div style="background:#F3B702; border-radius:20px; max-width:440px; width:100%; padding:44px 44px 40px; position:relative; max-height:90vh; overflow-y:auto;">
-    <button onclick="document.getElementById('how-modal').style.display='none'" style="position:absolute; top:18px; right:20px; background:none; border:none; font-size:22px; cursor:pointer; color:rgba(0,0,0,.4);">✕</button>
+    <button onclick="document.getElementById('how-modal').style.display='none'" class="modal-close">✕</button>
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:24px;">
       <img src="jacek-avatar.webp" style="width:60px; height:60px; border-radius:50%; object-fit:cover;">
       <div style="font-weight:800; font-size:18px;">Cześć, tu Jacek Cygan!</div>
@@ -631,7 +642,7 @@ body.chat-active #bg-mobile img {
 <!-- ZASADY KLUBU MODAL -->
 <div id="rules-modal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:24px;">
   <div style="background:#F3B702; border-radius:20px; max-width:460px; width:100%; padding:44px 44px 40px; position:relative; max-height:90vh; overflow-y:auto;">
-    <button onclick="document.getElementById('rules-modal').style.display='none'" style="position:absolute; top:18px; right:20px; background:none; border:none; font-size:22px; cursor:pointer; color:rgba(0,0,0,.4);">✕</button>
+    <button onclick="document.getElementById('rules-modal').style.display='none'" class="modal-close">✕</button>
     <div style="font-weight:800; font-size:20px; margin-bottom:28px;">Zasady Vectra Film Club</div>
     <div style="display:flex; flex-direction:column; gap:18px;">
       <div>
@@ -665,7 +676,7 @@ body.chat-active #bg-mobile img {
 <!-- VECTRA FILM CLUB MODAL -->
 <div id="club-modal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:24px;">
   <div style="background:#F3B702; border-radius:20px; max-width:440px; width:100%; padding:44px 44px 40px; position:relative; max-height:90vh; overflow-y:auto;">
-    <button onclick="document.getElementById('club-modal').style.display='none'" style="position:absolute; top:18px; right:20px; background:none; border:none; font-size:22px; cursor:pointer; color:rgba(0,0,0,.4);">✕</button>
+    <button onclick="document.getElementById('club-modal').style.display='none'" class="modal-close">✕</button>
     <div style="font-weight:800; font-size:20px; margin-bottom:24px;">Vectra Film Club 🎬</div>
     <p style="font-size:15px; line-height:1.75; color:#111; margin-bottom:16px;">Nie wiesz co obejrzeć wieczorem? Masz dość scrollowania przez godzinę, żeby wybrać coś do oglądania? <strong>Vectra Film Club</strong> jest właśnie dla Ciebie.</p>
     <p style="font-size:15px; line-height:1.75; color:#111; margin-bottom:28px;">Co tydzień Jacek Cygan podrzuca sprawdzone rekomendacje — filmy i seriale, które naprawdę warto zobaczyć. Bez zbędnego szumu, tylko konkretne tipy od kogoś, kto na filmach zna się jak mało kto.</p>
