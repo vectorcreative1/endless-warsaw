@@ -1720,7 +1720,10 @@ function showResult(r) {
   }
 
   setTimeout(() => {
-    typeSeq(["to mój typ na ten wieczór!\n\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"], () => {
+    const closingMsg = r._isAlt
+      ? ["tym razem nie ma odwrotu – to musisz zobaczyć 😄"]
+      : ["to mój typ na ten wieczór!\n\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"];
+    typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
       restartEl.innerHTML = '';
       if (r._alt) {
@@ -1736,7 +1739,7 @@ function showResult(r) {
             : ["aha, widziałeś/aś? to dobrze – znaczy masz gust 😄", "to spróbuj czegoś w podobnym klimacie:"];
           setTimeout(() => {
             typeSeq(seenMsgs, () => {
-              showResult(r._alt);
+              showResult({ ...r._alt, _isAlt: true });
             });
           }, 400);
         };
