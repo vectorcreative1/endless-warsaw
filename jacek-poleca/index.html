@@ -217,7 +217,7 @@ body.chat-active #bg-mobile img {
 }
 
 .intro-bubble {
-  background: var(--white);
+  background: linear-gradient(160deg, #f9cc2a 0%, #e5a800 100%);
   color: var(--black);
   font-size: 17px;
   font-weight: 700;
@@ -226,7 +226,17 @@ body.chat-active #bg-mobile img {
   border-radius: 22px;
   border-top-left-radius: 4px;
   text-align: left;
-  box-shadow: 0 4px 24px rgba(0,0,0,.12);
+  position: relative; overflow: hidden;
+  box-shadow: 0 4px 0 #b07e00, 0 6px 20px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.intro-bubble::before {
+  content: '';
+  position: absolute;
+  top: 3px; left: 6px; right: 6px;
+  height: 44%;
+  background: linear-gradient(180deg, rgba(255,255,255,.65) 0%, rgba(255,255,255,.12) 60%, rgba(255,255,255,0) 100%);
+  border-radius: 20px 20px 50% 50% / 20px 20px 100% 100%;
+  pointer-events: none;
 }
 
 @keyframes floatIn {
