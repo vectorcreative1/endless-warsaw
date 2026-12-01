@@ -58,7 +58,8 @@ thead th {
   color: #aaa; text-align: left; padding: 0 10px 8px; border-bottom: 1px solid #ddd;
 }
 tr.main-row td { background: #fff; border-bottom: 1px solid #f0ece7; }
-tr.tip-row td  { background: #fff; border-bottom: 1px solid #f0f0f0; }
+tr.tip-row td     { background: #fff; border-bottom: 1px solid #f0f0f0; }
+tr.tip-row-alt td { background: #faf9f7; border-bottom: 1px solid #ece8e2; }
 tr.alt-row td  { background: #faf9f7; border-bottom: 1px solid #ece8e2; }
 tr.spacer td   { height: 6px; background: transparent; }
 tr.subcat-header td { background: transparent; padding: 10px 0 6px; border: none; }
@@ -196,8 +197,8 @@ const DATA = [
 const defaults = {}; // key → {main:{title,url}, alt:{title,url}}
 const current  = {}; // same structure, updated on edit
 DATA.forEach(sec => sec.rows.forEach(row => {
-  defaults[row.key] = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:''} };
-  current[row.key]  = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:''} };
+  defaults[row.key] = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:row.alt.tip||''} };
+  current[row.key]  = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:row.alt.tip||''} };
 }));
 
 function countChanges() {
@@ -337,25 +338,35 @@ function makeRow(rowData, isMain, key, path) {
   tr.appendChild(posterTd);
   setPoster(wrap, rowData.url);
 
-  // tip (only on main row)
-  if (isMain) {
+  // tip row (for both main and alt)
+  {
+    // empty cells to push tip past path+badge columns
+    const tipEmpty1 = document.createElement('td');
+    tipEmpty1.style.cssText = 'border-top:none; padding:0;';
+    const tipEmpty2 = document.createElement('td');
+    tipEmpty2.style.cssText = 'border-top:none; padding:0;';
     const tipTd = document.createElement('td');
-    tipTd.colSpan = 5;
-    tipTd.style.cssText = 'padding: 0 10px 8px; border-top: none;';
+    tipTd.colSpan = 3;
+    tipTd.style.cssText = 'padding: 0 10px 7px 0; border-top: none; display:flex; align-items:center; gap:6px;';
     const tipInput = document.createElement('input');
     tipInput.type = 'text';
     tipInput.placeholder = 'Komentarz Jacka (opcjonalnie)…';
     tipInput.value = rowData.tip || '';
-    tipInput.style.cssText = 'width:100%; font-family:inherit; font-size:12px; font-style:italic; color:#555; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
+    tipInput.style.cssText = 'width:100%; font-family:inherit; font-size:11px; font-style:italic; color:#666; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
     tipInput.addEventListener('input', () => {
       current[key][type].tip = tipInput.value.trim() || undefined;
       markChanged();
     });
     tipInput.addEventListener('focus', () => tipInput.select());
+    const tipLabel = document.createElement('span');
+    tipLabel.textContent = 'Komentarz Jacka: ';
+    tipLabel.style.cssText = 'font-size:11px; font-weight:600; color:#aaa; letter-spacing:.05em; white-space:nowrap;';
+    tipTd.appendChild(tipLabel);
     tipTd.appendChild(tipInput);
-    // insert tip row after main row
     const tipTr = document.createElement('tr');
-    tipTr.className = 'tip-row';
+    tipTr.className = isMain ? 'tip-row' : 'tip-row-alt';
+    tipTr.appendChild(tipEmpty1);
+    tipTr.appendChild(tipEmpty2);
     tipTr.appendChild(tipTd);
     tr._tipTr = tipTr;
   }
@@ -442,7 +453,9 @@ DATA.forEach(section => {
     const mainRow = makeRow(row.main, true,  row.key, row.path);
     tbody.appendChild(mainRow);
     if (mainRow._tipTr) tbody.appendChild(mainRow._tipTr);
-    tbody.appendChild(makeRow(row.alt,  false, row.key, row.path));
+    const altRow = makeRow(row.alt,  false, row.key, row.path);
+    tbody.appendChild(altRow);
+    if (altRow._tipTr) tbody.appendChild(altRow._tipTr);
   });
 
   table.appendChild(tbody);
