@@ -1879,6 +1879,32 @@ function scrollBot() {
 function restartChat() { init(); }
 
 init();
+
+// ── PARALLAX BG ────────────────────────────────
+(function(){
+  const bg = document.getElementById('bg-hero');
+  if (!bg) return;
+  const img = bg.querySelector('img');
+  if (!img) return;
+
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  const STRENGTH = 18; // px max shift
+
+  document.addEventListener('mousemove', e => {
+    const nx = (e.clientX / window.innerWidth  - 0.5) * 2; // -1..1
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    tx = -nx * STRENGTH;
+    ty = -ny * STRENGTH;
+  });
+
+  function tick() {
+    cx += (tx - cx) * 0.06;
+    cy += (ty - cy) * 0.06;
+    img.style.transform = `translate(${cx}px, ${cy}px) scale(1.06)`;
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
 </script>
 </body>
 </html>
