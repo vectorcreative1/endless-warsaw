@@ -465,6 +465,24 @@ body.chat-active #bg-mobile img {
 }
 #restart button:hover  { background: #d9a202; }
 #restart button:active { transform: scale(.98); }
+
+#footer-links {
+  display: flex; align-items: center; justify-content: center;
+  gap: 20px; padding: 24px 16px 40px;
+  flex-wrap: wrap;
+}
+.footer-link-main {
+  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 700;
+  color: rgba(255,255,255,.5); text-decoration: none; letter-spacing: .04em;
+  transition: color .15s;
+}
+.footer-link-main:hover { color: #fff; }
+.footer-link-how {
+  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 700;
+  color: rgba(255,255,255,.5); background: none; border: none; cursor: pointer;
+  letter-spacing: .04em; padding: 0; transition: color .15s;
+}
+.footer-link-how:hover { color: #fff; }
 </style>
 </head>
 <body>
@@ -531,6 +549,32 @@ body.chat-active #bg-mobile img {
     <div id="msgs"></div>
     <div id="choices"></div>
     <div id="restart"><button onclick="restartChat()">🔄 Jeszcze raz od początku</button></div>
+  </div>
+
+  <!-- FOOTER LINKS -->
+  <div id="footer-links">
+    <a href="https://www.vectra.pl" target="_blank" class="footer-link-main">Vectra Film Club</a>
+    <button class="footer-link-how" onclick="document.getElementById('how-modal').style.display='flex'">Jak to działa?</button>
+  </div>
+</div>
+
+<!-- HOW IT WORKS MODAL -->
+<div id="how-modal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:24px;">
+  <div style="background:#fff; border-radius:20px; max-width:420px; width:100%; padding:32px 28px; position:relative; max-height:90vh; overflow-y:auto;">
+    <button onclick="document.getElementById('how-modal').style.display='none'" style="position:absolute; top:16px; right:18px; background:none; border:none; font-size:22px; cursor:pointer; color:#888;">✕</button>
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:20px;">
+      <img src="jacek-avatar.webp" style="width:56px; height:56px; border-radius:50%; object-fit:cover;">
+      <div>
+        <div style="font-weight:800; font-size:17px;">Cześć, tu Jacek!</div>
+        <div style="font-size:12px; color:#888;">Jacek Cygan</div>
+      </div>
+    </div>
+    <p style="font-size:14px; line-height:1.7; color:#222; margin-bottom:14px;">Znacie mnie z telewizji i internetu — od lat opowiadam o filmach i serialach. Teraz dołączyłem do <strong>Vectra Film Club</strong> i przygotowałem dla Was listę tytułów, które naprawdę warto zobaczyć.</p>
+    <p style="font-size:14px; line-height:1.7; color:#222; margin-bottom:20px;">Ten chatbot działa prosto: odpowiadacie na kilka pytań o nastrój i preferencje — a ja polecam Wam coś dopasowanego. Możecie skorzystać z mojego gustu, żeby wybrać co dziś włączyć.</p>
+    <div style="background:#F3B702; border-radius:14px; padding:16px 18px;">
+      <div style="font-weight:800; font-size:13px; margin-bottom:6px;">📬 Dołącz do Vectra Film Club</div>
+      <p style="font-size:13px; line-height:1.6; margin:0;">Co tydzień <strong>Tipy od Jacka</strong> — nowe rekomendacje prosto do Twojej skrzynki. Żadnego spamu. Tylko to, co warto obejrzeć.</p>
+    </div>
   </div>
 </div>
 
