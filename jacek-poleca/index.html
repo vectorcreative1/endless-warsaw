@@ -349,6 +349,7 @@ body.chat-active #bg-mobile img {
 .rc-tags   { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:11px; }
 .rc-tag    { background:var(--yellow); color:var(--black); font-size:10px; font-weight:800; padding:3px 9px; border-radius:100px; }
 .rc-desc   { font-size:13px; line-height:1.6; color:#333; margin-bottom:13px; }
+.rc-tip    { font-size:12px; font-style:italic; color:#555; margin-bottom:10px; padding-left:10px; border-left:2px solid #F3B702; line-height:1.5; }
 .rc-where  { font-size:12px; font-weight:700; color:#666; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .rc-where-badge { background:var(--navy); color:var(--white); padding:3px 10px; border-radius:100px; font-size:11px; font-weight:700; }
 
@@ -466,26 +467,32 @@ body.chat-active #bg-mobile img {
 #restart button:hover  { background: #d9a202; }
 #restart button:active { transform: scale(.98); }
 
-#footer-links {
-  display: flex; align-items: center; justify-content: center;
-  gap: 20px; padding: 24px 16px 40px;
-  flex-wrap: wrap;
+#top-links {
+  position: fixed; top: 14px; right: 16px; z-index: 100;
+  display: flex; align-items: center; gap: 18px;
 }
-.footer-link-main {
-  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 700;
-  color: rgba(255,255,255,.5); text-decoration: none; letter-spacing: .04em;
+.top-link-main {
+  font-family: 'Poppins', sans-serif; font-size: 11px; font-weight: 300;
+  color: rgba(255,255,255,.55); text-decoration: none; letter-spacing: .03em;
   transition: color .15s;
 }
-.footer-link-main:hover { color: #fff; }
-.footer-link-how {
-  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 700;
-  color: rgba(255,255,255,.5); background: none; border: none; cursor: pointer;
-  letter-spacing: .04em; padding: 0; transition: color .15s;
+.top-link-main:hover { color: #fff; }
+.top-link-how {
+  font-family: 'Poppins', sans-serif; font-size: 11px; font-weight: 300;
+  color: rgba(255,255,255,.55); background: none; border: none; cursor: pointer;
+  letter-spacing: .03em; padding: 0; transition: color .15s;
 }
-.footer-link-how:hover { color: #fff; }
+.top-link-how:hover { color: #fff; }
 </style>
 </head>
 <body>
+
+<!-- TOP LINKS -->
+<div id="top-links">
+  <a href="https://www.vectra.pl" target="_blank" class="top-link-main">Vectra Film Club</a>
+  <button class="top-link-how" onclick="document.getElementById('how-modal').style.display='flex'">Jak to działa?</button>
+  <button class="top-link-how" onclick="document.getElementById('rules-modal').style.display='flex'">Zasady klubu</button>
+</div>
 
 <!-- PASSWORD GATE -->
 <div id="gate" style="
@@ -551,11 +558,6 @@ body.chat-active #bg-mobile img {
     <div id="restart"><button onclick="restartChat()">🔄 Jeszcze raz od początku</button></div>
   </div>
 
-  <!-- FOOTER LINKS -->
-  <div id="footer-links">
-    <a href="https://www.vectra.pl" target="_blank" class="footer-link-main">Vectra Film Club</a>
-    <button class="footer-link-how" onclick="document.getElementById('how-modal').style.display='flex'">Jak to działa?</button>
-  </div>
 </div>
 
 <!-- HOW IT WORKS MODAL -->
@@ -574,6 +576,25 @@ body.chat-active #bg-mobile img {
     <div style="background:#F3B702; border-radius:14px; padding:16px 18px;">
       <div style="font-weight:800; font-size:13px; margin-bottom:6px;">📬 Dołącz do Vectra Film Club</div>
       <p style="font-size:13px; line-height:1.6; margin:0;">Co tydzień <strong>Tipy od Jacka</strong> — nowe rekomendacje prosto do Twojej skrzynki. Żadnego spamu. Tylko to, co warto obejrzeć.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ZASADY KLUBU MODAL -->
+<div id="rules-modal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:24px;">
+  <div style="background:#fff; border-radius:20px; max-width:420px; width:100%; padding:32px 28px; position:relative; max-height:90vh; overflow-y:auto;">
+    <button onclick="document.getElementById('rules-modal').style.display='none'" style="position:absolute; top:16px; right:18px; background:none; border:none; font-size:22px; cursor:pointer; color:#888;">✕</button>
+    <div style="font-weight:800; font-size:18px; margin-bottom:18px;">Zasady klubu 🎬</div>
+    <p style="font-size:14px; line-height:1.7; color:#222; margin-bottom:12px;"><strong>Vectra Film Club</strong> to społeczność miłośników kina i seriali, którzy chcą oglądać więcej i lepiej.</p>
+    <ul style="font-size:14px; line-height:1.9; color:#333; padding-left:20px; margin-bottom:16px;">
+      <li>Polecamy tylko to, co warto — bez kompromisów</li>
+      <li>Co tydzień nowe tipy od Jacka Cygana</li>
+      <li>Bez reklam, bez spamu — tylko dobry content</li>
+      <li>Możesz oglądać wszystko przez Vectrę</li>
+    </ul>
+    <div style="background:#F3B702; border-radius:14px; padding:16px 18px;">
+      <div style="font-weight:800; font-size:13px; margin-bottom:6px;">📬 Dołącz do klubu</div>
+      <p style="font-size:13px; line-height:1.6; margin:0;">Zapisz się i otrzymuj cotygodniowe rekomendacje prosto na skrzynkę.</p>
     </div>
   </div>
 </div>
@@ -735,6 +756,7 @@ const TREE = {
       title:"Zaginiona dziewczyna", orig:"Gone Girl · David Fincher · 2014",
       tags:["Thriller","Psychologiczny","Twist"],
       desc:"Mężczyzna podejrzany o mord własnej żony. Im dalej, tym mniej wiesz komu ufać. Fincher w szczytowej formie.",
+      tip:"końcówka zostaje w głowie na długo – nie zdradzam nic, ale przygotujcie się na twist.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
@@ -786,6 +808,7 @@ const TREE = {
       title:"Parasite", orig:"Parasite · Bong Joon-ho · 2019",
       tags:["Czarna komedia","Dramat","Oscar"],
       desc:"Biedna rodzina infiltruje bogaty dom. Złota Palma + Oscar. Absolutne arcydzieło.",
+      tip:"obejrzyjcie bez czytania czegokolwiek o fabule – każda scena to niespodzianka.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
     alt: {
@@ -803,6 +826,7 @@ const TREE = {
       title:"Oppenheimer", orig:"Oppenheimer · Christopher Nolan · 2023",
       tags:["Biograficzny","Historyczny","Oscar"],
       desc:"Ojciec bomby atomowej i ciężar, który z tego wynika. Trzy godziny, które mijają jak chwila.",
+      tip:"koniecznie w skupieniu – każdy szczegół ma znaczenie.",
       channel:"Apple TV+", badge:"VOD Apple TV+"
     },
     alt: {
@@ -838,6 +862,7 @@ const TREE = {
       title:"Diuna", orig:"Dune · Denis Villeneuve · 2021",
       tags:["Sci-Fi","Epicki","Widowiskowy"],
       desc:"Pustynna planeta, tajemnicza przyprawa i wybrany, który nie chce być bohaterem. Wizualny majstersztyk Villeneuve'a.",
+      tip:"zwróćcie uwagę na muzykę Hansa Zimmera – to osobne dzieło sztuki.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
     alt: {
@@ -1737,6 +1762,7 @@ function showResult(r) {
     <div class="rc-orig">${r.orig}</div>
     <div class="rc-tags">${tags}</div>
     <div class="rc-desc">${r.desc}</div>
+    ${r.tip ? `<div class="rc-tip">„${r.tip}"</div>` : ''}
     <div class="rc-where">Dostępne na <span class="rc-where-badge">${r.badge}</span> w pakietach Vectra</div>`;
   card.appendChild(body);
   const av = document.createElement('div');
@@ -1765,7 +1791,7 @@ function showResult(r) {
 
   setTimeout(() => {
     const closingMsg = r._isAlt
-      ? ["tym razem nie ma odwrotu – to musisz zobaczyć 😄"]
+      ? ["dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬"]
       : ["to mój typ na ten wieczór!\n\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"];
     typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
