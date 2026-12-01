@@ -348,12 +348,14 @@ function makeRow(rowData, isMain, key, path) {
     tipEmpty1.style.cssText = 'border-top:none; padding:0;';
     const tipTd = document.createElement('td');
     tipTd.colSpan = 4;
-    tipTd.style.cssText = 'padding: 0 10px 7px 0; border-top: none; display:flex; align-items:center; gap:6px;';
+    tipTd.style.cssText = 'padding: 0 10px 7px 10px; border-top: none;';
+    const tipInner = document.createElement('div');
+    tipInner.style.cssText = 'display:flex; align-items:center; gap:6px;';
     const tipInput = document.createElement('input');
     tipInput.type = 'text';
     tipInput.placeholder = 'Komentarz Jacka (opcjonalnie)…';
     tipInput.value = rowData.tip || '';
-    tipInput.style.cssText = 'width:100%; font-family:inherit; font-size:11px; font-style:italic; color:#666; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
+    tipInput.style.cssText = 'flex:1; min-width:0; font-family:inherit; font-size:11px; font-style:italic; color:#666; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
     tipInput.addEventListener('input', () => {
       current[key][type].tip = tipInput.value.trim() || undefined;
       markChanged();
@@ -362,8 +364,9 @@ function makeRow(rowData, isMain, key, path) {
     const tipLabel = document.createElement('span');
     tipLabel.textContent = 'Komentarz Jacka: ';
     tipLabel.style.cssText = 'font-size:11px; font-weight:600; color:#aaa; letter-spacing:.05em; white-space:nowrap;';
-    tipTd.appendChild(tipLabel);
-    tipTd.appendChild(tipInput);
+    tipInner.appendChild(tipLabel);
+    tipInner.appendChild(tipInput);
+    tipTd.appendChild(tipInner);
     const tipTr = document.createElement('tr');
     tipTr.className = isMain ? 'tip-row' : 'tip-row-alt';
     tipTr.appendChild(tipEmpty1);
