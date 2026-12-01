@@ -109,11 +109,14 @@ tr.changed td { background: #fffbee !important; }
 tr.subcat-header + tr td:first-child { border-top-left-radius: 12px; }
 tr.subcat-header + tr td:last-child  { border-top-right-radius: 12px; }
 
-/* rounded corners: bottom — row before spacer or last row */
-tr:has(+ tr.spacer) td:first-child  { border-bottom-left-radius: 12px; }
-tr:has(+ tr.spacer) td:last-child   { border-bottom-right-radius: 12px; }
-tr.alt-row:last-child td:first-child { border-bottom-left-radius: 12px; }
-tr.alt-row:last-child td:last-child  { border-bottom-right-radius: 12px; }
+/* rounded corners: bottom — tip-row-alt is now last before spacer */
+tr:has(+ tr.spacer) td:first-child   { border-bottom-left-radius: 12px; }
+tr:has(+ tr.spacer) td:last-child    { border-bottom-right-radius: 12px; }
+tr.tip-row-alt:last-child td:first-child { border-bottom-left-radius: 12px; }
+tr.tip-row-alt:last-child td:last-child  { border-bottom-right-radius: 12px; }
+
+/* path column: narrower so long labels wrap */
+td.path { width: 140px; max-width: 140px; white-space: normal; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -340,13 +343,11 @@ function makeRow(rowData, isMain, key, path) {
 
   // tip row (for both main and alt)
   {
-    // empty cells to push tip past path+badge columns
+    // 1 empty cell to skip path column; tip spans remaining 4 columns
     const tipEmpty1 = document.createElement('td');
     tipEmpty1.style.cssText = 'border-top:none; padding:0;';
-    const tipEmpty2 = document.createElement('td');
-    tipEmpty2.style.cssText = 'border-top:none; padding:0;';
     const tipTd = document.createElement('td');
-    tipTd.colSpan = 3;
+    tipTd.colSpan = 4;
     tipTd.style.cssText = 'padding: 0 10px 7px 0; border-top: none; display:flex; align-items:center; gap:6px;';
     const tipInput = document.createElement('input');
     tipInput.type = 'text';
@@ -366,7 +367,6 @@ function makeRow(rowData, isMain, key, path) {
     const tipTr = document.createElement('tr');
     tipTr.className = isMain ? 'tip-row' : 'tip-row-alt';
     tipTr.appendChild(tipEmpty1);
-    tipTr.appendChild(tipEmpty2);
     tipTr.appendChild(tipTd);
     tr._tipTr = tipTr;
   }
