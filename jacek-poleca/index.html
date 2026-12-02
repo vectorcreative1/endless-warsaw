@@ -691,10 +691,10 @@ const TREE = {
   start: {
     msgs: ["zacznijmy od podstaw – czego szukasz?"],
     choices: [
-      { ic:"🎬", text:"Film",            next:"film_mood" },
-      { ic:"📺", text:"Serial",          next:"serial_mood" },
-      { ic:"🎙️", text:"Program",   next:"show_type" },
-      { ic:"🎞️", text:"Dokument",  next:"doc_type" },
+      { ic:"🎬", text:"Film",                      next:"film_mood" },
+      { ic:"📺", text:"Serial",                    next:"serial_mood" },
+      { ic:"🎞️", text:"Dokument",                next:"doc_type" },
+      { ic:"😅", text:"Tak słabe że aż dobre",    next:"so_bad_good" },
     ]
   },
 
@@ -798,16 +798,7 @@ const TREE = {
     ]
   },
 
-  // ── PROGRAM ───────────────────────────────────
-  program_type: {
-    msgs: ["dobry wybór 🎙️ szukasz programu czy dokumentu?"],
-    choices: [
-      { ic:"📽️", text:"Dokument",          next:"doc_type" },
-      { ic:"🎤", text:"Program / show",    next:"show_type" },
-    ]
-  },
-
-  doc_type: {
+    doc_type: {
     msgs: ["dokumenty mają w sobie coś magicznego 🎞️ jaki temat Cię kręci?"],
     choices: [
       { ic:"🕵️", text:"Kryminał / true crime",     next:"r_making_murderer" },
@@ -817,19 +808,6 @@ const TREE = {
       { ic:"📜",  text:"Historyczny",               next:"r_doc_history" },
       { ic:"🔬",  text:"Nauka / technologia",       next:"r_doc_science" },
       { ic:"🎵",  text:"Muzyczny",                  next:"r_doc_music" },
-    ]
-  },
-
-  show_type: {
-    msgs: ["show – w sam raz na relaks 😄 co bardziej?"],
-    choices: [
-      { ic:"😂", text:"Stand-up / kabaret",         next:"r_standup" },
-      { ic:"🎮", text:"Teleturniej / talent show",  next:"r_talent" },
-      { ic:"🍳", text:"Lifestyle / kulinaria",      next:"r_lifestyle" },
-      { ic:"📺", text:"Reality show",               next:"r_reality" },
-      { ic:"🎙️", text:"Talk show / rozmowy",       next:"r_talkshow" },
-      { ic:"✈️", text:"Podróże i przygody",         next:"r_show_travel" },
-      { ic:"🚗", text:"Motoryzacja",                next:"r_show_moto" },
     ]
   },
 
@@ -1205,422 +1183,49 @@ const TREE = {
       channel:"BBC Earth", badge:"BBC Earth"
     }
   },
-  r_standup: {
-    msgs: ["stand-up na dobry wieczór – polecam 😂"],
-    result: {
-      emoji:"🎤", imdbId:"tt14544192",
-      title:"Bo Burnham: Inside", orig:"Bo Burnham: Inside · Netflix · 2021",
-      tags:["Stand-up","Muzyczny","Wyjątkowy"],
-      desc:"Jednoosobowy show nagrany w izolacji. Zabawny, wzruszający i niepokojący jednocześnie.",
-      tip:"Bo Burnham nakręcił to sam w lockdownie – i zrobił coś, czego nikt się nie spodziewał.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"😂", imdbId:"tt6986718",
-      title:"Nanette", orig:"Hannah Gadsby: Nanette · Netflix · 2018",
-      tags:["Stand-up","Osobisty","Przełomowy"],
-      desc:"Show, który zmienił definicję stand-upu. Śmiech przechodzi w coś znacznie głębszego.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
+  so_bad_good: {
+    msgs: ["znasz to uczucie – oglądasz i nie wiesz czy to złe czy genialne 😅"],
+    choices: [
+      { ic:"🎬", text:"Film",   next:"r_so_bad_film" },
+      { ic:"📺", text:"Serial", next:"r_so_bad_serial" },
+    ]
   },
-  r_social_doc: {
-    msgs: ["to jest właśnie to – dokument, który zmienia perspektywę 🧠"],
+
+  r_so_bad_film: {
+    msgs: ["nie oceniamy – po prostu włączamy i cieszymy się 🍿"],
     result: {
-      emoji:"🌐", imdbId:"tt11464826",
-      title:"Dylemat społeczny", orig:"The Social Dilemma · Netflix · 2020",
-      tags:["Dokument","Społeczny","Niepokojący"],
-      desc:"Twórcy Facebooka i Instagrama opowiadają, jak zaprojektowali uzależnienie. Obowiązkowy.",
-      tip:"po tym filmie inaczej patrzysz na telefon w dłoni – i na własne nawyki.",
-      channel:"Netflix", badge:"VOD Netflix"
+      emoji:"✈️", imdbId:"tt0120382",
+      title:"Con Air", orig:"Con Air · USA · 1997",
+      tags:["Akcja","Guilty pleasure","Klasyk"],
+      desc:"Więźniowie przejmują samolot. Nicolas Cage ratuje świat z włosami do pasa. Film nie stara się być poważny – i to właśnie działa.",
+      tip:"Con Air to uczta dla fanów kina klasy B – śmiejesz się, ale i kibicujesz przez cały czas.",
+      channel:"Polsat", badge:"Polsat"
     },
     alt: {
-      emoji:"🧬", imdbId:"tt2375605",
-      title:"The Act of Killing", orig:"The Act of Killing · 2012",
-      tags:["Dokument","Historyczny","Przełomowy"],
-      desc:"Indonezyjscy kaci odtwarzają własne zbrodnie. Jeden z najbardziej wstrząsających dokumentów w historii.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-  r_talent: {
-    msgs: ["talent show to zawsze emocje 🎮"],
-    result: {
-      emoji:"🎭", imdbId:"tt1353056",
-      title:"RuPaul's Drag Race", orig:"RuPaul's Drag Race · od 2009",
-      tags:["Talent show","Rozrywka","Kolorowy"],
-      desc:"Najsłynniejszy konkurs dragowy świata. Kreatywność i kostiumy, które trzeba zobaczyć.",
-      tip:"guilty pleasure, które wciąga jak narkotyk – każdy odcinek to osobne show.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🏆", imdbId:"tt0759364",
-      title:"America's Got Talent", orig:"America's Got Talent · od 2006",
-      tags:["Talent show","Rozrywka","Emocjonujący"],
-      desc:"Najbardziej różnorodny talent show na świecie. Zawsze znajdziesz kogoś, kto cię zaskoczy.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-  r_lifestyle: {
-    msgs: ["kulinaria i lifestyle – mam coś idealnego 🍳"],
-    result: {
-      emoji:"🍳", imdbId:"tt4295140",
-      title:"Chef's Table", orig:"Chef's Table · Netflix · od 2015",
-      tags:["Kulinarny","Dokument","Inspirujący"],
-      desc:"Portrety najlepszych szefów kuchni świata. Kino dokumentalne w najczystszej formie.",
-      tip:"kamera, jedzenie i dobre opowiadanie historii – rzadko się to tak zdarza.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🌮", imdbId:"tt7907916",
-      title:"Ugly Delicious", orig:"Ugly Delicious · Netflix · od 2018",
-      tags:["Kulinarny","Podróże","Ciekawy"],
-      desc:"David Chang bada kulturę jedzenia przez pryzmat konkretnych potraw. Inteligentnie i smacznie.",
-      channel:"Netflix", badge:"VOD Netflix"
+      emoji:"🦈", imdbId:"tt2724064",
+      title:"Sharknado", orig:"Sharknado · SyFy · 2013",
+      tags:["Horror","Absurd","Guilty pleasure"],
+      desc:"Trąba wodna wciąga rekiny i ciska nimi po Los Angeles. To tyle. Reszta jest do odkrycia.",
+      channel:"SyFy", badge:"SyFy"
     }
   },
 
-  // ── NEW FILM NODES ────────────────────────────
-  r_film_spy: {
-    msgs: ["szpiegostwo i kryminał w jednym – mam coś dla ciebie 🕵️"],
+  r_so_bad_serial: {
+    msgs: ["idealny do oglądania z poczuciem winy – i bez 😄"],
     result: {
-      emoji:"🕶️", imdbId:"tt2802144",
-      title:"Kingsman: Tajne służby", orig:"Kingsman · Matthew Vaughn · 2014",
-      tags:["Szpiegowski","Akcja","Stylowy"],
-      desc:"Młody chłopak zostaje werbowany do tajnej organizacji szpiegowskiej. Stylowe, dowcipne i pełne akcji.",
-      tip:"szpiegowski film z dystansem do siebie – elegancja i humor w jednym.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"🔫", imdbId:"tt2084970",
-      title:"Imitation Game", orig:"The Imitation Game · 2014",
-      tags:["Kryminał","Historyczny","Biograficzny"],
-      desc:"Alan Turing łamie szyfr Enigmy. Napięcie i intryga – bez jednego wystrzału.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_film_family: {
-    msgs: ["ciepłe i rodzinne – idealne na taki wieczór 👨‍👩‍👧"],
-    result: {
-      emoji:"🎪", imdbId:"tt3501632",
-      title:"Największy showman", orig:"The Greatest Showman · 2017",
-      tags:["Musical","Familijny","Feel-good"],
-      desc:"P.T. Barnum buduje cyrk marzeń. Muzycznie, kolorowo i wzruszająco.",
-      tip:"Pixar w szczytowej formie – płaczą dorośli, nie dzieci.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"🌀", imdbId:"tt1865718",
-      title:"Gravity Falls", orig:"Gravity Falls · Disney · 2012–2016",
-      tags:["Animacja","Familijny","Tajemniczy"],
-      desc:"Bliźniaki na wakacjach u wuja w miasteczku pełnym tajemnic. Idealny dla całej rodziny – i świetny dla dorosłych.",
-      channel:"Disney Channel", badge:"Disney Channel"
-    }
-  },
-
-  r_film_romance: {
-    msgs: ["romans – serce pełne uczuć 💔"],
-    result: {
-      emoji:"💌", imdbId:"tt1454468",
-      title:"Grawitacja", orig:"Gravity · Alfonso Cuarón · 2013",
-      tags:["Sci-Fi","Dramat","Emocjonalny"],
-      desc:"Astronautka dryfuje sama w kosmosie. Intensywne, piękne i do szpiku kości ludzkie.",
-      tip:"połączenie humoru i wzruszenia w najlepszym wydaniu – klasyk gatunku.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    },
-    alt: {
-      emoji:"💐", imdbId:"tt1431045",
-      title:"Deadpool", orig:"Deadpool · Tim Miller · 2016",
-      tags:["Akcja","Komedia","Absurd"],
-      desc:"Superbohater z ciętym językiem i czarnym humorem. Uwaga: dużo krwi i śmiechu.",
-      channel:"Disney+", badge:"VOD Disney+"
-    }
-  },
-
-  r_film_war: {
-    msgs: ["historyczny i wojenny – to moc kina w najczystszej formie ⚔️"],
-    result: {
-      emoji:"🪖", imdbId:"tt1016150",
-      title:"Na Zachodzie bez zmian", orig:"All Quiet on the Western Front · 2022",
-      tags:["Wojenny","Dramat","Oscar"],
-      desc:"I wojna światowa oczami młodego żołnierza. Brutalny, piękny i wstrząsający. Oscar 2023.",
-      tip:"Nolan kręci wojnę jak nikt inny – dźwięk sam w sobie to osobne przeżycie.",
+      emoji:"🏫", imdbId:"tt5420376",
+      title:"Riverdale", orig:"Riverdale · CW · od 2017",
+      tags:["Dramat","Nastolatki","Guilty pleasure"],
+      desc:"Miasteczko komiksów zamienione w mroczny thriller. Z każdym sezonem coraz szalej – i coraz bardziej uzależnia.",
+      tip:"Po czwartym sezonie Riverdale przestała udawać że ma sens – i to jej najlepszy moment.",
       channel:"Netflix", badge:"VOD Netflix"
     },
     alt: {
-      emoji:"🎖️", imdbId:"tt0110413",
-      title:"Leon zawodowiec", orig:"Léon: The Professional · Luc Besson · 1994",
-      tags:["Akcja","Thriller","Klasyk"],
-      desc:"Płatny zabójca ochrania małą dziewczynkę. Klasyk kina akcji z Jeanem Renem.",
+      emoji:"💍", imdbId:"tt7126948",
+      title:"Dynastia (remake)", orig:"Dynasty · CW · od 2017",
+      tags:["Dramat","Melodramat","Guilty pleasure"],
+      desc:"Bogaci, piękni i bezwstydnie dramatyczni. Odcinki płyną jak szampan – nie myślisz, po prostu oglądasz.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_film_music_biopic: {
-    msgs: ["muzyczny biopic – gwarancja świetnej ścieżki dźwiękowej 🎵"],
-    result: {
-      emoji:"🎸", imdbId:"tt8291806",
-      title:"Bohemian Rhapsody", orig:"Bohemian Rhapsody · 2018",
-      tags:["Biograficzny","Muzyczny","Queen"],
-      desc:"Historia Freddie'ego Mercury'ego i Queen. Koncert Live Aid jest absolutną kulminacją.",
-      tip:"Rami Malek zamienił się w Freddiego Mercury'ego na tyle, żeby zapomnieć, że to film.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"🎤", imdbId:"tt7131622",
-      title:"Narodziny gwiazdy", orig:"A Star Is Born · Bradley Cooper · 2018",
-      tags:["Muzyczny","Romans","Dramat"],
-      desc:"Słabnąca gwiazda i wschodzący talent. Lady Gaga i Cooper – chemia ekranowa na maksa.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    }
-  },
-
-  r_film_dystopia: {
-    msgs: ["dystopia i bliższa przyszłość – to moje klimaty 🤖"],
-    result: {
-      emoji:"🤖", imdbId:"tt0133093",
-      title:"Matrix", orig:"Matrix · Wachowski · 1999",
-      tags:["Sci-Fi","Akcja","Kultowy"],
-      desc:"Czy rzeczywistość jest prawdziwa? Klasyk kina sci-fi, który zmienił wszystko.",
-      tip:"Matrix to nie tylko akcja – to filozofia w kostiumie science fiction.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    },
-    alt: {
-      emoji:"🧬", imdbId:"tt1392190",
-      title:"Mad Max: Na drodze gniewu", orig:"Mad Max: Fury Road · Miller · 2015",
-      tags:["Sci-Fi","Akcja","Widowiskowy"],
-      desc:"Postapokaliptyczna pustynia i pogoń bez końca. Najlepsza sekwencja akcji w historii kina.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    }
-  },
-
-  r_film_fantasy: {
-    msgs: ["fantasy i magia – uciekamy od rzeczywistości 🧙"],
-    result: {
-      emoji:"🧙", imdbId:"tt0120737",
-      title:"Władca Pierścieni: Drużyna Pierścienia", orig:"LOTR: Fellowship · Peter Jackson · 2001",
-      tags:["Fantasy","Epicki","Klasyk"],
-      desc:"Hobit rusza w podróż, żeby zniszczyć Jeden Pierścień. Absolutny klasyk gatunku.",
-      tip:"trzy filmy, jeden świat – jeśli jeszcze nie widzieliście, macie przed sobą coś wyjątkowego.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    },
-    alt: {
-      emoji:"🦁", imdbId:"tt0369610",
-      title:"Jurassic World", orig:"Jurassic World · Trevorrow · 2015",
-      tags:["Przygodowy","Sci-Fi","Widowiskowy"],
-      desc:"Park z dinozaurami znów otwarty – i znów coś idzie nie tak. Rozrywka na pełnych obrotach.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_film_animation: {
-    msgs: ["animacja – nie tylko dla dzieci 🎨"],
-    result: {
-      emoji:"🌊", imdbId:"tt0317219",
-      title:"Gdzie jest Nemo", orig:"Finding Nemo · Pixar · 2003",
-      tags:["Animacja","Familijny","Feel-good"],
-      desc:"Ojciec wyrusza przez ocean by znaleźć syna. Pixar w absolutnej formie – wzruszające dla każdego.",
-      tip:"Pixar potrafi opowiedzieć o stracie tak, że nie możesz tego zapomnieć.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"🐢", imdbId:"tt10840070",
-      title:"Bluey", orig:"Bluey · ABC Kids · od 2018",
-      tags:["Animacja","Familijny","Mądry"],
-      desc:"Niebieska szczeniak i jej rodzina. Brzmi jak bajka dla dzieci – ale dorośli śmieją się równie głośno. Kultowa.",
-      channel:"Cartoonito", badge:"Cartoonito"
-    }
-  },
-
-  // ── NEW SERIAL NODES ──────────────────────────
-  r_serial_romance: {
-    msgs: ["romans serialowy – uczucia, dramaty i łzy 💔"],
-    result: {
-      emoji:"🌹", imdbId:"tt0437741",
-      title:"Greys Anatomy", orig:"Grey's Anatomy · ABC · od 2005",
-      tags:["Romans","Dramat medyczny","Długi"],
-      desc:"Chirurdzy, miłości i codzienne dramaty w szpitalu. Wciągający serial, przy którym nie widzisz jak leci czas.",
-      tip:"Grey's Anatomy to maraton, nie sprint – dajcie sobie kilka odcinków zanim ocenicie.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"💌", imdbId:"tt5753856",
-      title:"Normal People", orig:"Normal People · Hulu · 2020",
-      tags:["Romans","Dramat","Intymny"],
-      desc:"Miłość dwojga studentów – skomplikowana, intensywna i bardzo prawdziwa.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    }
-  },
-
-  r_serial_history: {
-    msgs: ["historyczny serial – lubię takie opowieści 📜"],
-    result: {
-      emoji:"👑", imdbId:"tt4786824",
-      title:"The Crown", orig:"The Crown · Netflix · 6 sezonów",
-      tags:["Historyczny","Dramat","Prestiżowy"],
-      desc:"Historia rodziny królewskiej od lat 40. Najdroższa produkcja Netflix. Wciągające jak plotka.",
-      tip:"kostiumy, intrygi, władza – wszystko to co lubicie w dobrym serialu historycznym.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"⚔️", imdbId:"tt0944947",
-      title:"Gra o tron", orig:"Game of Thrones · HBO · 8 sezonów",
-      tags:["Fantasy","Historyczny","Epicki"],
-      desc:"Walka o żelazny tron. Zdrady, smoki i bitwy – pierwsze sezony to szczyt serialowej telewizji.",
-      channel:"HBO Max", badge:"VOD HBO Max"
-    }
-  },
-
-  // ── NEW DOC NODES ─────────────────────────────
-  r_doc_sport: {
-    msgs: ["sport w dokumencie – bardziej emocjonujący niż mecz 🏆"],
-    result: {
-      emoji:"⛹️", imdbId:"tt8420184",
-      title:"Ostatni taniec", orig:"The Last Dance · Netflix · 2020",
-      tags:["Sportowy","Dokument","Michael Jordan"],
-      desc:"Michael Jordan i Chicago Bulls zdobywają szóste mistrzostwo. Nawet bez wiedzy o koszykówce – genialne.",
-      tip:"nie musicie znać się na boksie – ta historia wciągnie każdego.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🏀", imdbId:"tt0110057",
-      title:"Hoop Dreams", orig:"Hoop Dreams · Steve James · 1994",
-      tags:["Sportowy","Dokument","Klasyk"],
-      desc:"Dwie nastolatki z Chicago marzą o NBA. Trzy lata filmowania, które stworzyły jeden z najlepszych dokumentów wszech czasów.",
-      channel:"Eurosport / Canal+ Sport", badge:"Eurosport · Canal+ Sport"
-    }
-  },
-
-  r_doc_history: {
-    msgs: ["historia w dokumencie – prawda bywa bardziej szokująca niż fikcja 📜"],
-    result: {
-      emoji:"🏛️", imdbId:"tt7768848",
-      title:"Wild Wild Country", orig:"Wild Wild Country · Netflix · 2018",
-      tags:["Historyczny","Dokument","Szokujący"],
-      desc:"Sekta religijna przejmuje miasto w Oregonie. Brzmi nieprawdopodobnie – bo jest nieprawdopodobne.",
-      tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🌍", imdbId:"tt1806234",
-      title:"Human Planet", orig:"Human Planet · BBC · 2011",
-      tags:["Historyczny","Dokument","BBC"],
-      desc:"Jak ludzie przeżywają w każdym zakątku Ziemi – od dżungli po Arktykę. BBC w absolutnej formie.",
-      channel:"BBC Earth", badge:"BBC Earth"
-    }
-  },
-
-  // ── NEW SHOW NODES ────────────────────────────
-  r_reality: {
-    msgs: ["reality show – czasem guilty pleasure to najlepsze lekarstwo 📺"],
-    result: {
-      emoji:"💍", imdbId:"tt11704040",
-      title:"Love Is Blind", orig:"Love Is Blind · Netflix · od 2020",
-      tags:["Reality","Romans","Kontrowersyjny"],
-      desc:"Singielsi zakochują się nie widząc się. Eksperyment, który trudno oderwać się od ekranu.",
-      tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🏝️", imdbId:"tt0363307",
-      title:"Survivor", orig:"Survivor · CBS · od 2000",
-      tags:["Reality","Przetrwanie","Klasyk"],
-      desc:"Klasyk gatunku. Wyspy, intrygi i eliminacje. Pierwszy i wciąż najlepszy reality survival.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_talkshow: {
-    msgs: ["talk show i rozmowy – lubię coś z treścią 🎙️"],
-    result: {
-      emoji:"🎙️", imdbId:"tt7829834",
-      title:"My Next Guest Needs No Introduction", orig:"David Letterman · Netflix · od 2018",
-      tags:["Talk show","Wywiady","Prestiżowy"],
-      desc:"David Letterman rozmawia z największymi postaciami świata. Długo, głęboko i naprawdę ciekawie.",
-      tip:"Letterman pyta inaczej niż wszyscy – rozmowy z prawdziwą głębią.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🌎", imdbId:"tt14584186",
-      title:"The Me You Can't See", orig:"The Me You Can't See · Apple TV+ · 2021",
-      tags:["Dokument","Zdrowie psychiczne","Szczery"],
-      desc:"Oprah i Prince Harry o zdrowiu psychicznym. Szczery, poruszający, bez tanich łez.",
-      channel:"Apple TV+", badge:"VOD Apple TV+"
-    }
-  },
-
-  r_doc_science: {
-    msgs: ["nauka i tech – najciekawsze rzeczy dzieją się poza ekranem 🔬"],
-    result: {
-      emoji:"🧬", imdbId:"tt9253866",
-      title:"Our Universe", orig:"Our Universe · Netflix · 2022",
-      tags:["Nauka","Przyroda","Spektakularny"],
-      desc:"Morgan Freeman oprowadza po kosmosie i naturze. Zdjęcia i muzyka na poziomie kinowym.",
-      tip:"kosmos nigdy nie wyglądał tak pięknie – i tak blisko.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"💡", imdbId:"tt9770150",
-      title:"High Score", orig:"High Score · Netflix · 2020",
-      tags:["Technologia","Gry","Historia"],
-      desc:"Historia gier wideo – jak geeks z garażu stworzyli przemysł wart miliardy. Nerd-joy w czystej postaci.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_doc_music: {
-    msgs: ["muzyczny dokument – czasem historia piosenki mówi więcej niż sama piosenka 🎵"],
-    result: {
-      emoji:"🎸", imdbId:"tt8579674",
-      title:"Get Back", orig:"The Beatles: Get Back · Disney+ · 2021",
-      tags:["Muzyczny","Dokument","Legendarny"],
-      desc:"Peter Jackson oddaje 60 godzin sesji nagraniowej Beatlesów. Oglądasz, jak rodzą się arcydzieła.",
-      tip:"trzy godziny z Beatlesami w studio – i ani chwili nudy.",
-      channel:"Disney+", badge:"VOD Disney+"
-    },
-    alt: {
-      emoji:"🎤", imdbId:"tt2870648",
-      title:"Amy", orig:"Amy · Asif Kapadia · 2015",
-      tags:["Muzyczny","Dokument","Poruszający"],
-      desc:"Portret Amy Winehouse – talentu, który spłonął za szybko. Jeden z najpiękniejszych i najtrudniejszych dokumentów.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_show_travel: {
-    msgs: ["podróże – oglądasz świat z kanapy i wcale nie jest źle ✈️"],
-    result: {
-      emoji:"🌮", imdbId:"tt2845786",
-      title:"Parts Unknown", orig:"Anthony Bourdain: Parts Unknown · CNN · 2013–2018",
-      tags:["Podróże","Kulinaria","Autentyczny"],
-      desc:"Bourdain jedzie tam gdzie nikt inny – jedzenie jako klucz do kultury. Każdy odcinek to małe arcydzieło.",
-      tip:"Bourdain to nie kulinarne show – to reportaż o ludziach i miejscach.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🗺️", imdbId:"tt8725166",
-      title:"Dark Tourist", orig:"Dark Tourist · Netflix · 2018",
-      tags:["Podróże","Mroczny","Oryginalny"],
-      desc:"Dziennikarz odwiedza najbardziej niebezpieczne i kontrowersyjne miejsca świata. Nieoczekiwanie wciągające.",
-      channel:"Netflix", badge:"VOD Netflix"
-    }
-  },
-
-  r_show_moto: {
-    msgs: ["motoryzacja – prędkość, metal i pasja 🚗"],
-    result: {
-      emoji:"🏎️", imdbId:"tt8289930",
-      title:"Formula 1: Drive to Survive", orig:"Formula 1: Drive to Survive · Netflix · od 2019",
-      tags:["Motoryzacja","Sport","Dramat"],
-      desc:"Kulisy sezonu F1 – kłótnie, polityka i wyścigi. Nawet nie musisz znać sportu żeby być wciągniętym.",
-      tip:"nawet jeśli nie interesujesz się F1 – za kulisami jest prawdziwy dramat.",
-      channel:"Netflix", badge:"VOD Netflix"
-    },
-    alt: {
-      emoji:"🔧", imdbId:"tt1549918",
-      title:"Wheeler Dealers", orig:"Wheeler Dealers · Discovery · od 2003",
-      tags:["Motoryzacja","Naprawa","Klasyk"],
-      desc:"Mike kupuje zniszczone auto, Edd naprawia, sprzedają z zyskiem. Klasyk gatunku – oglądasz i sam chcesz garażu.",
-      channel:"TVN Turbo", badge:"TVN Turbo"
     }
   },
 };
@@ -1885,7 +1490,6 @@ function showResult(r) {
     <div class="rc-orig">${r.orig}</div>
     <div class="rc-tags">${tags}</div>
     <div class="rc-desc">${r.desc}</div>
-    ${r.tip ? `<div class="rc-tip">„${r.tip}"</div>` : ''}
     <div class="rc-where">Dostępne na <span class="rc-where-badge">${r.badge}</span> w pakietach Vectra</div>`;
   card.appendChild(body);
   const av = document.createElement('div');
@@ -1913,9 +1517,16 @@ function showResult(r) {
   }
 
   setTimeout(() => {
+    let tipSentence = '';
+    if (!r._isAlt && r.tip) {
+      let t = r.tip.trim();
+      t = t.charAt(0).toUpperCase() + t.slice(1);
+      if (!/[.!?]$/.test(t)) t += '.';
+      tipSentence = t + '\n';
+    }
     const closingMsg = r._isAlt
       ? ["dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬"]
-      : ["to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"];
+      : [tipSentence + "to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"];
     typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
       restartEl.innerHTML = '';
@@ -1972,31 +1583,6 @@ function restartChat() { init(); }
 
 init();
 
-// ── PARALLAX BG ────────────────────────────────
-(function(){
-  const bg = document.getElementById('bg-hero');
-  if (!bg) return;
-  const img = bg.querySelector('img');
-  if (!img) return;
-
-  let tx = 0, ty = 0, cx = 0, cy = 0;
-  const STRENGTH = 18; // px max shift
-
-  document.addEventListener('mousemove', e => {
-    const nx = (e.clientX / window.innerWidth  - 0.5) * 2; // -1..1
-    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-    tx = -nx * STRENGTH;
-    ty = -ny * STRENGTH;
-  });
-
-  function tick() {
-    cx += (tx - cx) * 0.06;
-    cy += (ty - cy) * 0.06;
-    img.style.transform = `translate(${cx}px, ${cy}px) scale(1.06)`;
-    requestAnimationFrame(tick);
-  }
-  tick();
-})();
 </script>
 </body>
 </html>
