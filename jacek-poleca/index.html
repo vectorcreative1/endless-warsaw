@@ -1248,6 +1248,18 @@ try {
   });
 } catch(e) {}
 
+// ── MSGS OVERRIDES FROM EDITOR (jacek_frazy.html) ─
+const MSGS_OV = (() => {
+  try { return JSON.parse(localStorage.getItem('jacek_msgs_overrides') || '{}'); } catch(e) { return {}; }
+})();
+function getMsgOv(key, fallback) { return MSGS_OV[key] !== undefined ? MSGS_OV[key] : fallback; }
+// apply to TREE node msgs arrays
+Object.keys(TREE).forEach(key => {
+  if (MSGS_OV[key] !== undefined && Array.isArray(TREE[key].msgs)) {
+    TREE[key].msgs = [MSGS_OV[key]];
+  }
+});
+
 const TMDB_KEY = '8265bd1679663a7ea12ac168da84d2e8';
 async function fetchPoster(imdbId) {
   try {
@@ -1388,7 +1400,7 @@ function startConv(node, clickedBtn) {
     const altPick = shuffled[1];
     const altResult = { ...TREE[altPick].result, _isSurpriseAlt: true };
     setTimeout(() => {
-      typeSeq(["nie pytam – po prostu wiem co lubisz 😎", "oto mój typ na dziś wieczór:"], () => showResult({ ...TREE[pick].result, _alt: altResult }));
+      typeSeq([getMsgOv('__surprise_1',"nie pytam – po prostu wiem co lubisz 😎"), getMsgOv('__surprise_2',"oto mój typ na dziś wieczór:")], () => showResult({ ...TREE[pick].result, _alt: altResult }));
     }, delay);
   } else {
     setTimeout(() => renderNode('start'), delay);
@@ -1524,9 +1536,11 @@ function showResult(r) {
       if (!/[.!?]$/.test(t)) t += '.';
       tipSentence = t + '\n';
     }
+    const closingNormal = getMsgOv('__closing_normal', "to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz");
+    const closingAlt    = getMsgOv('__closing_alt',    "dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬");
     const closingMsg = r._isAlt
-      ? ["dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬"]
-      : [tipSentence + "to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz"];
+      ? [closingAlt]
+      : [tipSentence + closingNormal];
     typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
       restartEl.innerHTML = '';
@@ -1539,8 +1553,8 @@ function showResult(r) {
           restartEl.style.display = 'none';
           addBubble('u', 'Już to widziałem/am');
           const seenMsgs = r._alt._isSurpriseAlt
-            ? ["aha, ten znasz... dobra, losujemy jeszcze raz 🎲", "mam dla Ciebie coś innego:"]
-            : ["aha, widziałeś/aś? to dobrze – znaczy masz gust 😄", "to spróbuj czegoś w podobnym klimacie:"];
+            ? [getMsgOv('__surprise_seen_1',"aha, ten znasz... dobra, losujemy jeszcze raz 🎲"), getMsgOv('__surprise_seen_2',"mam dla Ciebie coś innego:")]
+            : [getMsgOv('__seen_1',"aha, widziałeś/aś? to dobrze – znaczy masz gust 😄"), getMsgOv('__seen_2',"to spróbuj czegoś w podobnym klimacie:")];
           setTimeout(() => {
             typeSeq(seenMsgs, () => {
               showResult({ ...r._alt, _isAlt: true });

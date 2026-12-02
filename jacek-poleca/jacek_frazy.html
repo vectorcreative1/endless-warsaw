@@ -3,113 +3,348 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Frazy Jacka – do akceptacji</title>
+<title>Jacek poleca – frazy</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Georgia', serif; background: #f8f5f0; color: #111; padding: 48px 24px 80px; max-width: 760px; margin: 0 auto; }
-h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-.subtitle { font-size: 13px; color: #888; margin-bottom: 40px; }
-h2 { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #aaa; margin: 36px 0 12px; }
-.phrase-list { display: flex; flex-direction: column; gap: 8px; }
-.phrase {
-  background: #fff; border-radius: 10px; padding: 12px 16px;
-  font-size: 14px; line-height: 1.6;
-  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #F3B702;
+  color: #111;
+  padding: 36px 24px 100px;
+  max-width: 760px;
+  margin: 0 auto;
 }
-.phrase.yellow { background: #fff9e0; border-left: 3px solid #f3b702; }
-.phrase .num { font-size: 10px; color: #bbb; margin-right: 8px; }
-.note { font-size: 11px; color: #aaa; font-style: italic; margin-top: 4px; }
-hr { border: none; border-top: 1px solid #eee; margin: 40px 0; }
+h1 { font-size: 20px; font-weight: 800; color: #0D1B4B; margin-bottom: 4px; }
+.note { font-size: 11px; color: #0D1B4B; margin-bottom: 20px; line-height: 1.7; opacity: .7; }
+
+/* sticky update bar */
+.update-bar {
+  position: sticky; top: 0; z-index: 100;
+  background: #0D1B4B; color: white;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; border-radius: 10px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15);
+}
+.update-bar .changes { font-size: 11px; color: #F3B702; }
+.btn-update {
+  background: #F3B702; color: #111;
+  border: none; border-radius: 100px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px; font-weight: 800;
+  padding: 8px 20px; cursor: pointer;
+  transition: background .12s, transform .1s;
+}
+.btn-update:hover { background: #e0a800; }
+.btn-update:active { transform: scale(.97); }
+.btn-update.saved { background: #2ecc71; color: white; }
+
+/* category heading */
+.cat-title {
+  font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: #fff; background: #0D1B4B;
+  display: inline-block; padding: 7px 20px; border-radius: 100px;
+  margin: 40px 0 10px;
+}
+.subcat-pill {
+  font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: #0D1B4B; background: #fff;
+  display: inline-block; padding: 3px 12px; border-radius: 100px;
+  margin: 20px 0 8px;
+}
+
+/* phrase block */
+.phrases-block { background: #fff; border-radius: 12px; overflow: hidden; }
+.phrase-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 0;
+  border-bottom: 1px solid #f0ece7;
+}
+.phrase-row:last-child { border-bottom: none; }
+.phrase-row.changed { background: #fffbee; }
+.phrase-label {
+  font-size: 11px; color: #888; padding: 12px 10px 12px 16px;
+  line-height: 1.4; font-weight: 600;
+  border-right: 1px solid #f0ece7;
+  display: flex; align-items: flex-start; padding-top: 14px;
+}
+.phrase-label .ctx {
+  font-size: 9px; font-weight: 400; color: #bbb; display: block; margin-top: 2px;
+}
+.phrase-input-wrap { padding: 10px 16px 10px 12px; }
+.phrase-field {
+  width: 100%; font-family: 'Poppins', sans-serif;
+  font-size: 13px; font-weight: 400; color: #111;
+  border: none; outline: none; background: transparent;
+  border-bottom: 1.5px dashed transparent;
+  padding: 2px 0; resize: none;
+  line-height: 1.6; transition: border-color .15s;
+  overflow: hidden;
+}
+.phrase-field:hover, .phrase-field:focus { border-bottom-color: #F3B702; }
+.phrase-field.multiline { min-height: 42px; }
 </style>
 </head>
 <body>
 
-<h1>Frazy Jacka Cygana – pełna lista do akceptacji</h1>
-<p class="subtitle">Wszystkie teksty wypowiadane przez Jacka w chatbocie Vectra Film Club</p>
-
-<h2>1. Pytania nawigacyjne (prowadzenie rozmowy)</h2>
-<div class="phrase-list">
-  <div class="phrase"><span class="num">1.</span>zacznijmy od podstaw – czego szukasz?</div>
-  <div class="phrase"><span class="num">2.</span>dobry wybór! a w jakim jesteś dziś nastroju?</div>
-  <div class="phrase"><span class="num">3.</span>thriller czy akcja – lubię to 😈 co bardziej?</div>
-  <div class="phrase"><span class="num">4.</span>komedia – dobry wybór 😄 jaki klimat?</div>
-  <div class="phrase"><span class="num">5.</span>dramat – co Cię bardziej kręci?</div>
-  <div class="phrase"><span class="num">6.</span>biograficzny – prawdziwe życie bywa bardziej dramatyczne niż fikcja 🎭</div>
-  <div class="phrase"><span class="num">7.</span>sci-fi i fantasy – w którą stronę?</div>
-  <div class="phrase"><span class="num">8.</span>serial to dobra decyzja 📺 masz czas na maraton czy wolisz coś krótszego?</div>
-  <div class="phrase"><span class="num">9.</span>co bardziej – jaki klimat?</div>
-  <div class="phrase"><span class="num">10.</span>lubię to 😈 bardziej thriller i suspens, horror, czy kryminał i detektyw?</div>
-  <div class="phrase"><span class="num">11.</span>lekkie seriale są niedoceniane 😊 jaki nastrój?</div>
-  <div class="phrase"><span class="num">12.</span>dokumenty mają w sobie coś magicznego 🎞️ jaki temat Cię kręci?</div>
-  <div class="phrase"><span class="num">13.</span>znasz to uczucie – oglądasz i nie wiesz czy to złe czy genialne 😅</div>
+<div style="margin-bottom:24px;">
+  <img src="logo_film_club.png" alt="Vectra Film Club" style="width:100%; max-width:760px; display:block;">
 </div>
+<h1>Jacek poleca – wszystkie frazy</h1>
+<p class="note">
+  Kliknij dowolną frazę żeby ją zmienić. Kliknij <strong style="color:#0D1B4B">Zapisz i aktualizuj</strong> żeby zmiany pojawiły się na głównej stronie po odświeżeniu.
+</p>
 
-<h2>2. Zapowiedzi rekomendacji</h2>
-<div class="phrase-list">
-  <div class="phrase yellow"><span class="num">14.</span>mam to – idealny na dziś wieczór 🔥</div>
-  <div class="phrase yellow"><span class="num">15.</span>mam coś dla ciebie 💥 akcja na maksa</div>
-  <div class="phrase yellow"><span class="num">16.</span>to jest właśnie to! 💛 ciepło i kolorowo</div>
-  <div class="phrase yellow"><span class="num">17.</span>o, to masz gust! 🖤</div>
-  <div class="phrase yellow"><span class="num">18.</span>mam coś dużego dla ciebie 💣</div>
-  <div class="phrase yellow"><span class="num">19.</span>ha – mam coś wyjątkowego 🎞️</div>
-  <div class="phrase yellow"><span class="num">20.</span>sci-fi to osobny świat 🚀 mam coś idealnego</div>
-  <div class="phrase yellow"><span class="num">21.</span>horror serialowy to osobna liga 👻</div>
-  <div class="phrase yellow"><span class="num">22.</span>kryminał z klimatem – trafiłeś w punkt 🔍</div>
-  <div class="phrase yellow"><span class="num">23.</span>to jest właśnie to – uzależniający 😰</div>
-  <div class="phrase yellow"><span class="num">24.</span>doskonały wybór 🌌</div>
-  <div class="phrase yellow"><span class="num">25.</span>idealny wybór 🌺</div>
-  <div class="phrase yellow"><span class="num">26.</span>ten serial zmienił moje nastawienie do poniedziałków 😄</div>
-  <div class="phrase yellow"><span class="num">27.</span>lekko i przyjemnie – oto mój typ 🌷</div>
-  <div class="phrase yellow"><span class="num">28.</span>coming-of-age – bo każdy ma w sobie trochę nastolatka 🧒</div>
-  <div class="phrase yellow"><span class="num">29.</span>kryminał z humorem – najlepsza kombinacja 🔪</div>
-  <div class="phrase yellow"><span class="num">30.</span>fantasy bez ciężaru – magia i dobra zabawa ✨</div>
-  <div class="phrase yellow"><span class="num">31.</span>seriale zawodowe – bo praca może być zabawna 💼</div>
-  <div class="phrase yellow"><span class="num">32.</span>true crime to moja słabość 🕵️</div>
-  <div class="phrase yellow"><span class="num">33.</span>przyroda nigdy nie zawodzi 🌍</div>
-  <div class="phrase yellow"><span class="num">34.</span>szpiegostwo i kryminał w jednym – mam coś dla ciebie 🕵️</div>
-  <div class="phrase yellow"><span class="num">35.</span>ciepłe i rodzinne – idealne na taki wieczór 👨‍👩‍👧</div>
-  <div class="phrase yellow"><span class="num">36.</span>romans – serce pełne uczuć 💔</div>
-  <div class="phrase yellow"><span class="num">37.</span>historyczny i wojenny – to moc kina w najczystszej formie ⚔️</div>
-  <div class="phrase yellow"><span class="num">38.</span>muzyczny biopic – gwarancja świetnej ścieżki dźwiękowej 🎵</div>
-  <div class="phrase yellow"><span class="num">39.</span>dystopia i bliższa przyszłość – to moje klimaty 🤖</div>
-  <div class="phrase yellow"><span class="num">40.</span>fantasy i magia – uciekamy od rzeczywistości 🧙</div>
-  <div class="phrase yellow"><span class="num">41.</span>animacja – nie tylko dla dzieci 🎨</div>
-  <div class="phrase yellow"><span class="num">42.</span>romans serialowy – uczucia, dramaty i łzy 💔</div>
-  <div class="phrase yellow"><span class="num">43.</span>historyczny serial – lubię takie opowieści 📜</div>
-  <div class="phrase yellow"><span class="num">44.</span>sport w dokumencie – bardziej emocjonujący niż mecz 🏆</div>
-  <div class="phrase yellow"><span class="num">45.</span>historia w dokumencie – prawda bywa bardziej szokująca niż fikcja 📜</div>
-  <div class="phrase yellow"><span class="num">46.</span>nie oceniamy – po prostu włączamy i cieszymy się 🍿</div>
-  <div class="phrase yellow"><span class="num">47.</span>idealny do oglądania z poczuciem winy – i bez 😄</div>
-</div>
-
-<h2>3. Zamknięcie – po poleceniu filmu</h2>
-<div class="phrase-list">
-  <div class="phrase yellow"><span class="num">48.</span>[komentarz Jacka do konkretnego filmu] + to mój typ na ten wieczór!<br>jeśli chcesz coś innego – wróć i spróbuj jeszcze raz</div>
-  <div class="phrase yellow"><span class="num">49.</span>dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬
-    <div class="note">— po kliknięciu „Już to widziałem/am"</div>
+<div class="update-bar">
+  <div>
+    <div style="font-size:13px;font-weight:800">Frazy Jacka Cygana</div>
+    <div class="changes" id="changes-count">brak zmian</div>
   </div>
+  <button class="btn-update" onclick="saveChanges()">Zapisz i aktualizuj</button>
 </div>
 
-<h2>4. Tryb zaskoczenia (losowy typ)</h2>
-<div class="phrase-list">
-  <div class="phrase"><span class="num">50.</span>nie pytam – po prostu wiem co lubisz 😎</div>
-  <div class="phrase"><span class="num">51.</span>oto mój typ na dziś wieczór:</div>
-</div>
+<div id="root"></div>
 
-<h2>5. Odpowiedź na „Już to widziałem/am"</h2>
-<div class="phrase-list">
-  <div class="phrase"><span class="num">52.</span>aha, widziałeś/aś? to dobrze – znaczy masz gust 😄</div>
-  <div class="phrase"><span class="num">53.</span>to spróbuj czegoś w podobnym klimacie:</div>
-  <div class="phrase"><span class="num">54.</span>aha, ten znasz... dobra, losujemy jeszcze raz 🎲
-    <div class="note">— tylko w trybie zaskoczenia</div>
-  </div>
-  <div class="phrase"><span class="num">55.</span>mam dla Ciebie coś innego:
-    <div class="note">— tylko w trybie zaskoczenia</div>
-  </div>
-</div>
+<script>
+const MSGS_DATA = [
+  {
+    cat: "Pytania i przejścia",
+    groups: [
+      {
+        sub: "Pierwsze pytanie",
+        rows: [
+          { key:"start",             label:"Na starcie",           ctx:"pierwsze co widzi użytkownik", text:"zacznijmy od podstaw – czego szukasz?" },
+        ]
+      },
+      {
+        sub: "Film",
+        rows: [
+          { key:"film_mood",         label:"Nastrój filmowy",      ctx:"po wyborze Film",               text:"dobry wybór! a w jakim jesteś dziś nastroju?" },
+          { key:"film_thriller",     label:"Thriller lub akcja",   ctx:"po wyborze Thriller/akcja",     text:"thriller czy akcja – lubię to 😈 co bardziej?" },
+          { key:"film_comedy",       label:"Komedia",              ctx:"po wyborze Komedia",             text:"komedia – dobry wybór 😄 jaki klimat?" },
+          { key:"film_drama",        label:"Dramat",               ctx:"po wyborze Dramat",              text:"dramat – co Cię bardziej kręci?" },
+          { key:"film_drama_bio",    label:"Biograficzny",         ctx:"po wyborze Biograficzny",        text:"biograficzny – prawdziwe życie bywa bardziej dramatyczne niż fikcja 🎭" },
+          { key:"film_scifi",        label:"Sci-fi/fantasy",       ctx:"po wyborze Sci-Fi/fantasy",      text:"sci-fi i fantasy – w którą stronę?" },
+        ]
+      },
+      {
+        sub: "Serial",
+        rows: [
+          { key:"serial_mood",       label:"Maraton czy odcinek?", ctx:"po wyborze Serial",              text:"serial to dobra decyzja 📺 masz czas na maraton czy wolisz coś krótszego?" },
+          { key:"serial_long",       label:"Klimat serialu",       ctx:"po wyborze Maraton",             text:"co bardziej – jaki klimat?" },
+          { key:"serial_dark",       label:"Mroczny/thriller",     ctx:"po wyborze Mroczny/thiller",     text:"lubię to 😈 bardziej thriller i suspens, horror, czy kryminał i detektyw?" },
+          { key:"serial_short",      label:"Lekki serial",         ctx:"po wyborze Odcinek wieczór",     text:"lekkie seriale są niedoceniane 😊 jaki nastrój?" },
+        ]
+      },
+      {
+        sub: "Dokument",
+        rows: [
+          { key:"doc_type",          label:"Temat dokumentu",      ctx:"po wyborze Dokument",            text:"dokumenty mają w sobie coś magicznego 🎞️ jaki temat Cię kręci?" },
+        ]
+      },
+      {
+        sub: "Tak słabe że aż dobre",
+        rows: [
+          { key:"so_bad_good",       label:"Guilty pleasure",      ctx:"po wyborze Tak słabe że aż dobre", text:"znasz to uczucie – oglądasz i nie wiesz czy to złe czy genialne 😅" },
+        ]
+      },
+    ]
+  },
+  {
+    cat: "Zapowiedzi rekomendacji",
+    groups: [
+      {
+        sub: "Filmy",
+        rows: [
+          { key:"r_gone_girl",            label:"Zaginiona dziewczyna",      ctx:"Thriller psychologiczny",     text:"mam to – idealny na dziś wieczór 🔥" },
+          { key:"r_extraction",           label:"Extraction",                 ctx:"Thriller akcja",              text:"mam coś dla ciebie 💥 akcja na maksa" },
+          { key:"r_crazy_rich",           label:"Szalone, bogate Azjatki",   ctx:"Komedia romantyczna",         text:"to jest właśnie to! 💛 ciepło i kolorowo" },
+          { key:"r_parasite",             label:"Parasite",                   ctx:"Czarny humor",                text:"o, to masz gust! 🖤" },
+          { key:"r_oppenheimer",          label:"Oppenheimer",                ctx:"Dramat/fakty nauka",          text:"mam coś dużego dla ciebie 💣" },
+          { key:"r_power_of_dog",         label:"Psie pazury",                ctx:"Kino artystyczne",            text:"ha – mam coś wyjątkowego 🎞️" },
+          { key:"r_film_scifi",           label:"Diuna",                      ctx:"Sci-Fi kosmiczny",            text:"sci-fi to osobny świat 🚀 mam coś idealnego" },
+          { key:"r_film_family",          label:"Największy showman",         ctx:"Familijny/feel-good",         text:"ciepłe i rodzinne – idealne na taki wieczór 👨‍👩‍👧" },
+          { key:"r_film_romance",         label:"Grawitacja",                 ctx:"Romans/melodramat",           text:"romans – serce pełne uczuć 💔" },
+          { key:"r_film_war",             label:"Na Zachodzie bez zmian",     ctx:"Historyczny/wojenny",         text:"historyczny i wojenny – to moc kina w najczystszej formie ⚔️" },
+          { key:"r_film_music_biopic",    label:"Bohemian Rhapsody",          ctx:"Biopic muzyczny",             text:"muzyczny biopic – gwarancja świetnej ścieżki dźwiękowej 🎵" },
+          { key:"r_film_dystopia",        label:"Matrix",                     ctx:"Dystopia",                    text:"dystopia i bliższa przyszłość – to moje klimaty 🤖" },
+          { key:"r_film_fantasy",         label:"Władca Pierścieni",          ctx:"Fantasy/magia",               text:"fantasy i magia – uciekamy od rzeczywistości 🧙" },
+          { key:"r_film_animation",       label:"Gdzie jest Nemo",            ctx:"Animacja",                    text:"animacja – nie tylko dla dzieci 🎨" },
+          { key:"r_film_spy",             label:"Kingsman",                   ctx:"Szpiegowski/kryminalny",      text:"szpiegostwo i kryminał w jednym – mam coś dla ciebie 🕵️" },
+          { key:"r_so_bad_film",          label:"Con Air",                    ctx:"Film guilty pleasure",        text:"nie oceniamy – po prostu włączamy i cieszymy się 🍿" },
+        ]
+      },
+      {
+        sub: "Seriale",
+        rows: [
+          { key:"r_succession",           label:"Sukcesja",                   ctx:"Thriller serialowy",          text:"to jest właśnie to – uzależniający 😰" },
+          { key:"r_serial_horror",        label:"Nawiedzony dom na wzgórzu",  ctx:"Horror serialowy",            text:"horror serialowy to osobna liga 👻" },
+          { key:"r_serial_detective",     label:"True Detective",             ctx:"Kryminał detektyw",           text:"kryminał z klimatem – trafiłeś w punkt 🔍" },
+          { key:"r_severance",            label:"Severance",                  ctx:"Sci-Fi serialowy",            text:"doskonały wybór 🌌" },
+          { key:"r_white_lotus",          label:"The White Lotus",            ctx:"Dramat obyczajowy",           text:"idealny wybór 🌺" },
+          { key:"r_ted_lasso",            label:"Ted Lasso",                  ctx:"Serial komediowy",            text:"ten serial zmienił moje nastawienie do poniedziałków 😄" },
+          { key:"r_emily_paris",          label:"Emily w Paryżu",             ctx:"Ciepły obyczajowy",           text:"lekko i przyjemnie – oto mój typ 🌷" },
+          { key:"r_serial_ya",            label:"Sex Education",              ctx:"Coming-of-age",               text:"coming-of-age – bo każdy ma w sobie trochę nastolatka 🧒" },
+          { key:"r_serial_crimedy",       label:"Barry",                      ctx:"Kryminał z humorem",          text:"kryminał z humorem – najlepsza kombinacja 🔪" },
+          { key:"r_serial_fantasy_light", label:"The Good Place",             ctx:"Fantasy przygodowy",          text:"fantasy bez ciężaru – magia i dobra zabawa ✨" },
+          { key:"r_serial_workplace",     label:"Scrubs",                     ctx:"Zawodowy workplace",          text:"seriale zawodowe – bo praca może być zabawna 💼" },
+          { key:"r_serial_romance",       label:"Grey's Anatomy",             ctx:"Romans serialowy",            text:"romans serialowy – uczucia, dramaty i łzy 💔" },
+          { key:"r_serial_history",       label:"The Crown",                  ctx:"Historyczny serialowy",       text:"historyczny serial – lubię takie opowieści 📜" },
+          { key:"r_so_bad_serial",        label:"Riverdale",                  ctx:"Serial guilty pleasure",      text:"idealny do oglądania z poczuciem winy – i bez 😄" },
+        ]
+      },
+      {
+        sub: "Dokumenty",
+        rows: [
+          { key:"r_making_murderer",  label:"Making a Murderer",   ctx:"Kryminał true crime",   text:"true crime to moja słabość 🕵️" },
+          { key:"r_our_planet",       label:"Nasz Planet",          ctx:"Przyroda",               text:"przyroda nigdy nie zawodzi 🌍" },
+          { key:"r_social_doc",       label:"Dylemat społeczny",    ctx:"Społeczny/polityczny",   text:"to jest właśnie to – dokument, który zmienia perspektywę 🧠" },
+          { key:"r_doc_sport",        label:"Ostatni taniec",       ctx:"Sportowy",               text:"sport w dokumencie – bardziej emocjonujący niż mecz 🏆" },
+          { key:"r_doc_history",      label:"Wild Wild Country",    ctx:"Historyczny",            text:"historia w dokumencie – prawda bywa bardziej szokująca niż fikcja 📜" },
+          { key:"r_doc_science",      label:"Our Universe",         ctx:"Nauka/technologia",      text:"nauka i tech – najciekawsze rzeczy dzieją się poza ekranem 🔬" },
+          { key:"r_doc_music",        label:"Get Back",             ctx:"Muzyczny",               text:"muzyczny dokument – czasem historia piosenki mówi więcej niż sama piosenka 🎵" },
+        ]
+      },
+    ]
+  },
+  {
+    cat: "Wiadomości specjalne",
+    groups: [
+      {
+        sub: "Po rekomendacji",
+        rows: [
+          { key:"__closing_normal",   label:"Zamknięcie (normalne)",  ctx:"po pokazaniu filmu – z komentarzem Jacka + ta fraza", multiline: true,
+            text:"to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz" },
+          { key:"__closing_alt",      label:"Zamknięcie (alt)",       ctx:"gdy użytkownik wybrał 'już widziałem'",
+            text:"dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬" },
+        ]
+      },
+      {
+        sub: "Gdy użytkownik widział już pierwszą propozycję",
+        rows: [
+          { key:"__seen_1",           label:"Reakcja 1",              ctx:"po kliknięciu 'Już to widziałem/am'",
+            text:"aha, widziałeś/aś? to dobrze – znaczy masz gust 😄" },
+          { key:"__seen_2",           label:"Reakcja 2",              ctx:"przed pokazaniem alternatywy",
+            text:"to spróbuj czegoś w podobnym klimacie:" },
+        ]
+      },
+      {
+        sub: "Tryb zaskoczenia (losowy typ)",
+        rows: [
+          { key:"__surprise_1",       label:"Zaskoczenie 1",          ctx:"przy losowaniu bez pytań",
+            text:"nie pytam – po prostu wiem co lubisz 😎" },
+          { key:"__surprise_2",       label:"Zaskoczenie 2",          ctx:"przed pokazaniem losowego tytułu",
+            text:"oto mój typ na dziś wieczór:" },
+          { key:"__surprise_seen_1",  label:"Losowanie jeszcze raz",  ctx:"gdy losowanie trafi na już widziany film",
+            text:"aha, ten znasz... dobra, losujemy jeszcze raz 🎲" },
+          { key:"__surprise_seen_2",  label:"Nowa propozycja",        ctx:"",
+            text:"mam dla Ciebie coś innego:" },
+        ]
+      },
+    ]
+  },
+];
 
-<hr>
-<p style="font-size:12px; color:#aaa;">Vectra Film Club · Chatbot Jacek poleca · v1.0 · do wewnętrznej akceptacji</p>
+// ── state ──────────────────────────────────────
+const defaults = {};
+const current  = {};
+MSGS_DATA.forEach(cat => cat.groups.forEach(g => g.rows.forEach(row => {
+  defaults[row.key] = row.text;
+  current[row.key]  = row.text;
+})));
 
+// apply localStorage overrides
+try {
+  const ov = JSON.parse(localStorage.getItem('jacek_msgs_overrides') || '{}');
+  Object.entries(ov).forEach(([k, v]) => { if (k in current) current[k] = v; });
+} catch(e) {}
+
+function countChanges() {
+  return Object.keys(defaults).filter(k => current[k] !== defaults[k]).length;
+}
+
+function updateBadge() {
+  const n = countChanges();
+  document.getElementById('changes-count').textContent =
+    n === 0 ? 'brak zmian' : `${n} zmian${n===1?'a':n<5?'y':''} – kliknij Zapisz`;
+}
+
+function saveChanges() {
+  const ov = {};
+  Object.keys(defaults).forEach(k => { if (current[k] !== defaults[k]) ov[k] = current[k]; });
+  localStorage.setItem('jacek_msgs_overrides', JSON.stringify(ov));
+  const btn = document.querySelector('.btn-update');
+  btn.textContent = 'Zapisano! ✓';
+  btn.classList.add('saved');
+  setTimeout(() => { btn.textContent = 'Zapisz i aktualizuj'; btn.classList.remove('saved'); }, 2000);
+}
+
+// ── render ─────────────────────────────────────
+const root = document.getElementById('root');
+
+MSGS_DATA.forEach(section => {
+  const catEl = document.createElement('div');
+  catEl.className = 'cat-title';
+  catEl.textContent = section.cat;
+  root.appendChild(catEl);
+
+  section.groups.forEach(group => {
+    const subEl = document.createElement('div');
+    subEl.className = 'subcat-pill';
+    subEl.textContent = group.sub;
+    root.appendChild(subEl);
+
+    const block = document.createElement('div');
+    block.className = 'phrases-block';
+
+    group.rows.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'phrase-row';
+      if (current[row.key] !== defaults[row.key]) rowEl.classList.add('changed');
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'phrase-label';
+      labelEl.innerHTML = `${row.label}${row.ctx ? `<span class="ctx">${row.ctx}</span>` : ''}`;
+
+      const wrapEl = document.createElement('div');
+      wrapEl.className = 'phrase-input-wrap';
+
+      const isMulti = row.multiline || current[row.key].includes('\n');
+      const field = document.createElement(isMulti ? 'textarea' : 'input');
+      field.className = 'phrase-field' + (isMulti ? ' multiline' : '');
+      if (field.tagName === 'INPUT') field.type = 'text';
+      field.value = current[row.key];
+      if (isMulti) field.rows = current[row.key].split('\n').length + 1;
+
+      field.addEventListener('focus', () => field.select());
+      field.addEventListener('input', () => {
+        current[row.key] = field.value;
+        const changed = current[row.key] !== defaults[row.key];
+        rowEl.classList.toggle('changed', changed);
+        updateBadge();
+        if (isMulti) { field.style.height = 'auto'; field.style.height = field.scrollHeight + 'px'; }
+      });
+
+      wrapEl.appendChild(field);
+      rowEl.appendChild(labelEl);
+      rowEl.appendChild(wrapEl);
+      block.appendChild(rowEl);
+    });
+
+    root.appendChild(block);
+  });
+});
+
+updateBadge();
+
+// auto-resize textareas on load
+document.querySelectorAll('textarea.phrase-field').forEach(ta => {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+});
+</script>
 </body>
 </html>
