@@ -708,6 +708,7 @@ const TREE = {
       { ic:"🧠", text:"Dramat",                    next:"film_drama" },
       { ic:"🚀", text:"Sci-Fi / fantasy",          next:"film_scifi" },
       { ic:"🎨", text:"Animacja",                  next:"r_film_animation" },
+      { ic:"😅", text:"Tak złe że aż dobre",       next:"r_so_bad_film" },
     ]
   },
 
@@ -775,6 +776,7 @@ const TREE = {
       { ic:"🎭", text:"Dramat obyczajowy",             next:"r_white_lotus" },
       { ic:"💔", text:"Romans / dramat romantyczny",   next:"r_serial_romance" },
       { ic:"📜", text:"Historyczny",                   next:"r_serial_history" },
+      { ic:"😅", text:"Tak złe że aż dobre",          next:"r_so_bad_serial" },
     ]
   },
 
@@ -796,6 +798,7 @@ const TREE = {
       { ic:"🔪", text:"Kryminalny z humorem",            next:"r_serial_crimedy" },
       { ic:"✨", text:"Fantasy / przygodowy",            next:"r_serial_fantasy_light" },
       { ic:"💼", text:"Zawodowy / workplace",            next:"r_serial_workplace" },
+      { ic:"😅", text:"Tak złe że aż dobre",            next:"r_so_bad_serial" },
     ]
   },
 
@@ -815,7 +818,8 @@ const TREE = {
   // ── RESULTS – FILMY ──────────────────────────
   r_gone_girl: {
     msgs: ["mam to – idealny na dziś wieczór 🔥"],
-    result: {
+    options: [
+      {
       emoji:"🔪", imdbId:"tt2267998",
       title:"Zaginiona dziewczyna", orig:"Gone Girl · David Fincher · 2014",
       tags:["Thriller","Psychologiczny","Twist"],
@@ -823,17 +827,20 @@ const TREE = {
       tip:"końcówka zostaje w głowie na długo – nie zdradzam nic, ale przygotujcie się na twist.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🕶️", imdbId:"tt1375666",
       title:"Incepcja", orig:"Inception · Christopher Nolan · 2010",
       tags:["Thriller","Sci-Fi","Mind-bend"],
       desc:"Złodziej wszczepający idee w ludzkie sny. Nolan na szczycie – każda scena to zagadka.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_extraction: {
     msgs: ["mam coś dla ciebie 💥 akcja na maksa"],
-    result: {
+    options: [
+      {
       emoji:"💥", imdbId:"tt8936646",
       title:"Extraction", orig:"Extraction · Sam Hargrave · 2020",
       tags:["Akcja","Thriller","Intensywny"],
@@ -841,17 +848,20 @@ const TREE = {
       tip:"nie ma tu filozofii – jest za to adrenalina od pierwszej minuty do ostatniej.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🔫", imdbId:"tt2911666",
       title:"John Wick", orig:"John Wick · Chad Stahelski · 2014",
       tags:["Akcja","Thriller","Kultowy"],
       desc:"Emerytowany zabójca mszczący się za psa. Choreografia walki, która zmieniła kino akcji. Cinemax i FilmBox mają całą sagę.",
       channel:"Cinemax", badge:"Cinemax"
-    }
+    },
+      null, null, null
+    ]
   },
   r_crazy_rich: {
     msgs: ["to jest właśnie to! 💛 ciepło i kolorowo"],
-    result: {
+    options: [
+      {
       emoji:"💕", imdbId:"tt3104988",
       title:"Szalone, bogate Azjatki", orig:"Crazy Rich Asians · Jon M. Chu · 2018",
       tags:["Romans","Komedia","Feel-good"],
@@ -859,17 +869,20 @@ const TREE = {
       tip:"idealny na wieczór kiedy chcesz się poczuć jak na wakacjach – luksus, humor i świetna obsada.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"💐", imdbId:"tt10954600",
       title:"To All the Boys: zawsze i na zawsze", orig:"To All the Boys: Always and Forever · 2021",
       tags:["Romans","Komedia","Feel-good"],
       desc:"Lara Jean i Peter kończą szkołę – i planują wspólną przyszłość. Lekkie, ciepłe, przyjemne.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_parasite: {
     msgs: ["o, to masz gust! 🖤"],
-    result: {
+    options: [
+      {
       emoji:"🏠", imdbId:"tt6751668",
       title:"Parasite", orig:"Parasite · Bong Joon-ho · 2019",
       tags:["Czarna komedia","Dramat","Oscar"],
@@ -877,17 +890,20 @@ const TREE = {
       tip:"obejrzyjcie bez czytania czegokolwiek o fabule – każda scena to niespodzianka.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"🎬", imdbId:"tt3783958",
       title:"La La Land", orig:"La La Land · Damien Chazelle · 2016",
       tags:["Musical","Dramat","Oscar"],
       desc:"Marzycielka i jazzman w Los Angeles. Wizualnie olśniewający, muzycznie genialny.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_oppenheimer: {
     msgs: ["mam coś dużego dla ciebie 💣"],
-    result: {
+    options: [
+      {
       emoji:"💣", imdbId:"tt15398776",
       title:"Oppenheimer", orig:"Oppenheimer · Christopher Nolan · 2023",
       tags:["Biograficzny","Historyczny","Oscar"],
@@ -895,17 +911,20 @@ const TREE = {
       tip:"koniecznie w skupieniu – każdy szczegół ma znaczenie.",
       channel:"Apple TV+", badge:"VOD Apple TV+"
     },
-    alt: {
+      {
       emoji:"🚀", imdbId:"tt0816692",
       title:"Interstellar", orig:"Interstellar · Christopher Nolan · 2014",
       tags:["Sci-Fi","Epicki","Emocjonalny"],
       desc:"Ojciec wyrusza w kosmos by ocalić ludzkość. Hans Zimmer + Nolan = gwarantowane ciarki.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_power_of_dog: {
     msgs: ["ha – mam coś wyjątkowego 🎞️"],
-    result: {
+    options: [
+      {
       emoji:"🤠", imdbId:"tt10293406",
       title:"Psie pazury", orig:"The Power of the Dog · Jane Campion · 2021",
       tags:["Dramat","Kino autorskie","Oscar"],
@@ -913,18 +932,21 @@ const TREE = {
       tip:"Benedict Cumberbatch robi tu coś niesamowitego – film zostaje z Wami długo po napisach.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🎬", imdbId:"tt0120689",
       title:"Zielona mila", orig:"The Green Mile · Frank Darabont · 1999",
       tags:["Dramat","Klasyk","Wzruszający"],
       desc:"Strażnik więzienny i tajemniczy więzień z niezwykłym darem. Klasyk kina – najlepsze z Canal+ Film i FilmBox.",
       channel:"Canal+ Film", badge:"Canal+ Film"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_film_scifi: {
     msgs: ["sci-fi to osobny świat 🚀 mam coś idealnego"],
-    result: {
+    options: [
+      {
       emoji:"🪐", imdbId:"tt1160419",
       title:"Diuna", orig:"Dune · Denis Villeneuve · 2021",
       tags:["Sci-Fi","Epicki","Widowiskowy"],
@@ -932,19 +954,22 @@ const TREE = {
       tip:"zwróćcie uwagę na muzykę Hansa Zimmera – to osobne dzieło sztuki.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"🛸", imdbId:"tt2543164",
       title:"Nowy początek", orig:"Arrival · Denis Villeneuve · 2016",
       tags:["Sci-Fi","Dramat","Emocjonalny"],
       desc:"Lingwistka próbuje porozumieć się z obcymi. Jeden z najmądrzejszych filmów sci-fi ostatniej dekady.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   // ── RESULTS – SERIALE ─────────────────────────
   r_serial_horror: {
     msgs: ["horror serialowy to osobna liga 👻"],
-    result: {
+    options: [
+      {
       emoji:"👻", imdbId:"tt6763664",
       title:"Nawiedzony dom na wzgórzu", orig:"The Haunting of Hill House · Netflix · 2018",
       tags:["Horror","Dramat","Atmosferyczny"],
@@ -952,18 +977,21 @@ const TREE = {
       tip:"oglądajcie z kimś bliskim – i przy zapalonym świetle 😄",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🕯️", imdbId:"tt10574558",
       title:"Midnight Mass", orig:"Midnight Mass · Netflix · 2021",
       tags:["Horror","Dramat","Mike Flanagan"],
       desc:"Mała wyspa, nowy ksiądz i coś, co budzi się nocą. Najlepszy horror religijny w historii seriali.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_serial_detective: {
     msgs: ["kryminał z klimatem – trafiłeś w punkt 🔍"],
-    result: {
+    options: [
+      {
       emoji:"🔦", imdbId:"tt2356777",
       title:"True Detective", orig:"True Detective · HBO · sezon 1 · 2014",
       tags:["Kryminał","Thriller","Prestiżowy"],
@@ -971,18 +999,21 @@ const TREE = {
       tip:"Mike Flanagan to mistrz klimatu – każdy odcinek to jak dobra książka kryminalna.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"🧠", imdbId:"tt5290382",
       title:"Mindhunter", orig:"Mindhunter · Netflix · 2017",
       tags:["Kryminał","Psychologiczny","FBI"],
       desc:"Agenci FBI profilują seryjnych morderców. Zimny, precyzyjny i uzależniający jak żaden inny.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_succession: {
     msgs: ["to jest właśnie to – uzależniający 😰"],
-    result: {
+    options: [
+      {
       emoji:"👔", imdbId:"tt7660850",
       title:"Sukcesja", orig:"Succession · HBO · 4 sezony",
       tags:["Dramat","Thriller","Prestiżowy"],
@@ -990,17 +1021,20 @@ const TREE = {
       tip:"jeden z najlepszych seriali ostatnich lat – dialogi ostre jak żyletka.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"🏦", imdbId:"tt3032476",
       title:"Better Call Saul", orig:"Better Call Saul · AMC · 6 sezonów",
       tags:["Dramat","Thriller","Prestiżowy"],
       desc:"Jak prawnik Jimmy McGill stał się Saulem Goodmanem. Jeden z najlepiej napisanych seriali w historii.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_severance: {
     msgs: ["doskonały wybór 🌌"],
-    result: {
+    options: [
+      {
       emoji:"🧠", imdbId:"tt11280740",
       title:"Severance", orig:"Severance · Apple TV+ · od 2022",
       tags:["Sci-Fi","Thriller","Tajemnica"],
@@ -1008,17 +1042,20 @@ const TREE = {
       tip:"po pierwszym odcinku nie możecie przestać – tak to działa.",
       channel:"Apple TV+", badge:"VOD Apple TV+"
     },
-    alt: {
+      {
       emoji:"🌀", imdbId:"tt5753856",
       title:"Dark", orig:"Dark · Netflix · 3 sezony",
       tags:["Sci-Fi","Thriller","Mind-bend"],
       desc:"Niemiecka rodzina, podróże w czasie i tajemnica czterech pokoleń. Absolutnie wciągające.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_white_lotus: {
     msgs: ["idealny wybór 🌺"],
-    result: {
+    options: [
+      {
       emoji:"🌺", imdbId:"tt13406094",
       title:"The White Lotus", orig:"The White Lotus · HBO · od 2021",
       tags:["Dramat","Satyra","Prestiżowy"],
@@ -1026,17 +1063,20 @@ const TREE = {
       tip:"każdy sezon to osobna historia, ale ten sam klimat – wakacje, które idą nie tak.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"🔍", imdbId:"tt8134470",
       title:"The Undoing", orig:"The Undoing · HBO · 2020",
       tags:["Thriller","Dramat","Mini-serial"],
       desc:"Idealne życie terapeutki w Nowym Jorku – i morderstwo, które wszystko wywraca. Nicole Kidman.",
       channel:"HBO Max", badge:"VOD HBO Max"
-    }
+    },
+      null, null, null
+    ]
   },
   r_ted_lasso: {
     msgs: ["ten serial zmienił moje nastawienie do poniedziałków 😄"],
-    result: {
+    options: [
+      {
       emoji:"⚽", imdbId:"tt10986410",
       title:"Ted Lasso", orig:"Ted Lasso · Apple TV+ · od 2020",
       tags:["Komedia","Sportowy","Feel-good"],
@@ -1044,17 +1084,20 @@ const TREE = {
       tip:"rzadko zdarza się serial, który sprawia że jednocześnie się śmiejecie i wzruszacie.",
       channel:"Apple TV+", badge:"VOD Apple TV+"
     },
-    alt: {
+      {
       emoji:"🌻", imdbId:"tt8579674",
       title:"Schitt's Creek", orig:"Schitt's Creek · CBC · 6 sezonów",
       tags:["Komedia","Feel-good","Nagrody Emmy"],
       desc:"Bogata rodzina traci majątek i ląduje w małym miasteczku. Serce i humor w idealnych proporcjach.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
   r_emily_paris: {
     msgs: ["lekko i przyjemnie – oto mój typ 🌷"],
-    result: {
+    options: [
+      {
       emoji:"🗼", imdbId:"tt8962124",
       title:"Emily w Paryżu", orig:"Emily in Paris · Netflix · od 2020",
       tags:["Romans","Komedia","Lekki"],
@@ -1062,18 +1105,21 @@ const TREE = {
       tip:"nie myślcie zbyt poważnie – po prostu włączcie i delektujcie się Paryżem.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"👗", imdbId:"tt5687612",
       title:"Ginny i Georgia", orig:"Ginny & Georgia · Netflix · od 2021",
       tags:["Dramat","Komedia","Romans"],
       desc:"Matka i córka, małe miasteczko, wielkie sekrety. Lekkie, ale z charakterem.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_serial_ya: {
     msgs: ["coming-of-age – bo każdy ma w sobie trochę nastolatka 🧒"],
-    result: {
+    options: [
+      {
       emoji:"🏫", imdbId:"tt7767422",
       title:"Sex Education", orig:"Sex Education · Netflix · od 2019",
       tags:["Coming-of-age","Komedia","Ciepły"],
@@ -1081,18 +1127,21 @@ const TREE = {
       tip:"ten serial rozbiera na czynniki pierwsze to, jak dorasta się dziś – z humorem i bez ściemy.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🎒", imdbId:"tt4574334",
       title:"Stranger Things", orig:"Stranger Things · Netflix · od 2016",
       tags:["Coming-of-age","Sci-Fi","Nostalgia"],
       desc:"Lata 80., mała miasteczko, tajemnicze zniknięcie. Klasyk, który wciągnie całą rodzinę.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_serial_crimedy: {
     msgs: ["kryminał z humorem – najlepsza kombinacja 🔪"],
-    result: {
+    options: [
+      {
       emoji:"🩸", imdbId:"tt7137906",
       title:"Barry", orig:"Barry · HBO · 2018–2023",
       tags:["Czarny humor","Kryminał","Oryginalny"],
@@ -1100,18 +1149,21 @@ const TREE = {
       tip:"Bill Hader wymyślił własny gatunek – coś między komedią, dramatem i thrillerem.",
       channel:"HBO Max", badge:"VOD HBO Max"
     },
-    alt: {
+      {
       emoji:"💀", imdbId:"tt1844624",
       title:"American Horror Story", orig:"Only Murders in the Building · Hulu · od 2021",
       tags:["Komedia","Kryminał","Lekkostrawny"],
       desc:"Trzech sąsiadów prowadzi podcast o morderstwie we własnym budynku. Dowcipne i wciągające.",
       channel:"Disney+", badge:"VOD Disney+"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_serial_fantasy_light: {
     msgs: ["fantasy bez ciężaru – magia i dobra zabawa ✨"],
-    result: {
+    options: [
+      {
       emoji:"🧙", imdbId:"tt2306299",
       title:"The Good Place", orig:"The Good Place · NBC · 2016–2020",
       tags:["Fantasy","Komedia","Filozoficzny"],
@@ -1119,18 +1171,21 @@ const TREE = {
       tip:"rzadko zdarza się komedia, która zostaje z Wami po napisach – ta zostaje.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🏰", imdbId:"tt4532368",
       title:"Shadow and Bone", orig:"Shadow and Bone · Netflix · od 2021",
       tags:["Fantasy","Przygoda","Romantyczny"],
       desc:"Mroczne imperium, młoda żołnierka z magiczną mocą. Wizualnie zachwycający i pochłaniający.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_serial_workplace: {
     msgs: ["seriale zawodowe – bo praca może być zabawna 💼"],
-    result: {
+    options: [
+      {
       emoji:"🏥", imdbId:"tt0285331",
       title:"Scrubs", orig:"Scrubs · NBC · 2001–2010",
       tags:["Workplace","Komedia","Klasyk"],
@@ -1138,19 +1193,22 @@ const TREE = {
       tip:"humor z każdym odcinkiem coraz lepszy – jeden z tych seriali, które ogląda się po dwa razy.",
       channel:"Amazon Prime", badge:"VOD Prime Video"
     },
-    alt: {
+      {
       emoji:"📋", imdbId:"tt0386676",
       title:"The Office", orig:"The Office (US) · NBC · 2005–2013",
       tags:["Workplace","Mockument","Kultowy"],
       desc:"Biuro firmy papierniczej w Scranton. Michael Scott, Jim i Dwight – kultowa obsada w kultowych sytuacjach.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 
   // ── RESULTS – PROGRAMY ────────────────────────
   r_making_murderer: {
     msgs: ["true crime to moja słabość 🕵️"],
-    result: {
+    options: [
+      {
       emoji:"🔍", imdbId:"tt5189670",
       title:"Making a Murderer", orig:"Making a Murderer · Netflix · 2015",
       tags:["True crime","Dokument","Wstrząsający"],
@@ -1158,17 +1216,20 @@ const TREE = {
       tip:"po tym filmie będziecie dyskutować do późna w nocy – gwarantuję.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🩸", imdbId:"tt3270538",
       title:"The Jinx", orig:"The Jinx · HBO · 2015",
       tags:["True crime","Dokument","Szokujący"],
       desc:"Miliarder Robert Durst i trzy podejrzane zgony. Finał – jeden z najbardziej szokujących w historii TV.",
       channel:"HBO Max", badge:"VOD HBO Max"
-    }
+    },
+      null, null, null
+    ]
   },
   r_our_planet: {
     msgs: ["przyroda nigdy nie zawodzi 🌍"],
-    result: {
+    options: [
+      {
       emoji:"🌍", imdbId:"tt9253866",
       title:"Nasz Planet", orig:"Our Planet · Netflix · 2019",
       tags:["Przyrodniczy","Dokument","Spektakularny"],
@@ -1176,13 +1237,15 @@ const TREE = {
       tip:"David Attenborough i przyroda w najlepszym wydaniu – oglądajcie na dużym ekranie.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"🦁", imdbId:"tt5491994",
       title:"Planet Earth II", orig:"Planet Earth II · BBC · 2016",
       tags:["Przyrodniczy","Dokument","BBC"],
       desc:"Attenborough w terenie – wyspy, dżungle, pustynie i miasto. Najpiękniej sfilmowana przyroda na BBC Earth.",
       channel:"BBC Earth", badge:"BBC Earth"
-    }
+    },
+      null, null, null
+    ]
   },
   so_bad_good: {
     msgs: ["znasz to uczucie – oglądasz i nie wiesz czy to złe czy genialne 😅"],
@@ -1194,7 +1257,8 @@ const TREE = {
 
   r_so_bad_film: {
     msgs: ["nie oceniamy – po prostu włączamy i cieszymy się 🍿"],
-    result: {
+    options: [
+      {
       emoji:"✈️", imdbId:"tt0120382",
       title:"Con Air", orig:"Con Air · USA · 1997",
       tags:["Akcja","Guilty pleasure","Klasyk"],
@@ -1202,18 +1266,21 @@ const TREE = {
       tip:"Con Air to uczta dla fanów kina klasy B – śmiejesz się, ale i kibicujesz przez cały czas.",
       channel:"Polsat", badge:"Polsat"
     },
-    alt: {
+      {
       emoji:"🦈", imdbId:"tt2724064",
       title:"Sharknado", orig:"Sharknado · SyFy · 2013",
       tags:["Horror","Absurd","Guilty pleasure"],
       desc:"Trąba wodna wciąga rekiny i ciska nimi po Los Angeles. To tyle. Reszta jest do odkrycia.",
       channel:"SyFy", badge:"SyFy"
-    }
+    },
+      null, null, null
+    ]
   },
 
   r_so_bad_serial: {
     msgs: ["idealny do oglądania z poczuciem winy – i bez 😄"],
-    result: {
+    options: [
+      {
       emoji:"🏫", imdbId:"tt5420376",
       title:"Riverdale", orig:"Riverdale · CW · od 2017",
       tags:["Dramat","Nastolatki","Guilty pleasure"],
@@ -1221,13 +1288,15 @@ const TREE = {
       tip:"Po czwartym sezonie Riverdale przestała udawać że ma sens – i to jej najlepszy moment.",
       channel:"Netflix", badge:"VOD Netflix"
     },
-    alt: {
+      {
       emoji:"💍", imdbId:"tt7126948",
       title:"Dynastia (remake)", orig:"Dynasty · CW · od 2017",
       tags:["Dramat","Melodramat","Guilty pleasure"],
       desc:"Bogaci, piękni i bezwstydnie dramatyczni. Odcinki płyną jak szampan – nie myślisz, po prostu oglądasz.",
       channel:"Netflix", badge:"VOD Netflix"
-    }
+    },
+      null, null, null
+    ]
   },
 };
 
@@ -1242,9 +1311,15 @@ const SURPRISE = [
 try {
   const ov = JSON.parse(localStorage.getItem('jacek_tree_overrides') || '{}');
   Object.entries(ov).forEach(([key, val]) => {
-    if (TREE[key]) {
-      if (val.result) Object.assign(TREE[key].result, val.result);
-      if (val.alt)    Object.assign(TREE[key].alt,    val.alt);
+    if (TREE[key] && TREE[key].options) {
+      if (Array.isArray(val.options)) {
+        val.options.forEach((opt, i) => {
+          if (opt && TREE[key].options[i]) Object.assign(TREE[key].options[i], opt);
+        });
+      }
+      // backward compat
+      if (val.result && TREE[key].options[0]) Object.assign(TREE[key].options[0], val.result);
+      if (val.alt    && TREE[key].options[1]) Object.assign(TREE[key].options[1], val.alt);
     }
   });
 } catch(e) {}
@@ -1399,13 +1474,22 @@ function startConv(node, clickedBtn) {
     const shuffled = [...SURPRISE].sort(() => Math.random()-.5);
     const pick = shuffled[0];
     const altPick = shuffled[1];
-    const altResult = { ...TREE[altPick].result, _isSurpriseAlt: true };
+    const pickOpt  = (TREE[pick].options  || []).filter(Boolean)[0];
+    const altOpt   = (TREE[altPick].options || []).filter(Boolean)[0];
+    const altResult = { ...altOpt, _isSurpriseAlt: true };
     setTimeout(() => {
-      typeSeq([getMsgOv('__surprise_1',"nie pytam – po prostu wiem co lubisz 😎"), getMsgOv('__surprise_2',"oto mój typ na dziś wieczór:")], () => showResult({ ...TREE[pick].result, _alt: altResult }));
+      typeSeq([getMsgOv('__surprise_1',"nie pytam – po prostu wiem co lubisz 😎"), getMsgOv('__surprise_2',"oto mój typ na dziś wieczór:")], () => showResult({ ...pickOpt, _alt: altResult, _isFirst: true }));
     }, delay);
   } else {
     setTimeout(() => renderNode('start'), delay);
   }
+}
+
+function showFromQueue(queue, isFirst) {
+  const [current, ...rest] = queue;
+  const r = { ...current, _isFirst: isFirst };
+  if (rest.length) r._next = () => showFromQueue(rest, false);
+  showResult(r);
 }
 
 function renderNode(key) {
@@ -1413,8 +1497,15 @@ function renderNode(key) {
   if (!node) return;
   choicesEl.innerHTML = '';
   typeSeq(node.msgs, () => {
-    if (node.result) showResult({ ...node.result, _alt: node.alt });
-    else             showChoices(node.choices);
+    if (node.options) {
+      const valid = node.options.filter(Boolean);
+      if (valid.length) {
+        const shuffled = [...valid].sort(() => Math.random() - 0.5);
+        showFromQueue(shuffled, true);
+      }
+    } else {
+      showChoices(node.choices);
+    }
   });
 }
 
@@ -1531,21 +1622,24 @@ function showResult(r) {
 
   setTimeout(() => {
     let tipSentence = '';
-    if (!r._isAlt && r.tip) {
+    if (r._isFirst !== false && r.tip) {
       let t = r.tip.trim();
       t = t.charAt(0).toUpperCase() + t.slice(1);
       if (!/[.!?]$/.test(t)) t += '.';
       tipSentence = t + '\n';
     }
     const closingNormal = getMsgOv('__closing_normal', "to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz");
-    const closingAlt    = getMsgOv('__closing_alt',    "dobra, skoro już widziałeś/aś pierwsze – to drugie jest dla Ciebie obowiązkowe 🎬");
-    const closingMsg = r._isAlt
+    const closingAlt    = getMsgOv('__closing_alt',    "dobra, skoro już widziałeś/aś poprzedni – ten musisz zobaczyć 🎬");
+    const closingMsg = r._isFirst === false
       ? [closingAlt]
       : [tipSentence + closingNormal];
     typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
       restartEl.innerHTML = '';
-      if (r._alt) {
+      const nextFn = r._next || (r._alt
+        ? () => showResult({ ...r._alt, _isFirst: false, _isSurpriseAlt: r._alt._isSurpriseAlt })
+        : null);
+      if (nextFn) {
         const seenBtn = document.createElement('button');
         seenBtn.textContent = 'Już to widziałem/am';
         restartEl.appendChild(seenBtn);
@@ -1553,13 +1647,11 @@ function showResult(r) {
           playClick();
           restartEl.style.display = 'none';
           addBubble('u', 'Już to widziałem/am');
-          const seenMsgs = r._alt._isSurpriseAlt
+          const seenMsgs = r._alt?._isSurpriseAlt
             ? [getMsgOv('__surprise_seen_1',"aha, ten znasz... dobra, losujemy jeszcze raz 🎲"), getMsgOv('__surprise_seen_2',"mam dla Ciebie coś innego:")]
             : [getMsgOv('__seen_1',"aha, widziałeś/aś? to dobrze – znaczy masz gust 😄"), getMsgOv('__seen_2',"to spróbuj czegoś w podobnym klimacie:")];
           setTimeout(() => {
-            typeSeq(seenMsgs, () => {
-              showResult({ ...r._alt, _isAlt: true });
-            });
+            typeSeq(seenMsgs, () => nextFn());
           }, 400);
         };
       }

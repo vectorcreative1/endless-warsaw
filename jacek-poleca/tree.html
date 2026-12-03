@@ -143,72 +143,68 @@ td.path { width: 140px; max-width: 140px; white-space: normal; word-break: break
 <script>
 const TMDB_KEY = '8265bd1679663a7ea12ac168da84d2e8';
 
+// options: array of 5 — first 2 filled, rest null; all equal weight
 const DATA = [
   { cat:"Film", rows: [
-    { key:"r_gone_girl",    path:["Film","Thriller","Psychologiczny i twist"],       main:{title:"Zaginiona dziewczyna",                url:"https://www.imdb.com/title/tt2267998/", tip:"końcówka zostaje w głowie na długo – nie zdradzam nic, ale przygotujcie się na twist."}, alt:{title:"Incepcja",                         url:"https://www.imdb.com/title/tt1375666/"} },
-    { key:"r_extraction",   path:["Film","Thriller","Akcja, szybko, głośno"],        main:{title:"Extraction",                          url:"https://www.imdb.com/title/tt8936646/", tip:"nie ma tu filozofii – jest za to adrenalina od pierwszej minuty do ostatniej."}, alt:{title:"Tenet",                              url:"https://www.imdb.com/title/tt6723592/"} },
-    { key:"r_film_spy",     path:["Film","Thriller","Szpiegowski / kryminalny"],     main:{title:"Kingsman: Tajne służby",               url:"https://www.imdb.com/title/tt2802144/", tip:"szpiegowski film z dystansem do siebie – elegancja i humor w jednym."}, alt:{title:"Imitation Game",                    url:"https://www.imdb.com/title/tt2084970/"} },
-    { key:"r_film_scifi",   path:["Film","Sci-Fi","Kosmiczny / epicki"],             main:{title:"Diuna",                               url:"https://www.imdb.com/title/tt1160419/", tip:"zwróćcie uwagę na muzykę Hansa Zimmera – to osobne dzieło sztuki."}, alt:{title:"Nowy początek (Arrival)",            url:"https://www.imdb.com/title/tt2543164/"} },
-    { key:"r_film_dystopia",path:["Film","Sci-Fi","Dystopia / bliższa przyszłość"], main:{title:"Matrix",                              url:"https://www.imdb.com/title/tt0133093/", tip:"kostiumy, intrygi, władza – wszystko to co lubicie w dobrym serialu historycznym."}, alt:{title:"Mad Max: Na drodze gniewu",          url:"https://www.imdb.com/title/tt1392190/"} },
-    { key:"r_film_fantasy", path:["Film","Sci-Fi","Fantasy / magia"],                main:{title:"Władca Pierścieni: Drużyna Pierścienia",url:"https://www.imdb.com/title/tt0120737/", tip:"trzy filmy, jeden świat – jeśli jeszcze nie widzieliście, macie przed sobą coś wyjątkowego."}, alt:{title:"Jurassic World",                  url:"https://www.imdb.com/title/tt0369610/"} },
-    { key:"r_crazy_rich",   path:["Film","Komedia","Romantyczna komedia"],           main:{title:"Szalone, bogate Azjatki",             url:"https://www.imdb.com/title/tt3104988/", tip:"idealny na wieczór kiedy chcesz się poczuć jak na wakacjach – luksus, humor i świetna obsada."}, alt:{title:"To All the Boys: zawsze i na zawsze",url:"https://www.imdb.com/title/tt10954600/"} },
-    { key:"r_parasite",     path:["Film","Komedia","Czarny humor / absurd"],         main:{title:"Parasite",                            url:"https://www.imdb.com/title/tt6751668/", tip:"obejrzyjcie bez czytania czegokolwiek o fabule – każda scena to niespodzianka."}, alt:{title:"La La Land",                        url:"https://www.imdb.com/title/tt3783958/"} },
-    { key:"r_film_family",  path:["Film","Komedia","Familijny / feel-good"],         main:{title:"Największy showman",                  url:"https://www.imdb.com/title/tt3501632/", tip:"Pixar w szczytowej formie – płaczą dorośli, nie dzieci."}, alt:{title:"La La Land",                        url:"https://www.imdb.com/title/tt3783958/"} },
-    { key:"r_oppenheimer",  path:["Film","Dramat","Oparty na faktach","Nauka / historia"], main:{title:"Oppenheimer",                   url:"https://www.imdb.com/title/tt15398776/", tip:"koniecznie w skupieniu – każdy szczegół ma znaczenie."}, alt:{title:"Interstellar",                    url:"https://www.imdb.com/title/tt0816692/"} },
-    { key:"r_film_music_biopic",path:["Film","Dramat","Oparty na faktach","Muzyk / artysta"], main:{title:"Bohemian Rhapsody",           url:"https://www.imdb.com/title/tt8291806/", tip:"Rami Malek zamienił się w Freddiego Mercury'ego na tyle, żeby zapomnieć, że to film."}, alt:{title:"Narodziny gwiazdy",               url:"https://www.imdb.com/title/tt7131622/"} },
-    { key:"r_power_of_dog", path:["Film","Dramat","Kino artystyczne"],               main:{title:"Psie pazury",                         url:"https://www.imdb.com/title/tt10293406/", tip:"Benedict Cumberbatch robi tu coś niesamowitego – film zostaje z Wami długo po napisach."}, alt:{title:"Zielona księga",                  url:"https://www.imdb.com/title/tt1353056/"} },
-    { key:"r_film_romance", path:["Film","Dramat","Romans / melodramat"],            main:{title:"Grawitacja",                          url:"https://www.imdb.com/title/tt1454468/", tip:"połączenie humoru i wzruszenia w najlepszym wydaniu – klasyk gatunku."}, alt:{title:"Deadpool",                          url:"https://www.imdb.com/title/tt1431045/"} },
-    { key:"r_film_war",     path:["Film","Dramat","Historyczny / wojenny"],          main:{title:"Na Zachodzie bez zmian",              url:"https://www.imdb.com/title/tt1016150/", tip:"Nolan kręci wojnę jak nikt inny – dźwięk sam w sobie to osobne przeżycie."}, alt:{title:"Leon zawodowiec",                 url:"https://www.imdb.com/title/tt0110413/"} },
-    { key:"r_film_animation",path:["Film","Animacja"],                               main:{title:"Gdzie jest Nemo",                     url:"https://www.imdb.com/title/tt0317219/", tip:"Pixar potrafi opowiedzieć o stracie tak, że nie możesz tego zapomnieć."}, alt:{title:"Toy Story 3",                       url:"https://www.imdb.com/title/tt0435761/"} },
+    { key:"r_gone_girl",    path:["Film","Thriller","Psychologiczny i twist"],       options:[{title:"Zaginiona dziewczyna",url:"https://www.imdb.com/title/tt2267998/",tip:"końcówka zostaje w głowie na długo – nie zdradzam nic, ale przygotujcie się na twist."},{title:"Incepcja",url:"https://www.imdb.com/title/tt1375666/"},null,null,null] },
+    { key:"r_extraction",   path:["Film","Thriller","Akcja, szybko, głośno"],        options:[{title:"Extraction",url:"https://www.imdb.com/title/tt8936646/",tip:"nie ma tu filozofii – jest za to adrenalina od pierwszej minuty do ostatniej."},{title:"Tenet",url:"https://www.imdb.com/title/tt6723592/"},null,null,null] },
+    { key:"r_film_spy",     path:["Film","Thriller","Szpiegowski / kryminalny"],     options:[{title:"Kingsman: Tajne służby",url:"https://www.imdb.com/title/tt2802144/",tip:"szpiegowski film z dystansem do siebie – elegancja i humor w jednym."},{title:"Imitation Game",url:"https://www.imdb.com/title/tt2084970/"},null,null,null] },
+    { key:"r_film_scifi",   path:["Film","Sci-Fi","Kosmiczny / epicki"],             options:[{title:"Diuna",url:"https://www.imdb.com/title/tt1160419/",tip:"zwróćcie uwagę na muzykę Hansa Zimmera – to osobne dzieło sztuki."},{title:"Nowy początek (Arrival)",url:"https://www.imdb.com/title/tt2543164/"},null,null,null] },
+    { key:"r_film_dystopia",path:["Film","Sci-Fi","Dystopia / bliższa przyszłość"], options:[{title:"Matrix",url:"https://www.imdb.com/title/tt0133093/",tip:"kostiumy, intrygi, władza – wszystko to co lubicie w dobrym serialu historycznym."},{title:"Mad Max: Na drodze gniewu",url:"https://www.imdb.com/title/tt1392190/"},null,null,null] },
+    { key:"r_film_fantasy", path:["Film","Sci-Fi","Fantasy / magia"],                options:[{title:"Władca Pierścieni: Drużyna Pierścienia",url:"https://www.imdb.com/title/tt0120737/",tip:"trzy filmy, jeden świat – jeśli jeszcze nie widzieliście, macie przed sobą coś wyjątkowego."},{title:"Jurassic World",url:"https://www.imdb.com/title/tt0369610/"},null,null,null] },
+    { key:"r_crazy_rich",   path:["Film","Komedia","Romantyczna komedia"],           options:[{title:"Szalone, bogate Azjatki",url:"https://www.imdb.com/title/tt3104988/",tip:"idealny na wieczór kiedy chcesz się poczuć jak na wakacjach – luksus, humor i świetna obsada."},{title:"To All the Boys: zawsze i na zawsze",url:"https://www.imdb.com/title/tt10954600/"},null,null,null] },
+    { key:"r_parasite",     path:["Film","Komedia","Czarny humor / absurd"],         options:[{title:"Parasite",url:"https://www.imdb.com/title/tt6751668/",tip:"obejrzyjcie bez czytania czegokolwiek o fabule – każda scena to niespodzianka."},{title:"La La Land",url:"https://www.imdb.com/title/tt3783958/"},null,null,null] },
+    { key:"r_film_family",  path:["Film","Komedia","Familijny / feel-good"],         options:[{title:"Największy showman",url:"https://www.imdb.com/title/tt3501632/",tip:"Pixar w szczytowej formie – płaczą dorośli, nie dzieci."},{title:"La La Land",url:"https://www.imdb.com/title/tt3783958/"},null,null,null] },
+    { key:"r_oppenheimer",  path:["Film","Dramat","Oparty na faktach","Nauka / historia"], options:[{title:"Oppenheimer",url:"https://www.imdb.com/title/tt15398776/",tip:"koniecznie w skupieniu – każdy szczegół ma znaczenie."},{title:"Interstellar",url:"https://www.imdb.com/title/tt0816692/"},null,null,null] },
+    { key:"r_film_music_biopic",path:["Film","Dramat","Oparty na faktach","Muzyk / artysta"], options:[{title:"Bohemian Rhapsody",url:"https://www.imdb.com/title/tt8291806/",tip:"Rami Malek zamienił się w Freddiego Mercury'ego na tyle, żeby zapomnieć, że to film."},{title:"Narodziny gwiazdy",url:"https://www.imdb.com/title/tt7131622/"},null,null,null] },
+    { key:"r_power_of_dog", path:["Film","Dramat","Kino artystyczne"],               options:[{title:"Psie pazury",url:"https://www.imdb.com/title/tt10293406/",tip:"Benedict Cumberbatch robi tu coś niesamowitego – film zostaje z Wami długo po napisach."},{title:"Zielona księga",url:"https://www.imdb.com/title/tt1353056/"},null,null,null] },
+    { key:"r_film_romance", path:["Film","Dramat","Romans / melodramat"],            options:[{title:"Grawitacja",url:"https://www.imdb.com/title/tt1454468/",tip:"połączenie humoru i wzruszenia w najlepszym wydaniu – klasyk gatunku."},{title:"Deadpool",url:"https://www.imdb.com/title/tt1431045/"},null,null,null] },
+    { key:"r_film_war",     path:["Film","Dramat","Historyczny / wojenny"],          options:[{title:"Na Zachodzie bez zmian",url:"https://www.imdb.com/title/tt1016150/",tip:"Nolan kręci wojnę jak nikt inny – dźwięk sam w sobie to osobne przeżycie."},{title:"Leon zawodowiec",url:"https://www.imdb.com/title/tt0110413/"},null,null,null] },
+    { key:"r_film_animation",path:["Film","Animacja"],                               options:[{title:"Gdzie jest Nemo",url:"https://www.imdb.com/title/tt0317219/",tip:"Pixar potrafi opowiedzieć o stracie tak, że nie możesz tego zapomnieć."},{title:"Toy Story 3",url:"https://www.imdb.com/title/tt0435761/"},null,null,null] },
+    { key:"r_so_bad_film",  path:["Film","Tak złe że aż dobre"],                    options:[{title:"Con Air",url:"https://www.imdb.com/title/tt0120382/",tip:"Con Air to uczta dla fanów kina klasy B – śmiejesz się, ale i kibicujesz przez cały czas."},{title:"Sharknado",url:"https://www.imdb.com/title/tt2724064/"},null,null,null] },
   ]},
   { cat:"Serial", rows: [
-    { key:"r_succession",       path:["Serial","Thriller / suspens"],  main:{title:"Sukcesja",                    url:"https://www.imdb.com/title/tt7660850/", tip:"jeden z najlepszych seriali ostatnich lat – dialogi ostre jak żyletka."}, alt:{title:"Better Call Saul",                  url:"https://www.imdb.com/title/tt3032476/"} },
-    { key:"r_serial_horror",    path:["Serial","Horror"],               main:{title:"Nawiedzony dom na wzgórzu",   url:"https://www.imdb.com/title/tt6763664/", tip:"oglądajcie z kimś bliskim – i przy zapalonym świetle 😄"}, alt:{title:"Midnight Mass",                     url:"https://www.imdb.com/title/tt10574558/"} },
-    { key:"r_serial_detective", path:["Serial","Kryminał / detektyw"],  main:{title:"True Detective (sezon 1)",    url:"https://www.imdb.com/title/tt2356777/", tip:"Mike Flanagan to mistrz klimatu – każdy odcinek to jak dobra książka kryminalna."}, alt:{title:"Mindhunter",                        url:"https://www.imdb.com/title/tt5290382/"} },
-    { key:"r_severance",        path:["Serial","Sci-Fi / fantasy"],     main:{title:"Severance",                   url:"https://www.imdb.com/title/tt11280740/", tip:"po pierwszym odcinku nie możecie przestać – tak to działa."}, alt:{title:"Dark",                             url:"https://www.imdb.com/title/tt5753856/"} },
-    { key:"r_white_lotus",      path:["Serial","Dramat obyczajowy"],    main:{title:"The White Lotus",             url:"https://www.imdb.com/title/tt13406094/", tip:"każdy sezon to osobna historia, ale ten sam klimat – wakacje, które idą nie tak."}, alt:{title:"The Undoing",                      url:"https://www.imdb.com/title/tt8134470/"} },
-    { key:"r_serial_romance",   path:["Serial","Romans / dramat romantyczny"], main:{title:"Grey's Anatomy",       url:"https://www.imdb.com/title/tt0437741/", tip:"Grey's Anatomy to maraton, nie sprint – dajcie sobie kilka odcinków zanim ocenicie."}, alt:{title:"Normal People",                     url:"https://www.imdb.com/title/tt5753856/"} },
-    { key:"r_serial_history",   path:["Serial","Historyczny"],          main:{title:"The Crown",                   url:"https://www.imdb.com/title/tt4786824/", tip:"kostiumy, intrygi, władza – wszystko to co lubicie w dobrym serialu historycznym."}, alt:{title:"Gra o tron",                        url:"https://www.imdb.com/title/tt0944947/"} },
-    { key:"r_ted_lasso",             path:["Serial","Odcinek wieczór","Komedia"],                  main:{title:"Ted Lasso",              url:"https://www.imdb.com/title/tt10986410/", tip:"rzadko zdarza się serial, który sprawia że jednocześnie się śmiejecie i wzruszacie."}, alt:{title:"Schitt's Creek",           url:"https://www.imdb.com/title/tt8579674/"} },
-    { key:"r_emily_paris",          path:["Serial","Odcinek wieczór","Ciepły, obyczajowy"],       main:{title:"Emily w Paryżu",         url:"https://www.imdb.com/title/tt8962124/", tip:"nie myślcie zbyt poważnie – po prostu włączcie i delektujcie się Paryżem."}, alt:{title:"Ginny i Georgia",          url:"https://www.imdb.com/title/tt5687612/"} },
-    { key:"r_serial_ya",            path:["Serial","Odcinek wieczór","Coming-of-age"],            main:{title:"Sex Education",          url:"https://www.imdb.com/title/tt7767422/", tip:"humor z każdym odcinkiem coraz lepszy – jeden z tych seriali, które ogląda się po dwa razy."}, alt:{title:"Stranger Things",          url:"https://www.imdb.com/title/tt4574334/"} },
-    { key:"r_serial_crimedy",       path:["Serial","Odcinek wieczór","Kryminalny z humorem"],     main:{title:"Barry",                  url:"https://www.imdb.com/title/tt7137906/", tip:"Bill Hader wymyślił własny gatunek – coś między komedią, dramatem i thrillerem."}, alt:{title:"Only Murders in the Building", url:"https://www.imdb.com/title/tt11569768/"} },
-    { key:"r_serial_fantasy_light", path:["Serial","Odcinek wieczór","Fantasy / przygodowy"],    main:{title:"The Good Place",         url:"https://www.imdb.com/title/tt4955642/", tip:"rzadko zdarza się komedia, która zostaje z Wami po napisach – ta zostaje."}, alt:{title:"Shadow and Bone",          url:"https://www.imdb.com/title/tt4532368/"} },
-    { key:"r_serial_workplace",     path:["Serial","Odcinek wieczór","Zawodowy / workplace"],    main:{title:"Scrubs",                 url:"https://www.imdb.com/title/tt0285331/", tip:"humor z każdym odcinkiem coraz lepszy – jeden z tych seriali, które ogląda się po dwa razy."}, alt:{title:"The Office (US)",          url:"https://www.imdb.com/title/tt0386676/"} },
-  ]},
-  { cat:"Program / Show", rows: [
-    { key:"r_standup",      path:["Program","Stand-up / kabaret"],        main:{title:"Bo Burnham: Inside",         url:"https://www.imdb.com/title/tt14544192/", tip:"Bo Burnham nakręcił to sam w lockdownie – i zrobił coś, czego nikt się nie spodziewał."}, alt:{title:"Hannah Gadsby: Nanette",          url:"https://www.imdb.com/title/tt6986718/"} },
-    { key:"r_talent",       path:["Program","Teleturniej / talent show"], main:{title:"RuPaul's Drag Race",         url:"https://www.imdb.com/title/tt1353056/", tip:"guilty pleasure, które wciąga jak narkotyk – każdy odcinek to osobne show."}, alt:{title:"America's Got Talent",             url:"https://www.imdb.com/title/tt0759364/"} },
-    { key:"r_lifestyle",    path:["Program","Lifestyle / kulinaria"],     main:{title:"Chef's Table",               url:"https://www.imdb.com/title/tt4295140/", tip:"kamera, jedzenie i dobre opowiadanie historii – rzadko się to tak zdarza."}, alt:{title:"Ugly Delicious",                   url:"https://www.imdb.com/title/tt7907916/"} },
-    { key:"r_reality",      path:["Program","Reality show"],              main:{title:"Love Is Blind",              url:"https://www.imdb.com/title/tt11704040/", tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością."}, alt:{title:"Survivor",                         url:"https://www.imdb.com/title/tt0363307/"} },
-    { key:"r_talkshow",     path:["Program","Talk show / rozmowy"],       main:{title:"My Next Guest Needs No Introduction", url:"https://www.imdb.com/title/tt7829834/", tip:"Letterman pyta inaczej niż wszyscy – rozmowy z prawdziwą głębią."}, alt:{title:"The Me You Can't See", url:"https://www.imdb.com/title/tt14584186/"} },
-    { key:"r_show_travel",  path:["Program","Podróże i przygody"],        main:{title:"Parts Unknown",              url:"https://www.imdb.com/title/tt2845786/", tip:"Bourdain to nie kulinarne show – to reportaż o ludziach i miejscach."}, alt:{title:"Dark Tourist",                     url:"https://www.imdb.com/title/tt8725166/"} },
-    { key:"r_show_moto",    path:["Program","Motoryzacja"],                main:{title:"Formula 1: Drive to Survive",url:"https://www.imdb.com/title/tt8289930/", tip:"nawet jeśli nie interesujesz się F1 – za kulisami jest prawdziwy dramat."}, alt:{title:"The Grand Tour",                   url:"https://www.imdb.com/title/tt5712554/"} },
+    { key:"r_succession",       path:["Serial","Thriller / suspens"],  options:[{title:"Sukcesja",url:"https://www.imdb.com/title/tt7660850/",tip:"jeden z najlepszych seriali ostatnich lat – dialogi ostre jak żyletka."},{title:"Better Call Saul",url:"https://www.imdb.com/title/tt3032476/"},null,null,null] },
+    { key:"r_serial_horror",    path:["Serial","Horror"],               options:[{title:"Nawiedzony dom na wzgórzu",url:"https://www.imdb.com/title/tt6763664/",tip:"oglądajcie z kimś bliskim – i przy zapalonym świetle 😄"},{title:"Midnight Mass",url:"https://www.imdb.com/title/tt10574558/"},null,null,null] },
+    { key:"r_serial_detective", path:["Serial","Kryminał / detektyw"],  options:[{title:"True Detective (sezon 1)",url:"https://www.imdb.com/title/tt2356777/",tip:"Mike Flanagan to mistrz klimatu – każdy odcinek to jak dobra książka kryminalna."},{title:"Mindhunter",url:"https://www.imdb.com/title/tt5290382/"},null,null,null] },
+    { key:"r_severance",        path:["Serial","Sci-Fi / fantasy"],     options:[{title:"Severance",url:"https://www.imdb.com/title/tt11280740/",tip:"po pierwszym odcinku nie możecie przestać – tak to działa."},{title:"Dark",url:"https://www.imdb.com/title/tt5753856/"},null,null,null] },
+    { key:"r_white_lotus",      path:["Serial","Dramat obyczajowy"],    options:[{title:"The White Lotus",url:"https://www.imdb.com/title/tt13406094/",tip:"każdy sezon to osobna historia, ale ten sam klimat – wakacje, które idą nie tak."},{title:"The Undoing",url:"https://www.imdb.com/title/tt8134470/"},null,null,null] },
+    { key:"r_serial_romance",   path:["Serial","Romans / dramat romantyczny"], options:[{title:"Grey's Anatomy",url:"https://www.imdb.com/title/tt0437741/",tip:"Grey's Anatomy to maraton, nie sprint – dajcie sobie kilka odcinków zanim ocenicie."},{title:"Normal People",url:"https://www.imdb.com/title/tt5753856/"},null,null,null] },
+    { key:"r_serial_history",   path:["Serial","Historyczny"],          options:[{title:"The Crown",url:"https://www.imdb.com/title/tt4786824/",tip:"kostiumy, intrygi, władza – wszystko to co lubicie w dobrym serialu historycznym."},{title:"Gra o tron",url:"https://www.imdb.com/title/tt0944947/"},null,null,null] },
+    { key:"r_ted_lasso",        path:["Serial","Odcinek wieczór","Komedia"],           options:[{title:"Ted Lasso",url:"https://www.imdb.com/title/tt10986410/",tip:"rzadko zdarza się serial, który sprawia że jednocześnie się śmiejecie i wzruszacie."},{title:"Schitt's Creek",url:"https://www.imdb.com/title/tt8579674/"},null,null,null] },
+    { key:"r_emily_paris",      path:["Serial","Odcinek wieczór","Ciepły, obyczajowy"],options:[{title:"Emily w Paryżu",url:"https://www.imdb.com/title/tt8962124/",tip:"nie myślcie zbyt poważnie – po prostu włączcie i delektujcie się Paryżem."},{title:"Ginny i Georgia",url:"https://www.imdb.com/title/tt5687612/"},null,null,null] },
+    { key:"r_serial_ya",        path:["Serial","Odcinek wieczór","Coming-of-age"],     options:[{title:"Sex Education",url:"https://www.imdb.com/title/tt7767422/",tip:"ten serial rozbiera na czynniki pierwsze to, jak dorasta się dziś – z humorem i bez ściemy."},{title:"Stranger Things",url:"https://www.imdb.com/title/tt4574334/"},null,null,null] },
+    { key:"r_serial_crimedy",   path:["Serial","Odcinek wieczór","Kryminalny z humorem"],options:[{title:"Barry",url:"https://www.imdb.com/title/tt7137906/",tip:"Bill Hader wymyślił własny gatunek – coś między komedią, dramatem i thrillerem."},{title:"Only Murders in the Building",url:"https://www.imdb.com/title/tt11569768/"},null,null,null] },
+    { key:"r_serial_fantasy_light",path:["Serial","Odcinek wieczór","Fantasy / przygodowy"],options:[{title:"The Good Place",url:"https://www.imdb.com/title/tt4955642/",tip:"rzadko zdarza się komedia, która zostaje z Wami po napisach – ta zostaje."},{title:"Shadow and Bone",url:"https://www.imdb.com/title/tt4532368/"},null,null,null] },
+    { key:"r_serial_workplace", path:["Serial","Odcinek wieczór","Zawodowy / workplace"],options:[{title:"Scrubs",url:"https://www.imdb.com/title/tt0285331/",tip:"humor z każdym odcinkiem coraz lepszy – jeden z tych seriali, które ogląda się po dwa razy."},{title:"The Office (US)",url:"https://www.imdb.com/title/tt0386676/"},null,null,null] },
+    { key:"r_so_bad_serial",    path:["Serial","Tak złe że aż dobre"],  options:[{title:"Riverdale",url:"https://www.imdb.com/title/tt5420376/",tip:"po czwartym sezonie Riverdale przestała udawać że ma sens – i to jej najlepszy moment."},{title:"Dynastia (remake)",url:"https://www.imdb.com/title/tt7126948/"},null,null,null] },
   ]},
   { cat:"Dokument", rows: [
-    { key:"r_making_murderer", path:["Dokument","Kryminał / true crime"],  main:{title:"Making a Murderer",  url:"https://www.imdb.com/title/tt5189670/", tip:"po tym filmie będziecie dyskutować do późna w nocy – gwarantuję."}, alt:{title:"The Jinx",                    url:"https://www.imdb.com/title/tt3270538/"} },
-    { key:"r_our_planet",      path:["Dokument","Przyroda i natura"],       main:{title:"Nasz Planet",        url:"https://www.imdb.com/title/tt9253866/", tip:"połączenie humoru i wzruszenia w najlepszym wydaniu – klasyk gatunku."}, alt:{title:"Nasz Ocean",                  url:"https://www.imdb.com/title/tt9813792/"} },
-    { key:"r_social_doc",      path:["Dokument","Społeczny / polityczny"],  main:{title:"Dylemat społeczny",  url:"https://www.imdb.com/title/tt11464826/", tip:"po tym filmie inaczej patrzysz na telefon w dłoni – i na własne nawyki."}, alt:{title:"The Act of Killing",         url:"https://www.imdb.com/title/tt2375605/"} },
-    { key:"r_doc_sport",       path:["Dokument","Sportowy"],                main:{title:"Ostatni taniec",     url:"https://www.imdb.com/title/tt8420184/", tip:"nie musicie znać się na boksie – ta historia wciągnie każdego."}, alt:{title:"Senna",                       url:"https://www.imdb.com/title/tt1424432/"} },
-    { key:"r_doc_history",     path:["Dokument","Historyczny"],             main:{title:"Wild Wild Country",  url:"https://www.imdb.com/title/tt7768848/", tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością."}, alt:{title:"Human Planet",                url:"https://www.imdb.com/title/tt1806234/"} },
-    { key:"r_doc_science",     path:["Dokument","Nauka / technologia"],     main:{title:"Our Universe",       url:"https://www.imdb.com/title/tt9253866/", tip:"kosmos nigdy nie wyglądał tak pięknie – i tak blisko."}, alt:{title:"High Score",                  url:"https://www.imdb.com/title/tt9770150/"} },
-    { key:"r_doc_music",       path:["Dokument","Muzyczny"],                main:{title:"Get Back",           url:"https://www.imdb.com/title/tt8579674/", tip:"trzy godziny z Beatlesami w studio – i ani chwili nudy."}, alt:{title:"Amy",                         url:"https://www.imdb.com/title/tt2870648/"} },
+    { key:"r_making_murderer", path:["Dokument","Kryminał / true crime"],  options:[{title:"Making a Murderer",url:"https://www.imdb.com/title/tt5189670/",tip:"po tym filmie będziecie dyskutować do późna w nocy – gwarantuję."},{title:"The Jinx",url:"https://www.imdb.com/title/tt3270538/"},null,null,null] },
+    { key:"r_our_planet",      path:["Dokument","Przyroda i natura"],       options:[{title:"Nasz Planet",url:"https://www.imdb.com/title/tt9253866/",tip:"David Attenborough i przyroda w najlepszym wydaniu – oglądajcie na dużym ekranie."},{title:"Planet Earth II",url:"https://www.imdb.com/title/tt5491994/"},null,null,null] },
+    { key:"r_social_doc",      path:["Dokument","Społeczny / polityczny"],  options:[{title:"Dylemat społeczny",url:"https://www.imdb.com/title/tt11464826/",tip:"po tym filmie inaczej patrzysz na telefon w dłoni – i na własne nawyki."},{title:"The Act of Killing",url:"https://www.imdb.com/title/tt2375605/"},null,null,null] },
+    { key:"r_doc_sport",       path:["Dokument","Sportowy"],                options:[{title:"Ostatni taniec",url:"https://www.imdb.com/title/tt8420184/",tip:"nie musicie znać się na boksie – ta historia wciągnie każdego."},{title:"Senna",url:"https://www.imdb.com/title/tt1424432/"},null,null,null] },
+    { key:"r_doc_history",     path:["Dokument","Historyczny"],             options:[{title:"Wild Wild Country",url:"https://www.imdb.com/title/tt7768848/",tip:"guilty pleasure w najlepszym wydaniu – oglądacie ze wstydem i z przyjemnością."},{title:"Human Planet",url:"https://www.imdb.com/title/tt1806234/"},null,null,null] },
+    { key:"r_doc_science",     path:["Dokument","Nauka / technologia"],     options:[{title:"Our Universe",url:"https://www.imdb.com/title/tt9253866/",tip:"kosmos nigdy nie wyglądał tak pięknie – i tak blisko."},{title:"High Score",url:"https://www.imdb.com/title/tt9770150/"},null,null,null] },
+    { key:"r_doc_music",       path:["Dokument","Muzyczny"],                options:[{title:"Get Back",url:"https://www.imdb.com/title/tt8579674/",tip:"trzy godziny z Beatlesami w studio – i ani chwili nudy."},{title:"Amy",url:"https://www.imdb.com/title/tt2870648/"},null,null,null] },
   ]},
 ];
 
-// Track changes vs. defaults
-const defaults = {}; // key → {main:{title,url}, alt:{title,url}}
-const current  = {}; // same structure, updated on edit
+// Track changes vs. defaults: options[0..4]
+const defaults = {};
+const current  = {};
 DATA.forEach(sec => sec.rows.forEach(row => {
-  defaults[row.key] = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:row.alt.tip||''} };
-  current[row.key]  = { main:{...row.main, tip:row.main.tip||''}, alt:{...row.alt, tip:row.alt.tip||''} };
+  defaults[row.key] = { options: row.options.map(o => o ? {...o, tip: o.tip||''} : null) };
+  current[row.key]  = { options: row.options.map(o => o ? {...o, tip: o.tip||''} : null) };
 }));
 
 function countChanges() {
   let n = 0;
   Object.keys(defaults).forEach(k => {
-    ['main','alt'].forEach(t => {
-      if (current[k][t].title !== defaults[k][t].title || current[k][t].url !== defaults[k][t].url) n++;
+    defaults[k].options.forEach((d, i) => {
+      if (!d) return;
+      const c = current[k].options[i];
+      if (c.title !== d.title || c.url !== d.url || (c.tip||'') !== (d.tip||'')) n++;
     });
   });
   return n;
@@ -223,21 +219,20 @@ function updateChangesBadge() {
 function saveChanges() {
   const overrides = {};
   Object.keys(defaults).forEach(k => {
-    const entry = {};
-    [['main','result'],['alt','alt']].forEach(([src, dest]) => {
-      const c = current[k][src], d = defaults[k][src];
-      const changed = c.title !== d.title || c.url !== d.url;
-      const tipChanged = (c.tip || '') !== (d.tip || '');
-      if (changed || tipChanged) {
-        entry[dest] = { title: c.title, url: c.url };
-        if (c.tip) entry[dest].tip = c.tip;
-      }
+    const opts = current[k].options.map((c, i) => {
+      const d = defaults[k].options[i];
+      if (!c && !d) return null;
+      if (!c) return null;
+      if (!d) return { title: c.title, url: c.url, ...(c.tip ? {tip: c.tip} : {}) };
+      const changed = c.title !== d.title || c.url !== d.url || (c.tip||'') !== (d.tip||'');
+      if (!changed) return null;
+      return { title: c.title, url: c.url, ...(c.tip ? {tip: c.tip} : {}) };
     });
-    if (Object.keys(entry).length) overrides[k] = entry;
+    if (opts.some(o => o !== null)) overrides[k] = { options: opts };
   });
   localStorage.setItem('jacek_tree_overrides', JSON.stringify(overrides));
   const btn = document.querySelector('.btn-update');
-  btn.textContent = 'Zapisano!';
+  btn.textContent = 'Zapisano! ✓';
   btn.classList.add('saved');
   setTimeout(() => { btn.textContent = 'Aktualizuj stronę główną'; btn.classList.remove('saved'); }, 2000);
 }
@@ -279,29 +274,31 @@ function setPoster(wrap, url) {
   });
 }
 
-function makeRow(rowData, isMain, key, path) {
+// slotIdx: 0-4 (0 = first/yellow, 1-4 = grey)
+function makeRow(optData, slotIdx, key, path) {
+  const isEmpty = !optData;
+  const rowData = optData || {title:'', url:'', tip:''};
+  const isFirst = slotIdx === 0;
+
   const tr = document.createElement('tr');
-  tr.className = isMain ? 'main-row' : 'alt-row';
+  tr.className = isFirst ? 'main-row' : 'alt-row';
   tr.dataset.key = key;
-  tr.dataset.type = isMain ? 'main' : 'alt';
+  tr.dataset.slot = slotIdx;
 
-  const type = isMain ? 'main' : 'alt';
-
-  // path
+  // path (shown only on slot 0)
   const pathTd = document.createElement('td');
-  if (isMain) {
+  if (isFirst) {
     pathTd.className = 'path';
-    // When a subcat header exists, show only path[2+]; otherwise show full path
     const displayPath = path.length > 2 ? path.slice(2) : (path.length === 2 ? [path[1]] : path);
     pathTd.innerHTML = displayPath.map((s,i) => i===0 ? `<b>${s}</b>` : `<span class="sep">›</span>${s}`).join('');
   }
   tr.appendChild(pathTd);
 
-  // badge
+  // badge: slot number
   const badgeTd = document.createElement('td');
   const badge = document.createElement('span');
-  badge.className = isMain ? 'badge-main' : 'badge-alt';
-  badge.textContent = isMain ? 'główna' : 'alternatywa';
+  badge.className = isFirst ? 'badge-main' : 'badge-alt';
+  badge.textContent = slotIdx + 1;
   badgeTd.appendChild(badge);
   tr.appendChild(badgeTd);
 
@@ -311,6 +308,7 @@ function makeRow(rowData, isMain, key, path) {
   titleInput.className = 'title-field';
   titleInput.type = 'text';
   titleInput.value = rowData.title;
+  titleInput.placeholder = isEmpty ? '(puste – uzupełnij opcjonalnie)' : '';
   titleTd.appendChild(titleInput);
   tr.appendChild(titleTd);
 
@@ -327,7 +325,7 @@ function makeRow(rowData, isMain, key, path) {
   link.className = 'open-link';
   link.textContent = '↗';
   link.target = '_blank';
-  link.href = rowData.url;
+  link.href = rowData.url || '#';
   urlWrap.appendChild(urlInput);
   urlWrap.appendChild(link);
   urlTd.appendChild(urlWrap);
@@ -335,15 +333,15 @@ function makeRow(rowData, isMain, key, path) {
 
   // poster
   const posterTd = document.createElement('td');
-  const wrap = document.createElement('div');
-  wrap.className = 'poster-wrap';
-  posterTd.appendChild(wrap);
+  const posterWrap = document.createElement('div');
+  posterWrap.className = 'poster-wrap';
+  posterTd.appendChild(posterWrap);
   tr.appendChild(posterTd);
-  setPoster(wrap, rowData.url);
+  if (rowData.url) setPoster(posterWrap, rowData.url);
+  else posterWrap.innerHTML = '<div class="poster-empty">—</div>';
 
-  // tip row (for both main and alt)
+  // tip row
   {
-    // 1 empty cell to skip path column; tip spans remaining 4 columns
     const tipEmpty1 = document.createElement('td');
     tipEmpty1.style.cssText = 'border-top:none; padding:0;';
     const tipTd = document.createElement('td');
@@ -357,7 +355,8 @@ function makeRow(rowData, isMain, key, path) {
     tipInput.value = rowData.tip || '';
     tipInput.style.cssText = 'flex:1; min-width:0; font-family:inherit; font-size:11px; font-style:italic; color:#666; border:none; border-bottom:1px dashed #ccc; background:transparent; outline:none; padding:2px 0;';
     tipInput.addEventListener('input', () => {
-      current[key][type].tip = tipInput.value.trim() || undefined;
+      ensureSlot(key, slotIdx);
+      current[key].options[slotIdx].tip = tipInput.value.trim() || '';
       markChanged();
     });
     tipInput.addEventListener('focus', () => tipInput.select());
@@ -368,42 +367,50 @@ function makeRow(rowData, isMain, key, path) {
     tipInner.appendChild(tipInput);
     tipTd.appendChild(tipInner);
     const tipTr = document.createElement('tr');
-    tipTr.className = isMain ? 'tip-row' : 'tip-row-alt';
+    tipTr.className = isFirst ? 'tip-row' : 'tip-row-alt';
     tipTr.appendChild(tipEmpty1);
     tipTr.appendChild(tipTd);
     tr._tipTr = tipTr;
   }
 
+  function ensureSlot(k, i) {
+    if (!current[k].options[i]) current[k].options[i] = {title:'', url:'', tip:''};
+  }
+
   function markChanged() {
-    const c = current[key][type], d = defaults[key][type];
-    const isChanged = c.title !== d.title || c.url !== d.url || (c.tip||'') !== (d.tip||'');
+    const c = current[key].options[slotIdx];
+    const d = defaults[key].options[slotIdx];
+    let isChanged = false;
+    if (c && d) isChanged = c.title !== d.title || c.url !== d.url || (c.tip||'') !== (d.tip||'');
+    else if (c && !d) isChanged = !!(c.title || c.url);
     tr.classList.toggle('changed', isChanged);
     updateChangesBadge();
   }
 
-  // url change
   urlInput.addEventListener('change', () => {
     const url = urlInput.value.trim();
     link.href = url || '#';
-    current[key][type].url = url;
-    setPoster(wrap, url);
+    ensureSlot(key, slotIdx);
+    current[key].options[slotIdx].url = url;
+    if (url) setPoster(posterWrap, url);
+    else posterWrap.innerHTML = '<div class="poster-empty">—</div>';
     if (!titleInput.value.trim() && url) {
       const id = imdbId(url);
       if (id) {
         fetch(`https://api.themoviedb.org/3/find/${id}?api_key=${TMDB_KEY}&external_source=imdb_id`)
           .then(r=>r.json()).then(d => {
             const item = d.movie_results?.[0] || d.tv_results?.[0];
-            if (item) { titleInput.value = item.title||item.name||''; current[key][type].title = titleInput.value; markChanged(); }
+            if (item) { titleInput.value = item.title||item.name||''; current[key].options[slotIdx].title = titleInput.value; markChanged(); }
           });
       }
     }
     markChanged();
   });
 
-  // title change → search
   let timer;
   titleInput.addEventListener('input', () => {
-    current[key][type].title = titleInput.value;
+    ensureSlot(key, slotIdx);
+    current[key].options[slotIdx].title = titleInput.value;
     markChanged();
     clearTimeout(timer);
     if (!titleInput.value.trim() || urlInput.value.trim()) return;
@@ -413,11 +420,11 @@ function makeRow(rowData, isMain, key, path) {
       const res = await searchTitle(titleInput.value);
       if (res) {
         urlInput.value = res.imdbUrl || '';
-        current[key][type].url = urlInput.value;
+        current[key].options[slotIdx].url = urlInput.value;
         link.href = urlInput.value || '#';
         const img = document.createElement('img'); img.src = res.posterUrl;
-        wrap.innerHTML = ''; wrap.appendChild(img);
-      } else { urlInput.value = ''; current[key][type].url = ''; }
+        posterWrap.innerHTML = ''; posterWrap.appendChild(img);
+      } else { urlInput.value = ''; current[key].options[slotIdx].url = ''; }
       urlInput.className = 'url-field';
       markChanged();
     }, 900);
@@ -438,7 +445,7 @@ DATA.forEach(section => {
   const tbody = document.createElement('tbody');
 
   let lastSubcat = null;
-  section.rows.forEach((row, i) => {
+  section.rows.forEach(row => {
     const subcat = row.path[1] || null;
     if (subcat && subcat !== lastSubcat) {
       if (lastSubcat !== null) {
@@ -453,12 +460,12 @@ DATA.forEach(section => {
       tbody.appendChild(subRow);
       lastSubcat = subcat;
     }
-    const mainRow = makeRow(row.main, true,  row.key, row.path);
-    tbody.appendChild(mainRow);
-    if (mainRow._tipTr) tbody.appendChild(mainRow._tipTr);
-    const altRow = makeRow(row.alt,  false, row.key, row.path);
-    tbody.appendChild(altRow);
-    if (altRow._tipTr) tbody.appendChild(altRow._tipTr);
+    // 5 slots per result node
+    for (let i = 0; i < 5; i++) {
+      const slotRow = makeRow(row.options[i], i, row.key, row.path);
+      tbody.appendChild(slotRow);
+      if (slotRow._tipTr) tbody.appendChild(slotRow._tipTr);
+    }
   });
 
   table.appendChild(tbody);
