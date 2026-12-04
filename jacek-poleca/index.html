@@ -549,16 +549,17 @@ body.chat-active #bg-mobile img {
 
 /* ── MOBILE OVERRIDES (after all global rules so they win) ── */
 @media (max-width: 900px) {
-  /* intro: stays fixed – just tighten spacing */
+  /* intro: stays fixed – center and bigger */
   #top-links {
     top: 14px;
-    left: 16px;
-    right: 16px;
-    gap: 12px;
+    left: 0;
+    right: 0;
+    justify-content: center;
+    gap: 20px;
   }
   #top-links .top-link-how,
   #top-links .top-link-main {
-    font-size: 11px;
+    font-size: 13px;
     white-space: nowrap;
   }
   /* chat: scroll with page (higher specificity beats global position:fixed) */
@@ -1682,11 +1683,10 @@ function showResult(r) {
       scrollBot();
       setTimeout(() => {
         if (window.innerWidth <= 900) {
-          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+          window.scrollTo(0, document.body.scrollHeight);
         } else {
           appEl.scrollTop = appEl.scrollHeight;
         }
-        restartEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 300);
     });
   }, 350);
@@ -1696,8 +1696,7 @@ const appEl = document.getElementById('app');
 function scrollBot() {
   setTimeout(() => {
     if (window.innerWidth <= 900) {
-      document.body.scrollTo(0, document.body.scrollHeight);
-      document.documentElement.scrollTo(0, document.documentElement.scrollHeight);
+      window.scrollTo(0, document.body.scrollHeight);
     } else {
       appEl.scrollTop = appEl.scrollHeight;
     }
