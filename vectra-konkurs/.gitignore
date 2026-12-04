@@ -1,0 +1,6 @@
+# dane uczestników i postacie z twarzami – nigdy do repozytorium
+data/
+studio/work/
+site/cards/*
+!site/cards/.gitkeep
+data_server.log
