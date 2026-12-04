@@ -108,20 +108,15 @@ body.chat-active #bg-mobile img {
     justify-content: flex-start;
     padding: 0;
     background: rgba(107,10,26,.88);
-    height: 100dvh;
-    overflow-y: auto;
+    min-height: 100dvh;
+    height: auto;
   }
   body.chat-active #app {
     padding: 16px 16px 40px;
     width: 100%;
   }
-  #top-links {
-    position: static;
-    padding: 16px 16px 0;
-  }
   body.chat-active #restart {
     padding: 14px 0 0 0;
-    position: static;
   }
 }
 
@@ -551,6 +546,21 @@ body.chat-active #bg-mobile img {
   transition: background .15s, color .15s;
 }
 .modal-close:hover { background: rgba(0,0,0,.12); color: rgba(0,0,0,.7); }
+
+/* ── MOBILE OVERRIDES (after all global rules so they win) ── */
+@media (max-width: 900px) {
+  #top-links {
+    position: static;
+    padding: 14px 16px 0;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  #top-links .top-link-how,
+  #top-links .top-link-main {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
 </style>
 </head>
 <body>
