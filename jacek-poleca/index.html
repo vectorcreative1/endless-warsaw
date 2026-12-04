@@ -1683,24 +1683,25 @@ function showResult(r) {
       scrollBot();
       setTimeout(() => {
         if (window.innerWidth <= 900) {
-          window.scrollTo(0, document.body.scrollHeight);
+          requestAnimationFrame(() => {
+            document.documentElement.scrollTop = 999999;
+            window.scrollTo(0, 999999);
+          });
         } else {
           appEl.scrollTop = appEl.scrollHeight;
         }
-      }, 300);
+      }, 400);
     });
   }, 350);
 }
 
 const appEl = document.getElementById('app');
 function scrollBot() {
-  setTimeout(() => {
-    if (window.innerWidth <= 900) {
-      window.scrollTo(0, document.body.scrollHeight);
-    } else {
-      appEl.scrollTop = appEl.scrollHeight;
-    }
-  }, 50);
+  if (window.innerWidth > 900) { appEl.scrollTop = appEl.scrollHeight; return; }
+  requestAnimationFrame(() => {
+    document.documentElement.scrollTop = 999999;
+    window.scrollTo(0, 999999);
+  });
 }
 
 function restartChat() { init(); }
