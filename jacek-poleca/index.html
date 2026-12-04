@@ -549,16 +549,23 @@ body.chat-active #bg-mobile img {
 
 /* ── MOBILE OVERRIDES (after all global rules so they win) ── */
 @media (max-width: 900px) {
+  /* intro: stays fixed – just tighten spacing */
   #top-links {
-    position: static;
-    padding: 14px 16px 0;
+    top: 14px;
+    left: 16px;
+    right: 16px;
     gap: 12px;
-    flex-wrap: nowrap;
   }
   #top-links .top-link-how,
   #top-links .top-link-main {
     font-size: 11px;
     white-space: nowrap;
+  }
+  /* chat: scroll with page (higher specificity beats global position:fixed) */
+  body.chat-active #top-links {
+    position: static;
+    left: auto; top: auto; right: auto;
+    padding: 14px 16px 0;
   }
 }
 </style>
@@ -1633,18 +1640,18 @@ function showResult(r) {
   }
 
   setTimeout(() => {
-    let tipSentence = '';
+    let tipText = '';
     if (r._isFirst !== false && r.tip) {
       let t = r.tip.trim();
       t = t.charAt(0).toUpperCase() + t.slice(1);
       if (!/[.!?]$/.test(t)) t += '.';
-      tipSentence = t + '\n';
+      tipText = t;
     }
     const closingNormal = getMsgOv('__closing_normal', "to mój typ na ten wieczór!\njeśli chcesz coś innego – wróć i spróbuj jeszcze raz");
     const closingAlt    = getMsgOv('__closing_alt',    "dobra, skoro już widziałeś/aś poprzedni – ten musisz zobaczyć 🎬");
     const closingMsg = r._isFirst === false
       ? [closingAlt]
-      : [tipSentence + closingNormal];
+      : (tipText ? [tipText, closingNormal] : [closingNormal]);
     typeSeq(closingMsg, () => {
       choicesEl.innerHTML = '';
       restartEl.innerHTML = '';
@@ -1675,13 +1682,12 @@ function showResult(r) {
       scrollBot();
       setTimeout(() => {
         if (window.innerWidth <= 900) {
-          document.body.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-          document.documentElement.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
         } else {
           appEl.scrollTop = appEl.scrollHeight;
         }
-        restartEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      }, 200);
+        restartEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 300);
     });
   }, 350);
 }
