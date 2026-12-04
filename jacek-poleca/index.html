@@ -108,8 +108,9 @@ body.chat-active #bg-mobile img {
     justify-content: flex-start;
     padding: 0;
     background: rgba(107,10,26,.88);
-    min-height: 100dvh;
-    height: auto;
+    height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   body.chat-active #app {
     padding: 16px 16px 40px;
@@ -1683,10 +1684,7 @@ function showResult(r) {
       scrollBot();
       setTimeout(() => {
         if (window.innerWidth <= 900) {
-          requestAnimationFrame(() => {
-            document.documentElement.scrollTop = 999999;
-            window.scrollTo(0, 999999);
-          });
+          requestAnimationFrame(() => { document.body.scrollTop = 999999; });
         } else {
           appEl.scrollTop = appEl.scrollHeight;
         }
@@ -1699,8 +1697,7 @@ const appEl = document.getElementById('app');
 function scrollBot() {
   if (window.innerWidth > 900) { appEl.scrollTop = appEl.scrollHeight; return; }
   requestAnimationFrame(() => {
-    document.documentElement.scrollTop = 999999;
-    window.scrollTo(0, 999999);
+    document.body.scrollTop = 999999;
   });
 }
 
