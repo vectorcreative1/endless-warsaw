@@ -4,253 +4,161 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Konkurs Vectra – Łap prezenty</title>
-<meta name="description" content="Zagraj w świąteczną grę Vectra, pochwal się pocztówką z wynikiem i powalcz o nagrody.">
+<meta name="description" content="Świąteczny konkurs Vectra: zagraj w Łap prezenty, pochwal się wynikiem i wygraj nagrody.">
 <meta property="og:title" content="Konkurs Vectra – Łap prezenty">
-<meta property="og:description" content="Złap jak najwięcej prezentów i pochwal się wynikiem!">
-<meta property="og:image" content="assets/logo_konkurs.png">
-<meta name="theme-color" content="#FFC800">
+<meta property="og:description" content="Złap jak najwięcej prezentów, pochwal się pocztówką z wynikiem i wygraj nagrody!">
+<meta property="og:image" content="assets/postcard_dzisiek.jpg">
+<meta name="theme-color" content="#F3B80F">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="fonts/BalooBhaijaan2.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="konkurs.css">
 <style>
-/* Układ: jedna kolumna – nagłówek z chmurą, 3 kroki, panel zapisu (kreator), ranking. Żółć Vectry + granat. */
-@font-face{font-family:Kartki;font-weight:400 800;font-display:swap;src:url(fonts/BalooBhaijaan2.ttf) format('truetype')}
-:root{
-  --yellow:#FFC800; --yellow-soft:#FFE27A; --cream:#FFF8E3; --navy:#26397E; --navy-deep:#17255A;
-  --red:#E2382B; --red-deep:#B9261C; --line:rgba(38,57,126,.16);
-  --font:Kartki,"Arial Rounded MT Bold",system-ui,sans-serif;
-  color-scheme:light;
-}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{background:var(--cream)}
-body{margin:0;font-family:var(--font);color:var(--navy);
-     background:linear-gradient(180deg,var(--yellow) 0,#FFD43A 520px,var(--yellow-soft) 1100px,var(--cream) 1700px);
-     padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-     padding-block:0 40px;min-height:100vh}
-.wrap{max-width:980px;margin:0 auto}
-img{max-width:100%}
-button,input{font:inherit}
-
-/* nagłówek */
-.top{display:flex;align-items:center;justify-content:space-between;padding-block:14px 0}
-.pill{font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;background:var(--navy);color:var(--yellow);
-      padding:7px 14px 4px;border-radius:999px}
-.top a{color:var(--navy);font-weight:700;font-size:16px;text-decoration:none}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center;padding-block:18px 28px}
-.hero img{width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(120,70,0,.25));animation:breathe 5s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.025)}}
-h1{font-size:clamp(34px,5.4vw,56px);line-height:1.02;margin:0 0 14px;text-wrap:balance;font-weight:800}
+/* Lendning: pełnoekranowa scena (miasteczko z gry + padający śnieg, logo Vectry, hasło i odznaka „Konkurs”)
+   → gra na żywo w „telewizorze” (gra modny Mikołaj) → jak to działa → nagrody → zasady → ranking */
+.stage{position:relative;margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+       min-height:min(100svh,940px);background:url(assets/bg.jpg) center bottom/cover no-repeat,#F3B80F;overflow:hidden;
+       display:flex;flex-direction:column;margin-bottom:clamp(30px,5vw,56px)}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,rgba(243,184,15,0),var(--yellow));pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.stageIn{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;padding-inline:max(16px,env(safe-area-inset-left,0px));max-width:1100px;width:100%;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 0}
+.vlogo{display:inline-flex;padding:6px 0}
+.vlogo img{height:clamp(34px,4vw,48px);width:auto;display:block}
+.brand nav{display:flex;gap:26px}
+.brand nav a{font-weight:700;font-size:17px;text-decoration:none;padding:6px 0;border-bottom:2px solid transparent;transition:border-color .15s}
+.brand nav a:hover{border-bottom-color:currentColor}
+/* zakrzywiona smuga światła – na drugim ekranie (przy grze na żywo), nie w rogu okna */
+body::after{top:calc(min(100svh,940px) - 40px);bottom:auto;width:min(46vw,620px);height:min(37vw,500px)}
+.slogan{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding-top:clamp(28px,7vh,80px);padding-bottom:clamp(160px,30vh,330px)}
+.badge{position:relative;display:inline-flex;flex-direction:column;align-items:center;transform:rotate(-4deg);margin-bottom:22px;
+       background:var(--red);color:#fff;border-radius:22px;padding:12px 28px 11px;box-shadow:0 12px 26px rgba(150,30,20,.35),inset 0 2px 0 rgba(255,255,255,.3)}
+.badge b{font-size:clamp(28px,3.6vw,38px);font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1}
+.badge small{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.9;margin-top:4px}
+.badge::before{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.55);border-radius:16px;pointer-events:none}
+h1{font-size:clamp(44px,8.4vw,104px);line-height:.95;margin:0 0 18px;font-weight:800;letter-spacing:-.04em;text-wrap:balance;
+   color:var(--navy);text-shadow:0 2px 0 rgba(255,255,255,.35),0 18px 40px rgba(255,236,150,.8)}
 h1 em{font-style:normal;color:var(--red)}
-.lead{font-size:clamp(18px,2.2vw,21px);line-height:1.35;margin:0 0 22px;max-width:30em;font-weight:600}
-.cta{display:inline-flex;align-items:center;gap:.5em;border:0;cursor:pointer;color:#fff;font-weight:800;font-size:22px;
-     padding:16px 30px 12px;border-radius:999px;text-decoration:none;
-     background:linear-gradient(180deg,#ff6b55,var(--red) 55%,var(--red-deep));
-     box-shadow:0 8px 18px rgba(170,30,20,.35),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .15s}
-.cta:hover{transform:translateY(-2px)}
-.cta:active{transform:translateY(1px)}
-.cta:focus-visible,.ghost:focus-visible,.choice:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
-.ghost{border:0;cursor:pointer;background:rgba(255,255,255,.85);color:var(--navy);font-weight:800;font-size:18px;
-       padding:12px 22px 9px;border-radius:999px;box-shadow:0 3px 10px rgba(38,57,126,.12)}
-.welcome{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.welcome img{width:54px;height:54px;object-fit:contain;animation:none;filter:none}
+.lead{font-size:clamp(18px,2vw,22px);line-height:1.45;margin:0 auto 26px;max-width:32em;font-weight:500}
+.ctaRow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.dates{margin:16px 0 0;font-size:15px;font-weight:700;background:rgba(255,255,255,.7);padding:6px 14px;border-radius:999px}
 
-/* kroki – prawdziwa kolejność, stąd numery */
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 34px;padding:0;list-style:none}
-.steps li{background:rgba(255,255,255,.55);border-radius:24px;padding:18px 18px 16px;display:flex;gap:12px;align-items:flex-start}
-.steps b{flex:none;width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--yellow);display:grid;place-items:center;
-         font-size:22px;padding-top:3px}
-.steps h3{margin:2px 0 4px;font-size:20px;line-height:1.1}
-.steps p{margin:0;font-size:16px;line-height:1.3;font-weight:600;opacity:.85}
+/* gra na żywo */
+.watch{text-align:center}
+.watch h2{margin-inline:auto}
+.screen{position:relative;max-width:900px;margin:0 auto 18px;border-radius:30px;padding:12px;background:var(--navy);box-shadow:0 26px 60px rgba(31,60,118,.35)}
+.screen::after{content:"";position:absolute;left:50%;bottom:-18px;width:30%;height:18px;transform:translateX(-50%);background:var(--navy-deep);border-radius:0 0 18px 18px}
+.screen .tv{position:relative;aspect-ratio:1920/1072;border-radius:20px;overflow:hidden;background:#ffc800}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.screen .live{position:absolute;top:12px;left:12px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;
+              background:rgba(255,255,255,.92);font-size:14px;font-weight:800;letter-spacing:.04em}
+.screen .live i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.screen .play{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-decoration:none;background:transparent;transition:background .2s}
+.screen .play span{opacity:0;transform:scale(.9);transition:all .2s}
+.screen .play:hover{background:rgba(31,60,118,.25)}
+.screen .play:hover span,.screen .play:focus-visible span{opacity:1;transform:none}
+.watch p{margin:30px auto 0;font-weight:600;font-size:17px;max-width:36em}
 
-/* panel zapisu */
-.panel{background:var(--cream);border-radius:32px;padding:clamp(20px,4vw,36px);box-shadow:0 20px 50px rgba(120,70,0,.18);margin-bottom:34px}
-.panel h2{margin:0 0 6px;font-size:clamp(26px,3.6vw,34px);line-height:1.05;text-wrap:balance}
-.panel .sub{margin:0 0 20px;font-size:17px;font-weight:600;opacity:.8}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.choice{border:3px solid transparent;cursor:pointer;background:#fff;border-radius:26px;padding:16px;text-align:center;color:var(--navy);
-        display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(38,57,126,.1);transition:transform .15s,border-color .15s}
-.choice:hover{transform:translateY(-3px);border-color:var(--yellow)}
-.choice .pic{height:170px;display:grid;place-items:center}
-.choice .pic img{max-height:170px;width:auto}
-.choice strong{font-size:22px;line-height:1.1}
-.choice span{font-size:15px;font-weight:600;opacity:.75;line-height:1.25}
-.photo-ph{width:130px;height:150px;border-radius:24px;border:3px dashed rgba(38,57,126,.35);display:grid;place-items:center}
-.photo-ph svg{width:64px;height:64px}
+section.block{margin:0 0 40px}
+.block h2{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 18px;text-wrap:balance;letter-spacing:-.02em}
 
-form{display:grid;gap:14px;max-width:520px}
-label.f{display:grid;gap:6px;font-weight:700;font-size:17px}
-input[type=text],input[type=email]{border:2px solid var(--line);border-radius:16px;padding:13px 16px 10px;font-size:18px;color:var(--navy);background:#fff;width:100%}
-input[type=text]:focus,input[type=email]:focus{outline:none;border-color:var(--navy)}
-.drop{border:3px dashed rgba(38,57,126,.3);border-radius:22px;background:#fff;padding:16px;display:flex;align-items:center;gap:16px;cursor:pointer}
-.drop img{width:84px;height:84px;object-fit:cover;border-radius:16px;background:var(--yellow-soft)}
-.drop span{font-weight:700;font-size:17px;line-height:1.25}
-.drop input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;font-weight:600;line-height:1.3}
-.check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--navy);flex:none}
-.check a{color:inherit}
-.err{color:var(--red-deep);font-weight:700;min-height:1.3em;margin:0}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.back{border:0;background:none;cursor:pointer;color:var(--navy);font-weight:700;font-size:16px;text-decoration:underline;padding:6px 0}
-.note{font-size:14px;font-weight:600;opacity:.7;margin:0}
+/* mechanika */
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+.how li{background:rgba(255,255,255,.6);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.how b{width:42px;height:42px;border-radius:50%;background:var(--navy);color:var(--yellow);display:grid;place-items:center;font-size:20px;font-weight:700}
+.how h3{margin:4px 0 0;font-size:21px;line-height:1.1}
+.how p{margin:0;font-size:16px;line-height:1.35;font-weight:600;opacity:.85}
+.keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin:16px 0 0;font-size:16px;font-weight:700}
+.keys span{display:inline-flex;align-items:center;gap:8px}
+.keys kbd{font:700 15px/1 var(--font);background:#fff;border-radius:8px;padding:5px 8px;box-shadow:0 2px 0 rgba(38,57,126,.25)}
 
-.progress{max-width:520px;display:grid;gap:12px}
-.bar{height:22px;border-radius:999px;background:#fff;overflow:hidden;box-shadow:inset 0 2px 6px rgba(38,57,126,.12)}
-.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--yellow),#ffb300);transition:width .6s ease}
-.progress p{margin:0;font-size:19px;font-weight:700}
-.preview{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;align-items:center}
-.preview img{width:100%;border-radius:24px;background:radial-gradient(circle,#fff6d0,var(--yellow-soft))}
+/* nagrody */
+.prizes{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+.prize{background:var(--cream);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 26px rgba(120,70,0,.12)}
+.prize.main{background:linear-gradient(160deg,#fff4c7,var(--cream));border:3px solid var(--yellow)}
+.prize .place{font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.prize h3{margin:0;font-size:24px;line-height:1.1}
+.prize p{margin:0;font-size:16px;font-weight:600;line-height:1.35;opacity:.85}
+.ph{background:rgba(226,56,43,.12);border-radius:6px;padding:0 4px}
 
-/* ranking */
-.rank{background:rgba(255,255,255,.7);border-radius:32px;padding:clamp(18px,3vw,28px)}
-.rank h2{margin:0 0 12px;font-size:30px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.rank h2 small{font-size:16px;font-weight:600;opacity:.7}
-.rank ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.rank li{display:grid;grid-template-columns:2.2em 46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 16px 4px;border-radius:999px;font-size:19px;font-weight:700}
-.rank li.me{background:var(--yellow)}
-.rank li b{text-align:right;font-variant-numeric:tabular-nums}
-.rank li img{width:46px;height:46px;object-fit:contain}
-.rank li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rank li i{font-style:normal;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
-.rank .empty{padding:14px;text-align:center;font-weight:600}
+/* zasady */
+.rules{background:rgba(255,255,255,.6);border-radius:28px;padding:clamp(18px,3vw,28px)}
+.rules ul{margin:0;padding-left:1.1em;display:grid;gap:8px;font-size:17px;font-weight:600;line-height:1.4}
 
-footer{margin-top:30px;font-size:14px;font-weight:600;line-height:1.45;opacity:.75;max-width:60em}
-footer a{color:inherit}
-
-@media (max-width:720px){
-  .hero{grid-template-columns:1fr;text-align:center;padding-top:6px}
-  .hero img{max-width:340px;justify-self:center}
-  .lead{margin-inline:auto}
-  .welcome{justify-content:center}
-  .steps{grid-template-columns:1fr}
-  .preview{grid-template-columns:1fr;justify-items:center;text-align:center}
-  .preview img{max-width:220px}
-}
-@media (max-width:440px){ .choices{grid-template-columns:1fr} .choice .pic{height:130px} .choice .pic img{max-height:130px} }
-@media (prefers-reduced-motion:reduce){ .hero img{animation:none} }
+@media (max-width:900px){ .how{grid-template-columns:repeat(2,minmax(0,1fr))} .prizes{grid-template-columns:1fr} }
+@media (max-width:600px){ .brand nav{display:none} .vlogo img{height:32px} .slogan{padding-bottom:42vw} }
+@media (max-width:480px){ .how{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ .screen .live i{animation:none} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <span class="pill">Konkurs Vectra</span>
-    <a href="#ranking">Ranking</a>
-  </header>
-
-  <section class="hero">
-    <img src="assets/logo_konkurs.png" alt="Łap prezenty – Vectra" width="857" height="746">
-    <div>
-      <h1>Złap jak najwięcej <em>prezentów</em> i&nbsp;wygraj!</h1>
-      <p class="lead">Zagraj w świąteczną grę, opublikuj na Facebooku pocztówkę ze swoim wynikiem i powalcz o nagrody od Vectry.</p>
-      <div id="welcome" class="welcome" hidden>
-        <img id="welcomeAva" src="assets/life_icon.png" alt="">
-        <a class="cta" id="playAgain" href="game.html">Graj dalej</a>
-        <button class="ghost" id="changeHero" type="button">Zmień bohatera</button>
+<section class="stage">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="stageIn">
+    <header class="brand">
+      <a class="vlogo" href="https://www.vectra.pl/" target="_blank" rel="noopener"><img src="assets/vectra_logo_navy.svg" alt="Vectra" width="356" height="100"></a>
+      <nav><a href="#jak">Jak grać</a><a href="#nagrody">Nagrody</a><a href="#ranking">Ranking</a></nav>
+    </header>
+    <div class="slogan">
+      <span class="badge"><b>Konkurs</b><small>Święta 2026</small></span>
+      <h1>Łap prezenty<br>i wygraj <em>nagrody!</em></h1>
+      <p class="lead">Zagraj w świąteczną grę – sobą, Mikołajem albo Dziśkiem. Pochwal się wynikiem na Facebooku, a najlepsi wygrywają.</p>
+      <div class="ctaRow">
+        <a class="cta big" id="playCta" href="stworz.html">Graj</a>
+        <a class="ghost" id="againCta" href="game.html" hidden>Graj dalej</a>
       </div>
-      <a class="cta" id="joinBtn" href="#udzial">Weź udział</a>
+      <p class="dates">Konkurs trwa <span class="ph">[od 10 do 31 grudnia 2026]</span></p>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="block watch" id="gra">
+    <h2>Zobacz, jak się gra</h2>
+    <div class="screen">
+      <div class="tv">
+        <span class="live"><i></i>NA ŻYWO</span>
+        <iframe src="game.html?demo=1&amp;card=santa" title="Podgląd gry Łap prezenty" tabindex="-1" loading="lazy"></iframe>
+        <a class="play" href="stworz.html" aria-label="Zagraj"><span class="cta">Zagraj</span></a>
+      </div>
+    </div>
+    <p>Prezenty zjeżdżają po czterech półkach – podstawiaj worek tam, gdzie spadają. Im dłużej grasz, tym szybciej lecą.</p>
+  </section>
+
+  <section class="block" id="jak">
+    <h2>Jak to działa?</h2>
+    <ol class="how">
+      <li><b>1</b><h3>Stwórz postać</h3><p>Wgraj swoje zdjęcie – narysujemy Cię w stylu bajki. Możesz też zagrać Mikołajem albo Dziśkiem.</p></li>
+      <li><b>2</b><h3>Łap prezenty</h3><p>Prezenty zjeżdżają po czterech półkach. Podstaw worek tam, gdzie spadają.</p></li>
+      <li><b>3</b><h3>Zbieraj punkty</h3><p>Każdy poziom jest szybszy i daje więcej punktów. Masz 3 życia, za poziom dostajesz kolejne.</p></li>
+      <li><b>4</b><h3>Opublikuj wynik</h3><p>Na koniec dostaniesz pocztówkę z wynikiem. Opublikuj ją publicznie na Facebooku z #VectraŁapPrezenty.</p></li>
+    </ol>
+    <div class="keys">
+      <span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> na komputerze</span>
+      <span>Ćwiartki ekranu na telefonie (poziomo)</span>
     </div>
   </section>
 
-  <ol class="steps" aria-label="Jak wziąć udział">
-    <li><b>1</b><div><h3>Wybierz bohatera</h3><p>Graj Dziśkiem albo wgraj swoje zdjęcie – narysujemy Ciebie.</p></div></li>
-    <li><b>2</b><div><h3>Łap prezenty</h3><p>Im dłużej łapiesz, tym szybciej spadają. Każdy poziom daje więcej punktów.</p></div></li>
-    <li><b>3</b><div><h3>Pochwal się</h3><p>Opublikuj pocztówkę z wynikiem na Facebooku z tagiem #VectraŁapPrezenty.</p></div></li>
-  </ol>
-
-  <section class="panel" id="udzial" aria-live="polite">
-    <!-- 1. wybór bohatera -->
-    <div data-step="hero">
-      <h2>Kto będzie łapał prezenty?</h2>
-      <p class="sub">Możesz zagrać Dziśkiem od razu albo zrobić postać z własnego zdjęcia (to trwa około 2 minut).</p>
-      <div class="choices">
-        <button class="choice" type="button" id="pickDzisiek">
-          <div class="pic"><img src="assets/hero_top_left.png" alt=""></div>
-          <strong>Gram Dziśkiem</strong><span>Od razu do gry</span>
-        </button>
-        <button class="choice" type="button" id="pickPhoto">
-          <div class="pic"><div class="photo-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#26397E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></div></div>
-          <strong>Gram sobą</strong><span id="photoHint">Wgraj zdjęcie twarzy, narysujemy Cię w stylu bajki</span>
-        </button>
-      </div>
+  <section class="block" id="nagrody">
+    <h2>Nagrody</h2>
+    <div class="prizes">
+      <div class="prize main"><span class="place">1. miejsce</span><h3><span class="ph">[Nagroda główna]</span></h3><p>Dla gracza z najwyższym wynikiem w rankingu, który opublikował pocztówkę z wynikiem.</p></div>
+      <div class="prize"><span class="place">2.–5. miejsce</span><h3><span class="ph">[Nagrody]</span></h3><p>Dla kolejnych osób w rankingu.</p></div>
+      <div class="prize"><span class="place">Za publikację</span><h3><span class="ph">[Nagrody dodatkowe]</span></h3><p>Losujemy wśród wszystkich, którzy opublikowali pocztówkę z #VectraŁapPrezenty.</p></div>
     </div>
+  </section>
 
-    <!-- 2a. zdjęcie -->
-    <div data-step="photo" hidden>
-      <h2>Twoje zdjęcie</h2>
-      <p class="sub">Najlepiej wyraźne zdjęcie twarzy na wprost, w dobrym świetle.</p>
-      <form id="photoForm" novalidate>
-        <label class="f">Imię (pokażemy je w rankingu)
-          <input type="text" id="pName" maxlength="24" autocomplete="given-name" required>
-        </label>
-        <label class="drop" for="pFile">
-          <img id="pThumb" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-          <span id="pFileLbl">Wybierz albo zrób zdjęcie</span>
-          <input type="file" id="pFile" accept="image/*">
-        </label>
-        <label class="check"><input type="checkbox" id="cSelf"> To ja jestem na zdjęciu i zgadzam się, żeby na jego podstawie narysować moją postać do gry.</label>
-        <label class="check"><input type="checkbox" id="cAge"> Mam ukończone 16 lat.</label>
-        <p class="note">Zdjęcie usuwamy zaraz po narysowaniu postaci. Postać rysuje sztuczna inteligencja.</p>
-        <p class="err" id="pErr"></p>
-        <div class="row">
-          <button class="cta" type="submit">Narysuj mnie</button>
-          <button class="back" type="button" data-go="hero">Wróć</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- 2b. rysowanie -->
-    <div data-step="progress" hidden>
-      <h2>Rysujemy Twoją postać…</h2>
-      <div class="progress">
-        <div class="bar"><i id="barFill"></i></div>
-        <p id="barText">Zaczynamy…</p>
-        <p class="note">Nie zamykaj tej strony. Zwykle trwa to 1–3 minuty.</p>
-      </div>
-    </div>
-
-    <!-- 2c. podgląd -->
-    <div data-step="preview" hidden>
-      <div class="preview">
-        <img id="masterImg" alt="Twoja postać">
-        <div>
-          <h2>Oto Ty w świątecznej wersji!</h2>
-          <p class="sub">Ta postać będzie łapać prezenty i pojawi się na Twojej pocztówce.</p>
-          <div class="row">
-            <button class="cta" type="button" data-go="email">Super, dalej</button>
-            <button class="back" type="button" data-go="photo">Spróbuj z innym zdjęciem</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. e-mail -->
-    <div data-step="email" hidden>
-      <h2>Zapisz się do konkursu</h2>
-      <p class="sub">Na ten adres napiszemy, jeśli wygrasz. Nie pokazujemy go w rankingu.</p>
-      <form id="emailForm" novalidate>
-        <label class="f">Imię
-          <input type="text" id="eName" maxlength="24" autocomplete="given-name" required>
-        </label>
-        <label class="f">E-mail
-          <input type="email" id="eMail" maxlength="254" autocomplete="email" inputmode="email" required>
-        </label>
-        <label class="check"><input type="checkbox" id="cRules"> Akceptuję <a href="#regulamin">regulamin konkursu</a> i zgadzam się na kontakt w sprawie nagrody.</label>
-        <label class="check"><input type="checkbox" id="cNews"> Chcę dostawać informacje o ofertach Vectry (nieobowiązkowe).</label>
-        <p class="err" id="eErr"></p>
-        <div class="row">
-          <button class="cta" type="submit">Zapisz i graj</button>
-          <button class="back" type="button" data-go="hero">Zmień bohatera</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- 4. gotowe -->
-    <div data-step="ready" hidden>
-      <h2 id="readyTitle">Wszystko gotowe!</h2>
-      <p class="sub">Po grze kliknij „Udostępnij wynik” i opublikuj pocztówkę na Facebooku – publicznie, z tagiem #VectraŁapPrezenty.</p>
-      <div class="row"><a class="cta" id="goPlay" href="game.html">Graj!</a></div>
-    </div>
+  <section class="block rules" id="zasady">
+    <h2>Najważniejsze zasady</h2>
+    <ul>
+      <li>Liczy się Twój najlepszy wynik – możesz grać, ile chcesz.</li>
+      <li>Żeby wygrać, opublikuj pocztówkę z wynikiem publicznie na Facebooku z tagiem #VectraŁapPrezenty.</li>
+      <li>Podajesz e-mail, żebyśmy mogli skontaktować się z Tobą w sprawie nagrody. Nie pokazujemy go nikomu.</li>
+      <li>Do gry możesz wgrać tylko własne zdjęcie. Postać rysuje sztuczna inteligencja, a zdjęcie usuwamy zaraz po narysowaniu.</li>
+      <li>Wyniki niemożliwe do zdobycia w grze są odrzucane automatycznie.</li>
+      <li>Szczegóły w <a href="#regulamin">regulaminie</a> <span class="ph">[link do regulaminu]</span>.</li>
+    </ul>
   </section>
 
   <section class="rank" id="ranking">
@@ -259,134 +167,40 @@ footer a{color:inherit}
   </section>
 
   <footer id="regulamin">
-    <p><strong>Regulamin</strong> – tu pojawi się link do pełnego regulaminu konkursu (organizator, czas trwania, nagrody, sposób wyłonienia zwycięzców).</p>
-    <p>Postacie ze zdjęć rysuje sztuczna inteligencja. Zdjęcie usuwamy zaraz po narysowaniu postaci; w rankingu widać tylko imię i główkę postaci.</p>
+    <p><strong>Regulamin</strong> – <span class="ph">[link do pełnego regulaminu: organizator, czas trwania, nagrody, sposób wyłonienia zwycięzców]</span></p>
+    <p>Postacie ze zdjęć rysuje sztuczna inteligencja. W rankingu widać tylko imię i główkę postaci.</p>
   </footer>
 </div>
 
+<script src="konkurs.js"></script>
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const KEY = 'vectraKonkurs';
-  const store = {
-    get(){ try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
-    set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
-  };
-  let card = '', photoData = null, engine = 'magnific';
-
-  function show(step){
-    document.querySelectorAll('[data-step]').forEach(el => el.hidden = el.dataset.step !== step);
-    if (step === 'email'){ const p = store.get() || {}; if (!$('eName').value) $('eName').value = p.name || $('pName').value || ''; if (!$('eMail').value) $('eMail').value = p.email || ''; }
-  }
-  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
-
-  const gameUrl = c => c ? `game.html?card=${encodeURIComponent(c)}` : 'game.html';
-
-  // powracający gracz
-  const me = store.get();
+  const me = K.player();
   if (me && me.pid){
-    $('welcome').hidden = false; $('joinBtn').hidden = true;
-    $('playAgain').href = gameUrl(me.card);
-    $('playAgain').textContent = `Graj dalej, ${me.name}!`;
-    if (me.card) $('welcomeAva').src = `cards/${me.card}/life_icon.png`;
+    const a = document.getElementById('againCta');
+    a.hidden = false; a.href = K.gameUrl(me.card); a.textContent = `Graj dalej jako ${me.name}`;
   }
-  $('changeHero').addEventListener('click', () => { show('hero'); $('udzial').scrollIntoView({ behavior: 'smooth' }); });
+  K.ranking(document.getElementById('rankList'), document.getElementById('rankTotal'));
 
-  fetch('/api/config').then(r => r.json()).then(c => {
-    engine = c.engine;
-    if (!engine){ $('pickPhoto').disabled = true; $('photoHint').textContent = 'Chwilowo niedostępne'; }
-  }).catch(() => {});
-
-  // 1. wybór
-  $('pickDzisiek').addEventListener('click', () => { card = ''; show('email'); });
-  $('pickPhoto').addEventListener('click', () => show('photo'));
-
-  // 2. zdjęcie: zmniejszamy w przeglądarce do 1280 px (szybciej i mniej danych)
-  $('pFile').addEventListener('change', () => {
-    const f = $('pFile').files[0]; if (!f) return;
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      photoData = c.toDataURL('image/jpeg', .9);
-      $('pThumb').src = photoData; $('pFileLbl').textContent = 'Zdjęcie gotowe – możesz wybrać inne';
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = () => { $('pErr').textContent = 'Nie udało się otworzyć zdjęcia. Spróbuj z innym plikiem (JPG lub PNG).'; };
-    img.src = URL.createObjectURL(f);
-  });
-  $('photoForm').addEventListener('submit', async e => {
-    e.preventDefault(); $('pErr').textContent = '';
-    const name = $('pName').value.trim();
-    if (!name) return $('pErr').textContent = 'Wpisz swoje imię.';
-    if (!photoData) return $('pErr').textContent = 'Wybierz zdjęcie.';
-    if (!$('cSelf').checked || !$('cAge').checked) return $('pErr').textContent = 'Zaznacz obie zgody, żebyśmy mogli narysować postać.';
-    try {
-      const r = await fetch('/api/make', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, photo: photoData, consent: { self: true, age16: true, at: new Date().toISOString() } }) });
-      const d = await r.json();
-      if (!r.ok) return $('pErr').textContent = d.error || 'Coś poszło nie tak. Spróbuj jeszcze raz.';
-      photoData = null; $('pThumb').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; $('pFile').value = '';
-      $('pFileLbl').textContent = 'Wybierz albo zrób zdjęcie';
-      show('progress'); poll(d.id);
-    } catch (err) { $('pErr').textContent = 'Brak połączenia z serwerem. Spróbuj za chwilę.'; }
-  });
-
-  function poll(id){
-    fetch('/api/job/' + id).then(r => r.json()).then(j => {
-      const p = j.progress;
-      if (p){
-        const pct = p.pct + (p.next - p.pct) * Math.min(1, (p.elapsed || 0) / Math.max(1, p.secs));
-        $('barFill').style.width = Math.min(100, pct) + '%'; $('barText').textContent = p.text;
-      }
-      if (j.status === 'done'){
-        card = j.result.card;
-        $('masterImg').src = `/api/master/${card}?t=${Date.now()}`;
-        show('preview'); return;
-      }
-      if (j.status === 'error'){
-        show('photo'); $('pErr').textContent = 'Nie udało się narysować postaci. Spróbuj z innym zdjęciem.'; return;
-      }
-      setTimeout(() => poll(id), 1000);
-    }).catch(() => setTimeout(() => poll(id), 2000));
+  // padający śnieg na scenie (jak w grze)
+  const cv = document.getElementById('snow'), g = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, flakes = [];
+  function size(){
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.round(W * H / 9000);
+    flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.6, s: .25 + Math.random() * .8, p: Math.random() * 6.28 }));
   }
-
-  // 3. e-mail -> uczestnik
-  $('emailForm').addEventListener('submit', async e => {
-    e.preventDefault(); $('eErr').textContent = '';
-    const name = $('eName').value.trim(), email = $('eMail').value.trim();
-    if (!name) return $('eErr').textContent = 'Wpisz swoje imię.';
-    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return $('eErr').textContent = 'Sprawdź adres e-mail.';
-    if (!$('cRules').checked) return $('eErr').textContent = 'Zaakceptuj regulamin, żeby wziąć udział.';
-    try {
-      const r = await fetch('/api/entry', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, card, consent: { rules: true, marketing: $('cNews').checked } }) });
-      const d = await r.json();
-      if (!r.ok) return $('eErr').textContent = d.error || 'Coś poszło nie tak.';
-      store.set({ pid: d.pid, token: d.token, name: d.name, email, card: d.card });
-      $('readyTitle').textContent = `Wszystko gotowe, ${d.name}!`;
-      $('goPlay').href = gameUrl(d.card);
-      show('ready');
-    } catch (err) { $('eErr').textContent = 'Brak połączenia z serwerem. Spróbuj za chwilę.'; }
-  });
-
-  // ranking
-  fetch('/api/top' + (me && me.pid ? '?pid=' + encodeURIComponent(me.pid) : '')).then(r => r.json()).then(d => {
-    const list = $('rankList'); list.innerHTML = '';
-    $('rankTotal').textContent = d.total ? `${d.total} ${d.total === 1 ? 'gracz' : 'graczy'}` : '';
-    const rows = d.top.slice();
-    if (d.me && !rows.some(r => r.pid === d.me.pid)) rows.push(d.me);
-    if (!rows.length){ list.innerHTML = '<li class="empty">Na razie pusto – zagraj pierwszy!</li>'; return; }
-    for (const r of rows){
-      const li = document.createElement('li'); if (me && r.pid === me.pid) li.className = 'me';
-      const b = document.createElement('b'); b.textContent = r.rank;
-      const im = document.createElement('img'); im.src = r.avatar; im.alt = '';
-      const n = document.createElement('span'); n.textContent = r.name;
-      const s = document.createElement('i'); s.textContent = r.score;
-      li.append(b, im, n, s); list.append(li);
+  function draw(t){
+    g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.9)';
+    for (const f of flakes){
+      if (!still){ f.y += f.s * (f.r * .6); f.x += Math.sin(t / 1600 + f.p) * .35; if (f.y > H + 4){ f.y = -4; f.x = Math.random() * W; } }
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill();
     }
-  }).catch(() => { $('rankList').innerHTML = '<li class="empty">Ranking jest teraz niedostępny.</li>'; });
+    if (!still) requestAnimationFrame(draw);
+  }
+  addEventListener('resize', size); size(); requestAnimationFrame(draw);
 })();
 </script>
 </body>

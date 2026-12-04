@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" preserveAspectRatio="xMaxYMin meet">
+  <!-- smugi światła Vectry: wchodzą z góry, łukiem schodzą do prawej krawędzi -->
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="m"><rect width="900" height="520" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#m)" fill="none" stroke-linecap="round">
+    <path d="M60 -10 C 360 40, 640 150, 910 380" stroke="#E79A00" stroke-width="46" opacity=".35" filter="url(#glow)"/>
+    <g filter="url(#soft)" stroke="#FFE27A">
+      <path d="M40 -12 C 350 32, 630 140, 912 360" stroke-width="5"/>
+      <path d="M70 -14 C 370 40, 650 160, 912 392" stroke-width="3.5"/>
+      <path d="M100 -16 C 390 50, 660 176, 912 418" stroke-width="2.5"/>
+    </g>
+    <g stroke="#fff">
+      <path d="M40 -12 C 350 32, 630 140, 912 360" stroke-width="2.6"/>
+      <path d="M58 -13 C 362 36, 640 150, 912 376" stroke-width="1.2" opacity=".85"/>
+      <path d="M70 -14 C 370 40, 650 160, 912 392" stroke-width="1.8"/>
+      <path d="M100 -16 C 390 50, 660 176, 912 418" stroke-width="1.1" opacity=".8"/>
+    </g>
+  </g>
+</svg>

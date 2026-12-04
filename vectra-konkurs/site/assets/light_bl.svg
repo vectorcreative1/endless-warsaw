@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" preserveAspectRatio="xMinYMax meet">
+  <!-- smugi światła Vectry: pętla wychodząca z lewej krawędzi -->
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.5"/></filter>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <path d="M-10 110 C 170 140, 380 220, 380 300 C 380 370, 200 380, -10 372" stroke="#E79A00" stroke-width="44" opacity=".33" filter="url(#glow)"/>
+    <g filter="url(#soft)" stroke="#FFE27A">
+      <path d="M-10 96 C 180 128, 392 214, 392 300 C 392 380, 200 392, -10 384" stroke-width="5"/>
+      <path d="M-10 122 C 165 150, 360 226, 360 300 C 360 360, 190 368, -10 362" stroke-width="3.5"/>
+      <path d="M-10 146 C 150 172, 330 236, 330 300 C 330 350, 180 354, -10 346" stroke-width="2.5"/>
+    </g>
+    <g stroke="#fff">
+      <path d="M-10 96 C 180 128, 392 214, 392 300 C 392 380, 200 392, -10 384" stroke-width="2.4"/>
+      <path d="M-10 110 C 172 140, 376 220, 376 300 C 376 372, 196 380, -10 373" stroke-width="1.1" opacity=".8"/>
+      <path d="M-10 122 C 165 150, 360 226, 360 300 C 360 360, 190 368, -10 362" stroke-width="1.9"/>
+      <path d="M-10 146 C 150 172, 330 236, 330 300 C 330 350, 180 354, -10 346" stroke-width="1.1" opacity=".75"/>
+    </g>
+  </g>
+</svg>

@@ -153,7 +153,7 @@ def dzisiek_postcard():
 
 
 # ---------------------------------------------------------------- generacja postaci (zadanie w tle)
-def run_job(job_id, name, photo):
+def run_job(job_id, name, photo, photo2=None):
     job = JOBS[job_id]
     log = lambda t: job['log'].append(t)
     def step(pct, text, nxt, secs):
@@ -161,9 +161,9 @@ def run_job(job_id, name, photo):
     try:
         with BUSY:
             job['status'] = 'running'
-            mc.make_card(job_id, name, photo, selftest=SELFTEST, log=log,
+            mc.make_card(job_id, name, photo, selftest=SELFTEST, log=log, photo2=photo2,
                          step=lambda p, t, n, s: step(min(p, 85), t, min(n, 88), s))
-            photo = None
+            photo = photo2 = None
             if not SELFTEST:
                 step(88, 'Rysujemy Twoją świąteczną pocztówkę…', 99, 35)
                 try: make_postcard(job_id, log)
@@ -179,7 +179,7 @@ def run_job(job_id, name, photo):
     except Exception as e:
         job['status'], job['error'] = 'error', f'{type(e).__name__}: {e}'
     finally:
-        photo = None
+        photo = photo2 = None
 
 
 def slug(name):
@@ -253,6 +253,13 @@ class H(SimpleHTTPRequestHandler):
             d = self._body(8192)
         except Exception:
             return self._json(400, {'error': 'Błędne dane'})
+        if self.path == '/api/objection':                # „To ja i nie zgadzam się” z gry z postacią
+            rec = {'time': time.strftime('%Y-%m-%dT%H:%M:%S'), 'page': str(d.get('page', ''))[:300], 'card': str(d.get('card', ''))[:80],
+                   'contact': str(d.get('contact', ''))[:200], 'text': str(d.get('text', ''))[:1000]}
+            DATA.mkdir(parents=True, exist_ok=True)
+            with open(DATA / 'objections.jsonl', 'a') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+            print('ZGŁOSZENIE „to ja i nie zgadzam się”:', rec['card'] or rec['page'], flush=True)
+            return self._json(200, {'ok': True})
         if self.path == '/api/entry': return self.entry(d)
         if self.path == '/api/run': return self.run(d)
         if self.path == '/api/score': return self.score(d)
@@ -264,26 +271,30 @@ class H(SimpleHTTPRequestHandler):
             return self._json(400, {'error': 'Serwer nie ma klucza do rysowania postaci'})
         d = self._body(14_000_000)
         c = d.get('consent') or {}
-        if not (c.get('self') and c.get('age16')): return self._json(400, {'error': 'Potrzebna zgoda osoby ze zdjęcia'})
-        name = clean_name(d.get('name'))
+        # w konkursie tylko własne zdjęcie (bez opcji „ktoś bliski”)
+        if not (c.get('who') == 'self' and c.get('self') is True): return self._json(400, {'error': 'Potrzebna Twoja zgoda'})
+        name = mc.clean_name(str(d.get('name', '')))          # do 12 znaków – imię jest na swetrze
         if not name: return self._json(400, {'error': 'Wpisz imię'})
         try:
             photo = Image.open(io.BytesIO(base64.b64decode(str(d['photo']).split(',', 1)[-1]))); photo.load()
+            photo2 = None                                     # nieobowiązkowe zdjęcie z boku
+            if d.get('photo2'):
+                photo2 = Image.open(io.BytesIO(base64.b64decode(str(d['photo2']).split(',', 1)[-1]))); photo2.load()
         except Exception:
             return self._json(400, {'error': 'Nie udało się odczytać zdjęcia'})
         job_id = slug(name)
         JOBS[job_id] = {'status': 'queued', 'log': [], 'error': None, 'result': None, 't': time.time(),
                         'progress': {'pct': 1, 'text': 'Zaczynamy…', 'next': 5, 'secs': 3, 't': time.time()}}
-        rec = {'time': time.strftime('%Y-%m-%dT%H:%M:%S'), 'card': job_id, 'name': name,
-               'checks': {'self': True, 'age16': True}, 'client_time': str(c.get('at', ''))[:40]}
+        rec = {'time': time.strftime('%Y-%m-%dT%H:%M:%S'), 'card': job_id, 'name': name, 'who': 'self',
+               'checks': {'self': True}, 'side_photo': photo2 is not None, 'client_time': str(c.get('at', ''))[:40]}
         DATA.mkdir(parents=True, exist_ok=True)
         with open(DATA / 'photo_consents.jsonl', 'a') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
-        threading.Thread(target=run_job, args=(job_id, name, photo), daemon=True).start()
+        threading.Thread(target=run_job, args=(job_id, name, photo, photo2), daemon=True).start()
         return self._json(200, {'id': job_id})
 
     # zapis do konkursu: imię + e-mail (+ postać)
     def entry(self, d):
-        name, email, card = clean_name(d.get('name')), str(d.get('email', '')).strip().lower()[:254], str(d.get('card') or '')
+        name, email, card = mc.clean_name(str(d.get('name', ''))), str(d.get('email', '')).strip().lower()[:254], str(d.get('card') or '')
         c = d.get('consent') or {}
         if not name: return self._json(400, {'error': 'Wpisz imię'})
         if not EMAIL_RE.match(email): return self._json(400, {'error': 'Sprawdź adres e-mail'})
@@ -329,12 +340,28 @@ class H(SimpleHTTPRequestHandler):
         return self._json(200, top(pid))
 
 
+def make_santa():
+    """Gotowa postać do wyboru: modny Mikołaj z kartek (puchowa kurtka SANTA). Pozy z workiem + pocztówka – raz, z jego postaci wzorcowej."""
+    src = KARTKI / 'work' / 'mikolaj' / 'master.png'
+    work = KONKURS / 'studio' / 'work' / 'santa'; work.mkdir(parents=True, exist_ok=True)
+    master = Image.open(src).convert('RGB'); master.save(work / 'master.png')
+    mc.make_card('santa', 'SANTA', master=master, log=print)     # napis z kurtki – w lustrzanych pozach poprawiany, nie odwrócony
+    p = SITE / 'cards' / 'santa' / 'card.js'
+    card = json.loads(p.read_text().split('=', 1)[1].rstrip().rstrip(';'))
+    card['name'] = 'Santa'; card['ai'] = False if card.get('ai') is None else card['ai']
+    p.write_text('window.CARD = ' + json.dumps(card, ensure_ascii=False, indent=1) + ';\n')
+    make_postcard('santa')
+    print('Gotowe: site/cards/santa/')
+
+
 def main():
     global SELFTEST, PORT
     ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=PORT)
     ap.add_argument('--selftest', action='store_true'); ap.add_argument('--dzisiek-postcard', action='store_true')
+    ap.add_argument('--make-santa', action='store_true')
     a = ap.parse_args()
     if a.dzisiek_postcard: return dzisiek_postcard()
+    if a.make_santa: return make_santa()
     SELFTEST, PORT = a.selftest, a.port
     srv = ThreadingHTTPServer(('127.0.0.1', PORT), H)
     print(f'Konkurs Vectra: http://127.0.0.1:{PORT}' + ('  (TRYB TESTOWY – bez Nano Banana)' if SELFTEST else ''))

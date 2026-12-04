@@ -29,6 +29,9 @@
   @keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
   /* telefon pionowo: klasę ustawia skrypt (pewniej niż samo pointer:coarse) */
   html.portrait-phone #rotate{display:flex}
+  /* ?demo=1 – podgląd na stronie konkursu: gra gra sama, bez przycisków i dźwięku */
+  html.demo .ui,html.demo #fsBtn,html.demo #rotate,html.demo #shareBox,html.demo #rankBox,html.demo #playBtn{display:none!important}
+  html.demo canvas{cursor:default}
   @media (prefers-reduced-motion:reduce){ #rotate svg{animation:none;transform:rotate(-90deg)} }
   /* telefon: wyjście z pełnego ekranu (i powrót) – mały przycisk w prawym dolnym rogu, na drewnianej podłodze */
   #fsBtn{position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));
@@ -158,7 +161,7 @@ const PHONE = matchMedia('(pointer: coarse)').matches
   || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
 const TOUCH = PHONE;
 // „pionowo” = wyższe niż szersze; na telefonie wtedy nie da się grać (ekran „Obróć telefon”)
-const PORTRAIT = { get matches(){ return PHONE && innerHeight > innerWidth; }, fns: [],
+const PORTRAIT = { get matches(){ return PHONE && innerHeight > innerWidth && !/[?&]demo/.test(location.search); }, fns: [],
   addEventListener(_, f){ this.fns.push(f); } };
 let wasPortrait = null;
 function checkPortrait(){
@@ -184,7 +187,7 @@ function lockLandscape(){
 // przeglądarka pozwala włączyć pełny ekran tylko z gestu – po puszczeniu palca
 // gracz sam wyszedł z pełnego ekranu -> nie wciągamy go z powrotem przy każdym dotknięciu (wraca przyciskiem)
 let fsOptOut = false;
-if (TOUCH) addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && !fsOptOut && !e.target.closest('#fsBtn')) goFullscreen(); });
+if (TOUCH && !/[?&]demo/.test(location.search)) addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && !fsOptOut && !e.target.closest('#fsBtn')) goFullscreen(); });
 (() => {
   const b = document.getElementById('fsBtn'), d = document, el = d.documentElement;
   if (!TOUCH || !(el.requestFullscreen || el.webkitRequestFullscreen)) return;   // iPhone Safari: brak pełnego ekranu
@@ -359,6 +362,7 @@ const BEST_KEY = 'vectraGiftBest' + (CARD_ID ? '_' + CARD_ID : '');
 let PLAYER = null;
 try { PLAYER = JSON.parse(localStorage.getItem('vectraKonkurs') || 'null'); } catch (e) {}
 if (PLAYER && !(PLAYER.pid && PLAYER.token)) PLAYER = null;
+if (new URLSearchParams(location.search).has('demo')) PLAYER = null;   // podgląd nie zapisuje wyników
 let RUN = null;                                  // jedna rozgrywka = jeden "bilet" z serwera (wynik sprawdzany względem czasu gry)
 function startRun(){
   RUN = null;
@@ -375,7 +379,9 @@ function loadPostcard(){
 }
 
 /* ---------- DŹWIĘK ---------- */
-let AC = null, muted = false;
+const DEMO = new URLSearchParams(location.search).has('demo');
+if (DEMO) document.documentElement.classList.add('demo');
+let AC = null, muted = DEMO;
 function beep(f, d = .08, type = 'square', v = .05){
   if (muted) return;
   try {
@@ -567,6 +573,7 @@ let RANK = null;
 const AVA = {};
 const ava = src => AVA[src] || (AVA[src] = load(src));
 function sendScore(){
+  if (DEMO) return;
   const req = PLAYER && RUN ? fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                           body: JSON.stringify({ pid: PLAYER.pid, token: PLAYER.token, run: RUN, score, level }) })
                    : fetch('/api/top' + (PLAYER ? '?pid=' + encodeURIComponent(PLAYER.pid) : ''));
@@ -767,6 +774,7 @@ document.getElementById('linkBtn').addEventListener('click', async () => {
 /* telefon: 4 kółka-podpowiedzi „gdzie stukać” – każda ćwiartka ekranu = jedna poza bohatera */
 let tapFx = null, playStart = 0;
 function drawTouchHints(now){
+  if (DEMO) return;
   if (!TOUCH || state !== 'play') return;
   const intro = Math.max(0, 1 - (now - playStart) / 4000);          // pierwsze 4 s: wyraźniej i pulsują
   const R = 70;
@@ -786,6 +794,7 @@ function drawTouchHints(now){
 }
 function setPose(side, level){ if (side != null) pose.side = side; if (level != null) pose.level = level; }
 addEventListener('keydown', e => {
+  if (DEMO) return;
   const k = e.key.toLowerCase(), now = performance.now();
   if (shareOpen){ if (k === 'escape') closeShare(); return; }      // okno udostępniania: gra stoi
   if (rankOpen){ if (k === 'escape' || k === 'enter' || k === ' ') closeRank(); return; }
@@ -805,7 +814,7 @@ addEventListener('keydown', e => {
 const onPortrait = () => { if (PORTRAIT.matches && state === 'play') state = 'pause'; };
 PORTRAIT.addEventListener('change', onPortrait);
 cv.addEventListener('pointerdown', e => {
-  if (PORTRAIT.matches) return;
+  if (DEMO || PORTRAIT.matches) return;
   const r = cv.getBoundingClientRect(), now = performance.now();
   if (state === 'over') return;                    // po przegranej tylko przyciski (palec jeszcze stuka w ekran)
   if (state !== 'play'){ if (state === 'pause') state = 'play'; else startGame(now); return; }
@@ -1123,8 +1132,21 @@ function pulsed(r, t, ramp){
 
 /* ---------- PĘTLA ---------- */
 let lastNow = 0;
+// podgląd: gra sama – łapie najbliższy prezent z małym opóźnieniem jak człowiek, po przegranej zaczyna od nowa
+let demoOver = 0, demoNext = 0;
+function demoStep(now){
+  if (state === 'title' && cardReady) startGame(now);
+  if (state === 'over'){ if (!demoOver) demoOver = now; if (now - demoOver > 1800){ demoOver = 0; startGame(now); } return; }
+  if (state !== 'play' || now < demoNext) return;
+  demoNext = now + 140 + Math.random() * 120;
+  let g = null; for (const x of gifts) if (!g || x.step > g.step) g = x;
+  if (!g) return;
+  const tr = Math.random() < .04 ? (g.track + 1) % 4 : g.track;    // czasem się pomyli – żeby było widać, że to gra
+  pose.side = tr < 2 ? -1 : 1; pose.level = tr % 2;
+}
 function frame(now){
   const dt = Math.min(100, now - (lastNow || now)); lastNow = now;
+  if (DEMO) demoStep(now);
   if (state === 'play' && now >= freezeUntil){
     prog += dt / tickMs;
     if (prog >= 1){

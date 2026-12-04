@@ -1,92 +1,38 @@
-/* Przycisk „domek” w lewym górnym rogu każdej gry i kartki: powrót na stronę główną (wybór gier). */
+/* Konkurs Vectra: wspólne dodatki do gry – powrót na stronę konkursu, oznaczenie AI, muzyka, sprzeciw osoby z postaci.
+   (Wersja uproszczona względem kartek: bez planów, bez listy gier.) */
 (() => {
-  if (new URLSearchParams(location.search).has('preview')) return;   // podgląd w kafelku – bez przycisku
-  let home = '/';                                                    // przycisk „domek” zawsze (także u znajomych z linku)
-  try {
-    const made = new URLSearchParams(location.search).get('made');
-    if (made) sessionStorage.setItem('kartkiBack', made);
-    home = sessionStorage.getItem('kartkiBack') || localStorage.getItem('kartkiHome') || '/';
-  } catch (e) {}
-  if (!/^(https?:\/\/[^/]+)?\/(\?k=[\w-]+)?$/.test(home)) home = '/';
+  const q = new URLSearchParams(location.search);
+  if (q.has('preview') || new URLSearchParams(location.search).has('demo') || q.has('postcard')) return;
   const st = document.createElement('style');
-  st.textContent = '#homeBtn{position:fixed;z-index:7;top:-14px;left:max(6px,env(safe-area-inset-left));' +
-    'height:86px;display:block;filter:drop-shadow(0 5px 10px rgba(20,40,90,.35));transition:transform .15s;transform-origin:50% 0}' +
-    '#homeBtn:hover{transform:scale(1.06)}#homeBtn img{height:100%;width:auto;display:block}' +
-    'html.portrait-phone #homeBtn{display:none}';
-  const a = document.createElement('a');                               // mała chmurka „Ty w roli głównej” = powrót na stronę główną
-  a.id = 'homeBtn'; a.href = home; a.setAttribute('aria-label', 'Ty w roli głównej – strona główna, wszystkie gry'); a.title = 'Wszystkie gry';
-  a.innerHTML = '<img src="/game/ui/logo_arm.webp" alt="">';                  // chmurka z ręką wychodzącą za górną krawędź
+  st.textContent = '#homeBtn{position:fixed;z-index:7;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));' +
+    'display:flex;align-items:center;gap:6px;padding:10px 16px 7px 12px;border-radius:999px;background:rgba(255,255,255,.92);color:#26397E;' +
+    "font:800 16px/1 Kartki,system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 16px -4px rgba(38,57,126,.45);transition:transform .15s}" +
+    '#homeBtn:hover{transform:scale(1.05)}#homeBtn svg{width:18px;height:18px;margin-top:-3px}html.portrait-phone #homeBtn{display:none}';
+  const a = document.createElement('a');
+  a.id = 'homeBtn'; a.href = '/'; a.setAttribute('aria-label', 'Wróć na stronę konkursu');
+  a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konkurs';
   const add = () => { document.head.appendChild(st); document.body.appendChild(a); };
   document.body ? add() : addEventListener('DOMContentLoaded', add);
 })();
 
-/* Plan Standard: bez udostępniania linku (tylko u osoby, która zrobiła grę – odbiorcy nie mają planu w przeglądarce). */
+/* Oznaczenie AI (AI Act): tylko gdy gra ma postać narysowaną ze zdjęcia */
 (() => {
-  let planName = null; try { planName = localStorage.getItem('kartkiPlan'); } catch (e) {}
-  if (planName !== 'standard' || new URLSearchParams(location.search).has('preview')) return;
-  const IDS = ['linkBtn', 'share', 'shareGo', 'shareBtn', 'shareTop'];
-  const box = document.createElement('div');
-  box.id = 'planWall';
-  box.innerHTML = '<div class="pw"><b>Udostępnianie jest w Premium ✨</b><p>W planie Standard gry i kartki są tylko dla Ciebie. ' +
-    'Premium: 9,99 zł za pierwszy miesiąc, potem 19,99 zł / mies. Anulujesz w każdej chwili.</p><button type="button">OK</button></div>';
+  const q = new URLSearchParams(location.search);
+  if (q.has('preview') || new URLSearchParams(location.search).has('demo') || q.has('postcard') || !q.get('card')) return;
   const st = document.createElement('style');
-  st.textContent = '#planWall{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(15,30,70,.55);padding:16px}' +
-    '#planWall.on{display:flex}#planWall .pw{max-width:420px;background:#FFF6D6;color:#26397E;border-radius:26px;padding:22px 22px 18px;text-align:center;' +
-    'font:600 17px/1.4 Kartki,system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,30,.35)}#planWall b{display:block;font-size:22px;margin-bottom:6px}' +
-    '#planWall button{margin-top:10px;border:0;border-radius:999px;padding:12px 30px 9px;font:800 18px/1 Kartki,system-ui,sans-serif;color:#fff;background:#D8342B;cursor:pointer}';
-  const add = () => { document.head.appendChild(st); document.body.appendChild(box); };
-  document.body ? add() : addEventListener('DOMContentLoaded', add);
-  box.addEventListener('click', e => { if (e.target === box || e.target.tagName === 'BUTTON') box.classList.remove('on'); });
-  addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button'); if (!b || !IDS.includes(b.id)) return;
-    e.preventDefault(); e.stopImmediatePropagation(); box.classList.add('on');
-  }, true);
-})();
-
-
-/* Oznaczenie AI (AI Act, przejrzystość): mały, półprzezroczysty, pionowy napis w prawym górnym rogu każdej gry i kartki. */
-(() => {
-  if (new URLSearchParams(location.search).has('preview')) return;   // miniatury i podglądy w kafelkach – bez napisu
-  const st = document.createElement('style');
-  st.textContent = "@font-face{font-family:PoppinsAI;font-weight:300;src:url(/game/fonts/Poppins-Light.ttf) format('truetype')}" +
+  st.textContent = "@font-face{font-family:PoppinsAI;font-weight:300;src:url(fonts/Poppins-Light.ttf) format('truetype')}" +
     '#aiMark{position:fixed;z-index:30;right:max(6px,env(safe-area-inset-right));top:max(70px,calc(env(safe-area-inset-top) + 64px));writing-mode:vertical-rl;' +
-    "font:300 8px/1 PoppinsAI,'Helvetica Neue',system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.62);" +
-    'text-shadow:0 0 3px rgba(20,30,60,.45);pointer-events:none;user-select:none;-webkit-user-select:none}' +
-    '@media (min-width:900px){#aiMark{font-size:9px}}';
-  const d = document.createElement('div'); d.id = 'aiMark'; d.textContent = 'Stworzone z pomocą AI'; d.setAttribute('aria-label', 'Treść stworzona z pomocą sztucznej inteligencji');
+    "font:300 9px/1 PoppinsAI,'Helvetica Neue',system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.7);" +
+    'text-shadow:0 0 3px rgba(20,30,60,.45);pointer-events:none;user-select:none;-webkit-user-select:none}';
+  const d = document.createElement('div'); d.id = 'aiMark'; d.textContent = 'Stworzone z pomocą AI';
   const add = () => { document.head.appendChild(st); document.body.appendChild(d); };
   document.body ? add() : addEventListener('DOMContentLoaded', add);
 })();
 
-/* Przycisk „udostępnij” obok domku (w każdej grze; kartka pop-up ma własny duży przycisk) */
-(() => {
-  if (new URLSearchParams(location.search).has('preview')) return;
-  const go = () => {
-    if (/\/popup\//.test(location.pathname)) return;                     // kartka pop-up ma własny duży przycisk „Udostępnij” u góry
-    const st = document.createElement('style');
-    st.textContent = '#shareTop{position:fixed;z-index:7;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#26397E;' +
-      'box-shadow:0 6px 16px -4px rgba(38,57,126,.45);cursor:pointer;transition:transform .15s;padding:0}#shareTop:hover{transform:scale(1.08)}#shareTop svg{width:22px;height:22px}' +
-      'html.portrait-phone #shareTop{display:none}#shareTop.ok::after{content:"Skopiowano ✓";position:absolute;left:54px;white-space:nowrap;background:#26397E;color:#fff;font:700 13px/1 system-ui;padding:7px 10px;border-radius:999px}';
-    const b = document.createElement('button'); b.id = 'shareTop'; b.type = 'button'; b.title = 'Udostępnij'; b.setAttribute('aria-label', 'Udostępnij');
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6h14v-6"/></svg>';
-    document.head.appendChild(st); document.body.appendChild(b);
-    const place = () => { const h = document.getElementById('homeBtn'), r = h ? h.getBoundingClientRect() : null;
-      b.style.top = (r ? r.bottom + 6 : 10) + 'px'; b.style.left = (r ? r.left + (r.width - 46) / 2 : 10) + 'px'; };   // pod chmurką
-    place(); setTimeout(place, 300); addEventListener('resize', place);
-    const li = document.querySelector('#homeBtn img'); if (li) li.addEventListener('load', place);   // logo wczytane – przycisk obok niego
-    b.addEventListener('click', async e => { e.stopPropagation();
-      const u = new URL(location.href); u.searchParams.delete('made'); const url = u.toString();
-      try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1600); } } catch (x) {}
-    });
-  };
-  document.body ? go() : addEventListener('DOMContentLoaded', go);
-})();
-
 /* Przycisk muzyki w prawym dolnym rogu każdej gry: wycisza muzykę i efekty (pamięta wybór, ten sam co na stronie głównej) */
 (() => {
-  if (new URLSearchParams(location.search).has('preview')) return;
-  let off = false; try { off = localStorage.getItem('kartkiMusic') === 'off'; } catch (e) {}
+  if (new URLSearchParams(location.search).has('preview') || new URLSearchParams(location.search).has('demo')) return;
+  let off = false; try { off = localStorage.getItem('vectraMusic') === 'off'; } catch (e) {}
   const media = new Set(), ctxs = new Set();
   const play0 = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function(){ media.add(this); this.muted = off; return play0.apply(this, arguments); };   // każde audio z gry
@@ -108,15 +54,16 @@
       '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="of" d="M3 3l18 18"/></svg>';
     b.classList.toggle('off', off);
     b.addEventListener('pointerdown', e => e.stopPropagation());
-    b.addEventListener('click', e => { e.stopPropagation(); off = !off; b.classList.toggle('off', off); try { localStorage.setItem('kartkiMusic', off ? 'off' : 'on'); } catch (x) {} apply(); });
+    b.addEventListener('click', e => { e.stopPropagation(); off = !off; b.classList.toggle('off', off); try { localStorage.setItem('vectraMusic', off ? 'off' : 'on'); } catch (x) {} apply(); });
     document.head.appendChild(st); document.body.appendChild(b);
   };
   document.body ? go() : addEventListener('DOMContentLoaded', go);
 })();
 
-/* „To ja i nie zgadzam się” – osoba z postaci może zgłosić sprzeciw z każdej gry/kartki (zgłoszenie trafia do nas, usuwamy postać) */
+/* „To ja i nie zgadzam się” – tylko w grze z postacią ze zdjęcia (?card=): osoba z postaci może zgłosić sprzeciw */
 (() => {
-  if (new URLSearchParams(location.search).has('preview')) return;
+  const qq = new URLSearchParams(location.search);
+  if (qq.has('preview') || new URLSearchParams(location.search).has('demo') || qq.has('postcard') || !qq.get('card')) return;
   const go = () => {
     const st = document.createElement('style');
     st.textContent = '#objLink{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));background:none;border:0;padding:4px 6px;cursor:pointer;' +

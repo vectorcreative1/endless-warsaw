@@ -4,3 +4,4 @@ studio/work/
 site/cards/*
 !site/cards/.gitkeep
 data_server.log
+!site/cards/santa/
