@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Przygoda Żeni</title>
+<link rel="icon" type="image/png" href="assets/life.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#0c1022;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  /* 8 bitów: mały canvas powiększony bez wygładzania */
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  #pad{display:none;position:fixed;inset:auto 0 0 0;z-index:5;justify-content:space-between;pointer-events:none;
+       padding:0 max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+  html.touch.play #pad{display:flex}
+  #pad div{display:flex;gap:14px} #pad .r{margin-right:56px}
+  #pad button{pointer-events:auto;width:66px;height:66px;border-radius:12px;border:3px solid #fff;background:rgba(12,16,34,.45);color:#fff;
+              font:16px 'Press Start 2P',monospace;touch-action:none;-webkit-tap-highlight-color:transparent}
+  #pad button.on{background:rgba(226,56,43,.8)}
+  #rotate{display:none;position:fixed;inset:0;z-index:10;background:#0c1022;color:#fff;font:14px/1.8 'Press Start 2P',monospace;
+          text-align:center;align-items:center;justify-content:center;padding:24px}
+  html.portrait-phone #rotate{display:flex}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<div id="rotate">OBRÓĆ TELEFON<br>POZIOMO</div>
+<div id="pad" aria-hidden="true">
+  <div class="l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="r"><button data-k="jump">▲</button></div>
+</div>
+<script>
+/* =========================================================
+   PRZYGODA ŻENI – mały platformer 8-bit. Logicznie 480×270 px, powiększone bez wygładzania.
+   Bohater z kartki (piksele z Nano Banana), świat „natura” z gry Vectry (kopie grafik).
+   ← → bieg, spacja / ↑ skok (dłużej trzymasz = wyżej). Na bałwana się skacze, z boku boli.
+   ========================================================= */
+const W = 480, H = 270, GY = 222;                     // GY = wierzch ziemi
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const SC = 2;                                           // canvas 960×540: świat w pikselach 2×2, bohater w pełnej rozdzielczości (bardziej szczegółowy)
+function fit(){ const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
+addEventListener('resize', fit); fit();
+const PHONE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+document.documentElement.classList.toggle('touch', PHONE);
+function checkPortrait(){ document.documentElement.classList.toggle('portrait-phone', PHONE && innerHeight > innerWidth); }
+addEventListener('resize', checkPortrait); checkPortrait();
+addEventListener('pointerup', e => { if (!PHONE || e.pointerType === 'mouse') return; const el = document.documentElement, r = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (r && !(document.fullscreenElement || document.webkitFullscreenElement)) try { const p = r.call(el); p && p.then && p.then(() => screen.orientation.lock('landscape').catch(() => {}), () => {}); } catch(e){} });
+
+/* ---------- grafika ---------- */
+const IMG = {};
+const RUN_N = 20;                                          // klatki biegu wycięte z filmu Kling (jeden pełny cykl)
+['bg', 'ground', 'ground_edge', 'platform', 'tree', 'bush', 'lamp', 'hero_idle', ...Array.from({ length: RUN_N }, (_, i) => 'hero_run' + i), 'hero_jump', 'hero_fall', 'hero_land',
+ 'snow0', 'snow1', 'snow_flat', 'gift', 'flag', 'life'].forEach(n => { const i = new Image(); i.src = 'assets/' + n + '.png'; IMG[n] = i; });
+const ok = i => i && i.complete && i.naturalWidth;
+
+/* ---------- dźwięk (chiptune z WebAudio) ---------- */
+let actx = null;
+function beep(f, d = .1, type = 'square', v = .06, slide = 1){
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){}
+}
+const SFX = { jump: () => beep(300, .16, 'square', .05, 2.2), gift: () => { beep(988, .07); setTimeout(() => beep(1319, .12), 70); },
+  stomp: () => beep(200, .12, 'square', .07, .5), hurt: () => beep(160, .3, 'sawtooth', .07, .4),
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .16, 'square', .05), i * 120)),
+  over: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, .22, 'triangle', .07), i * 180)) };
+
+/* ---------- poziom ---------- */
+// ziemia: odcinki [od, do]; między nimi przepaści
+const GROUND = [[0, 620], [700, 1180], [1260, 1500], [1500, 1900], [1990, 2400], [2490, 2620], [2700, 3200], [3290, 4300]];
+const PLATFORMS = [[380, 168], [520, 140], [800, 170], [1010, 150], [1200, 160], [1560, 168], [1700, 135], [2080, 165], [2250, 140],
+                   [2440, 175], [2620, 150], [2900, 165], [3050, 135], [3220, 170], [3500, 160], [3700, 140]];
+const DECOR = [['tree', 120], ['lamp', 250], ['bush', 300], ['tree', 760], ['lamp', 950], ['bush', 1080], ['tree', 1380], ['bush', 1620], ['lamp', 1820],
+               ['tree', 2120], ['lamp', 2300], ['bush', 2760], ['tree', 3000], ['lamp', 3150], ['bush', 3380], ['tree', 3620], ['lamp', 3800], ['bush', 3900], ['tree', 4080]];
+const GIFTS = [[400, 150], [430, 150], [540, 122], [570, 122], [660, 190], [820, 152], [1030, 132], [1060, 132], [1220, 142],
+               [1340, 200], [1580, 150], [1720, 117], [1750, 117], [1950, 180], [2100, 147], [2270, 122], [2300, 122], [2460, 157],
+               [2560, 200], [2640, 132], [2920, 147], [3070, 117], [3100, 117], [3240, 152], [3520, 142], [3720, 122], [3750, 122], [3950, 200]];
+const SNOWMEN = [[480, 360, 600], [900, 720, 1160], [1420, 1280, 1490], [1800, 1520, 1880], [2200, 2000, 2390], [2900, 2720, 3180],
+                 [3100, 2950, 3190], [3500, 3300, 3700], [3800, 3600, 4000]];
+const GOAL = 4150;
+const onGround = x => GROUND.some(([a, b]) => x >= a && x <= b);
+
+/* ---------- stan ---------- */
+const HERO = { w: 20, h: 66 };                       // prostokąt kolizji (sprajt ~51×140 px ekranu = 25×70 jednostek świata)
+let state = 'title', hero, cam, gifts, enemies, lives, gotGifts, time, inv, best = 0, endT = 0, flakes = [];
+try { best = +localStorage.getItem('pixelBest') || 0; } catch(e){}
+for (let i = 0; i < 60; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 10 + Math.random() * 25, s: Math.random() < .3 ? 2 : 1 });
+function reset(full){
+  hero = { x: 40, y: GY - HERO.h, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, anim: 0, checkpoint: 40 };
+  if (full){ lives = 3; gotGifts = 0; time = 0;
+    gifts = GIFTS.map(([x, y]) => ({ x, y, taken: false }));
+    enemies = SNOWMEN.map(([x, a, b]) => ({ x, a, b, dir: -1, dead: 0 })); }
+  cam = 0; inv = 0;
+}
+reset(true);
+const keys = { left: false, right: false, jump: false };
+const KM = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' };
+addEventListener('keydown', e => { if (KM[e.code]){ e.preventDefault(); if (KM[e.code] === 'jump' && !keys.jump) pressJump(); keys[KM[e.code]] = true; }
+  if (e.code === 'Enter') pressJump(); });
+addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = false; });
+document.querySelectorAll('#pad [data-k]').forEach(b => { const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (k === 'jump') pressJump(); keys[k] = true; b.classList.add('on'); });
+  const off = () => { keys[k] = false; b.classList.remove('on'); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, off)); });
+cv.addEventListener('pointerdown', () => { if (state !== 'play') pressJump(); });
+let jumpBuf = 0;
+function pressJump(){
+  if (state === 'title' || state === 'win' || state === 'over'){ reset(true); state = 'play'; document.documentElement.classList.add('play'); beep(660, .1); return; }
+  jumpBuf = .12;
+}
+
+/* ---------- fizyka ---------- */
+const G = 900, RUN = 130, ACC = 700, JUMP = 410;
+function solidAt(x, y){                               // czy w punkcie (x, y) stoi coś twardego (ziemia/platforma)
+  if (y >= GY && y <= GY + 60 && onGround(x)) return GY;
+  for (const [px, py] of PLATFORMS) if (x >= px && x <= px + 69 && y >= py && y <= py + 8) return py;
+  return null;
+}
+function update(dt){
+  time += dt; inv = Math.max(0, inv - dt); jumpBuf = Math.max(0, jumpBuf - dt); hero.land = Math.max(0, (hero.land || 0) - dt);
+  const h = hero, dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir){ h.vx += dir * ACC * dt; h.face = dir; } else h.vx *= Math.pow(.0005, dt);
+  h.vx = Math.max(-RUN, Math.min(RUN, h.vx));
+  h.coyote = h.ground ? .1 : Math.max(0, h.coyote - dt);
+  if (jumpBuf > 0 && h.coyote > 0){ h.vy = -JUMP; h.ground = false; h.coyote = 0; jumpBuf = 0; SFX.jump(); }
+  if (!keys.jump && h.vy < -150) h.vy = -150;          // krótkie stuknięcie = niski skok
+  h.vy = Math.min(600, h.vy + G * dt);
+  h.x = Math.max(0, h.x + h.vx * dt);
+  const prevBottom = h.y + HERO.h; h.y += h.vy * dt; h.ground = false;
+  if (h.vy >= 0){                                     // lądowanie: sprawdzamy dwa punkty pod stopami
+    for (const fx of [h.x + 2, h.x + HERO.w - 2]){ const s = solidAt(fx, h.y + HERO.h);
+      if (s !== null && prevBottom <= s + 2){ if (h.vy > 150) h.land = .14; h.y = s - HERO.h; h.vy = 0; h.ground = true; break; } }
+  }
+  if (h.ground && onGround(h.x + HERO.w / 2)) h.checkpoint = h.x;
+  if (h.y > H + 40) hurt(true);                       // wpadł do przepaści
+  h.anim += Math.abs(h.vx) * dt;
+  // bałwany
+  for (const e of enemies){
+    if (e.dead){ e.dead += dt; continue; }
+    e.x += e.dir * 28 * dt; if (e.x < e.a){ e.x = e.a; e.dir = 1; } if (e.x > e.b){ e.x = e.b; e.dir = -1; }
+    const ex = e.x - 10, ey = GY - 30, hit = h.x < ex + 20 && h.x + HERO.w > ex && h.y < GY && h.y + HERO.h > ey;
+    if (hit){
+      if (h.vy > 60 && h.y + HERO.h - ey < 14){ e.dead = .01; h.vy = -230; SFX.stomp(); }   // z góry = zgnieciony
+      else if (!inv) hurt(false);
+    }
+  }
+  // prezenty
+  for (const g of gifts) if (!g.taken && Math.abs(h.x + HERO.w / 2 - g.x - 7) < 13 && Math.abs(h.y + HERO.h / 2 - g.y - 8) < 28){ g.taken = true; gotGifts++; SFX.gift(); }
+  if (h.x > GOAL){ state = 'win'; endT = 0; SFX.win(); document.documentElement.classList.remove('play');
+    const score = gotGifts * 100 + Math.max(0, 300 - Math.floor(time)) * 5; if (score > best){ best = score; try { localStorage.setItem('pixelBest', best); } catch(e){} } }
+  cam += ((h.x - 160) - cam) * Math.min(1, dt * 6); cam = Math.max(0, Math.min(GOAL + 120 - W, cam));
+}
+function hurt(fell){
+  lives--; inv = 1.6; SFX.hurt();
+  if (lives <= 0){ state = 'over'; endT = 0; SFX.over(); document.documentElement.classList.remove('play'); return; }
+  if (fell){ hero.x = hero.checkpoint; hero.y = GY - HERO.h - 20; hero.vx = 0; hero.vy = 0; }
+  else { hero.vy = -200; hero.vx = -hero.face * 140; }
+}
+
+/* ---------- rysowanie ---------- */
+function txt(s, x, y, size = 8, color = '#fff', align = 'center'){
+  ctx.font = `${size}px 'Press Start 2P', monospace`; ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#000'; ctx.fillText(s, x + 1, y + 1); ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function draw(t){
+  ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = false;
+  const c = Math.round(cam);
+  // tło z paralaksą
+  if (ok(IMG.bg)){ const bw = IMG.bg.naturalWidth, ox = -((c * .3) % bw); for (let x = ox; x < W; x += bw) ctx.drawImage(IMG.bg, Math.round(x), 0); }
+  else { ctx.fillStyle = '#5b8fd6'; ctx.fillRect(0, 0, W, H); }
+  // dekoracje (drzewa, krzaki) za bohaterem
+  for (const [k, x] of DECOR){ const I = IMG[k]; if (!ok(I)) continue; const sx = x - c * .9; if (sx < -100 || sx > W + 50) continue;
+    ctx.drawImage(I, Math.round(sx), GY - I.naturalHeight + 2); }
+  // ziemia z kafelków, z krawędziami nad przepaściami
+  if (ok(IMG.ground)){ const tw = IMG.ground.naturalWidth, th = IMG.ground.naturalHeight, top = GY - 3;   // wierzch śniegu = GY
+    for (const [a, b] of GROUND){ if (b - c < -60 || a - c > W + 60) continue;
+      for (let x = a; x < b; x += tw){ const w = Math.min(tw, b - x); ctx.drawImage(IMG.ground, 0, 0, w, th, Math.round(x - c), top, w, th); }
+      if (H - top > th) { ctx.fillStyle = '#2a1d14'; ctx.fillRect(Math.round(a - c), top + th, b - a, H - top - th); }
+      // zaokrąglone krawędzie nad przepaścią – rysowane W ŚRODKU odcinka (nie wystają poza twardy grunt)
+      if (ok(IMG.ground_edge)){ const ew = Math.min(IMG.ground_edge.naturalWidth, (b - a) / 2);
+        ctx.drawImage(IMG.ground_edge, IMG.ground_edge.naturalWidth - ew, 0, ew, th, Math.round(b - c - ew), top, ew, th);
+        if (a > 0){ ctx.save(); ctx.translate(Math.round(a - c + ew), top); ctx.scale(-1, 1); ctx.drawImage(IMG.ground_edge, IMG.ground_edge.naturalWidth - ew, 0, ew, th, 0, 0, ew, th); ctx.restore(); } } } }
+  for (const [px, py] of PLATFORMS){ const sx = px - c; if (sx < -80 || sx > W + 10) continue; if (ok(IMG.platform)) ctx.drawImage(IMG.platform, Math.round(sx), py - 3); }
+  // meta
+  if (ok(IMG.flag)) ctx.drawImage(IMG.flag, Math.round(GOAL - c), GY - IMG.flag.naturalHeight + 2);
+  // prezenty (lekko podskakują)
+  for (const g of gifts) if (!g.taken && ok(IMG.gift)){ const sx = g.x - c; if (sx < -20 || sx > W) continue; ctx.drawImage(IMG.gift, Math.round(sx), Math.round(g.y + Math.sin(t * 4 + g.x) * 1.5)); }
+  // bałwany
+  for (const e of enemies){ const sx = e.x - c; if (sx < -40 || sx > W + 40) continue;
+    if (e.dead){ if (e.dead < .6 && ok(IMG.snow_flat)) ctx.drawImage(IMG.snow_flat, Math.round(sx - 16), GY - 15); continue; }
+    const I = Math.floor(t * 4) % 2 ? IMG.snow1 : IMG.snow0; if (!ok(I)) continue;
+    ctx.save(); ctx.translate(Math.round(sx), GY - 32); if (e.dir < 0) ctx.scale(-1, 1); ctx.drawImage(I, -12, 0); ctx.restore(); }
+  // bohater
+  const h = hero; if (!(inv && Math.floor(t * 12) % 2)){
+    // w górę / w dół / przysiad po lądowaniu / bieg (8 klatek, nogi na zmianę) / stoi
+    const I = !h.ground ? (h.vy < 40 ? IMG.hero_jump : IMG.hero_fall) : h.land > 0 ? IMG.hero_land
+            : Math.abs(h.vx) > 15 ? IMG['hero_run' + (Math.floor(h.anim / 5.4) % RUN_N)]   /* 20 klatek na ~108 jednostek drogi = kroki zgrane z prędkością */ : IMG.hero_idle;
+    if (ok(I)){ const iw = I.naturalWidth / SC, ih = I.naturalHeight / SC;          // obrazek bohatera ma już rozdzielczość ekranu – 1:1, bez skalowania
+      ctx.save(); ctx.translate(Math.round((h.x - c + HERO.w / 2) * SC) / SC, Math.round((h.y + HERO.h) * SC) / SC); if (h.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(I, -Math.round(I.naturalWidth / 2) / SC, -ih + 2, iw, ih); ctx.restore(); } }
+  // śnieg
+  ctx.fillStyle = '#fff';
+  for (const f of flakes){ f.y += f.v / 60; f.x += Math.sin(t + f.y * .05) * .2; if (f.y > H){ f.y = -2; f.x = Math.random() * W; } ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+  // HUD
+  if (state !== 'title'){
+    for (let i = 0; i < lives; i++) if (ok(IMG.life)) ctx.drawImage(IMG.life, 8 + i * 20, 6, 18, 18);
+    if (ok(IMG.gift)) ctx.drawImage(IMG.gift, W / 2 - 34, 7);
+    txt('×' + gotGifts, W / 2 - 14, 11, 8, '#fff', 'left');
+    txt(Math.floor(time) + 's', W - 8, 11, 8, '#ffe066', 'right');
+  }
+  if (state === 'title') drawTitle(t);
+  if (state === 'win' || state === 'over') drawEnd(t);
+}
+function panel(x, y, w, h){ ctx.fillStyle = 'rgba(12,16,34,.78)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+function drawTitle(t){
+  panel(70, 36, 340, 180);
+  txt('PRZYGODA', W / 2, 56, 16, '#ffe066'); txt('ŻENI', W / 2, 78, 16, '#ff5a4a');
+  if (ok(IMG.hero_idle)){ const I = IMG.hero_idle; ctx.drawImage(I, W / 2 - I.naturalWidth / 4, 96, I.naturalWidth / 2, I.naturalHeight / 2); }
+  txt('ZBIERZ PREZENTY I DOBIEGNIJ DO FLAGI', W / 2, 172, 6, '#fff');
+  txt(PHONE ? 'PRZYCISKI NA DOLE: BIEG I SKOK' : 'STRZAŁKI: BIEG   SPACJA: SKOK', W / 2, 184, 6, '#aee');   // czcionka 8-bit nie ma strzałek
+  if (Math.floor(t * 2) % 2) txt(PHONE ? 'DOTKNIJ, ABY ZACZĄĆ' : 'NACIŚNIJ SPACJĘ', W / 2, 196, 8, '#fff');
+}
+function drawEnd(t){
+  endT += 1 / 60; panel(90, 60, 300, 140);
+  if (state === 'win'){ txt('BRAWO!', W / 2, 76, 16, '#7dff8a'); txt(`PREZENTY: ${gotGifts}/${GIFTS.length}`, W / 2, 106, 8);
+    txt(`CZAS: ${Math.floor(time)} S`, W / 2, 122, 8); txt(`REKORD: ${best} PKT`, W / 2, 140, 7, '#ffe066'); }
+  else { txt('KONIEC GRY', W / 2, 80, 16, '#ff5a4a'); txt(`PREZENTY: ${gotGifts}`, W / 2, 114, 8); }
+  if (Math.floor(t * 2) % 2) txt(PHONE ? 'DOTKNIJ = JESZCZE RAZ' : 'SPACJA = JESZCZE RAZ', W / 2, 172, 7);
+}
+let last = 0;
+function frame(now){
+  const dt = last ? Math.min(.033, (now - last) / 1000) : 0; last = now;
+  if (state === 'play') update(dt);
+  draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a1c2c">
+<title>Opłatek</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:Kartki,system-ui,sans-serif;color:#26397E;
+            -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  body{background:#3a1c2c url(../wrozba/assets/bg.jpg) center 30%/cover no-repeat}
+  #scene{position:fixed;inset:0;overflow:hidden}
+  /* pierwsza gwiazdka w oknie */
+  #star{position:absolute;left:calc(50% - 22vh);top:16vh;width:5vh;height:5vh;opacity:0;transition:opacity 2.5s;filter:drop-shadow(0 0 1.4vh #fff6b0)}
+  body.landscape #star{left:calc(50% - 41vh);top:14vh}
+  body.portrait #star{left:auto;right:9vw;top:24vh}
+  #star.on{opacity:1;animation:tw 2.4s ease-in-out infinite}
+  @keyframes tw{50%{transform:scale(.8) rotate(12deg);opacity:.7}}
+  #fig{position:absolute;left:50%;bottom:22vh;height:min(118vh,165vw);transform:translateX(-50%) translateY(8%);transition:transform 1.2s cubic-bezier(.2,.8,.2,1),opacity .8s;opacity:0}
+  #fig.in{opacity:1;transform:translateX(-50%) translateY(46%)}
+  /* stół wigilijny: biały obrus z czerwonym haftem */
+  #table{position:absolute;left:-5vw;right:-5vw;bottom:0;height:34vh;background:
+          linear-gradient(180deg,rgba(0,0,0,.0) 0,rgba(0,0,0,.08) 100%),
+          linear-gradient(180deg,#fdfbf5 0,#f1ece0 100%);box-shadow:0 -1vh 3vh rgba(40,10,20,.35)}
+  #table::before{content:"";position:absolute;left:0;right:0;top:4.2vh;height:2.2vh;
+          background:repeating-linear-gradient(90deg,#c8282a 0 1.1vh,transparent 1.1vh 1.5vh,#c8282a 1.5vh 1.9vh,transparent 1.9vh 3.4vh);opacity:.9}
+  #table::after{content:"";position:absolute;left:0;right:0;top:7vh;height:.4vh;background:#c8282a;opacity:.7}
+  .hay{position:absolute;bottom:3vh;width:14vh;height:5vh;opacity:.85}
+  #candle{position:absolute;bottom:13vh;left:calc(50% - 38vh);width:4.2vh;height:13vh;border-radius:.6vh;background:linear-gradient(90deg,#e7d9b8,#fffaf0 45%,#e2d2ad)}
+  body.portrait #candle{left:6vw}
+  #candle i{position:absolute;left:50%;top:-4.2vh;width:2vh;height:4vh;margin-left:-1vh;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;
+            background:radial-gradient(circle at 50% 70%,#fff 0 18%,#ffd34d 35%,#ff8a1f 70%,transparent 72%);animation:fl .18s infinite alternate;filter:drop-shadow(0 0 2vh #ffb347)}
+  #candle b{position:absolute;left:50%;top:-14vh;width:24vh;height:24vh;margin-left:-12vh;border-radius:50%;background:radial-gradient(rgba(255,190,90,.35),transparent 65%);pointer-events:none}
+  @keyframes fl{to{transform:scaleY(1.08) skewX(3deg)}}
+  #plate{position:absolute;left:50%;bottom:7vh;width:46vh;max-width:86vw;height:12vh;transform:translateX(-50%);border-radius:50%;
+         background:radial-gradient(ellipse at 50% 40%,#fff 0 55%,#dfe3ea 70%,#b9c0cc 100%);box-shadow:0 1.2vh 2vh rgba(60,30,30,.25)}
+  /* opłatek */
+  #wafer{position:absolute;left:50%;bottom:11vh;width:40vh;max-width:78vw;transform:translateX(-50%) perspective(80vh) rotateX(52deg);transform-origin:50% 100%;
+         transition:transform 1s cubic-bezier(.2,.8,.2,1),bottom 1s cubic-bezier(.2,.8,.2,1);cursor:pointer;filter:drop-shadow(0 .8vh 1.2vh rgba(80,50,20,.35))}
+  #wafer.up{bottom:22vh;transform:translateX(-50%) perspective(80vh) rotateX(0deg) scale(1.08)}
+  body.portrait #wafer.up{bottom:16vh;transform:translateX(-50%) perspective(80vh) rotateX(0deg) scale(1)}
+  #wafer svg{display:block;width:100%;height:auto;overflow:visible}
+  #wafer .pc{transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .9s;transform-box:fill-box}
+  #wafer .pL{transform-origin:100% 100%} #wafer .pR{transform-origin:0% 100%}
+  .crumb{position:absolute;width:1vh;height:1vh;background:#efe4c4;border-radius:20%;pointer-events:none;box-shadow:0 0 .2vh rgba(0,0,0,.2)}
+  /* dymki i karta życzeń */
+  #say{position:absolute;left:50%;top:3vh;transform:translateX(-50%);max-width:min(560px,88vw);background:#FFF6D6;border-radius:22px;padding:12px 22px 9px;text-align:center;
+       font-weight:700;font-size:clamp(18px,2.6vh,24px);line-height:1.3;box-shadow:0 12px 30px rgba(30,0,20,.35);transition:opacity .5s;opacity:0}
+  #say.on{opacity:1}
+  #say:empty{display:none}
+  #say small{display:block;font-size:.75em;opacity:.75;font-weight:600}
+  #take{position:absolute;left:50%;bottom:2.5vh;transform:translateX(-50%);border:0;border-radius:999px;padding:14px 34px 10px;font:800 clamp(18px,2.8vh,24px)/1 Kartki,system-ui,sans-serif;
+        color:#fff;background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 7px 0 #9d2219,0 12px 22px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+  #take[hidden]{display:none}
+  #wish{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(40,10,25,.35);opacity:0;pointer-events:none;transition:opacity .9s;z-index:5}
+  #wish.on{opacity:1;pointer-events:auto}
+  #wish .card{position:relative;background:#FFF6D6;border-radius:26px;padding:26px 26px 20px;max-width:480px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(30,0,20,.5);
+              transform:translateY(30px) scale(.96);transition:transform .9s cubic-bezier(.2,.8,.2,1);max-height:calc(100vh - 32px);overflow:auto}
+  #wish.on .card{transform:none}
+  #wish .card::before{content:"";position:absolute;inset:8px;border:2px dashed rgba(200,40,42,.35);border-radius:20px;pointer-events:none}
+  #wish img{width:84px;height:84px;object-fit:contain;margin:-2px 0 2px}
+  #wish h2{margin:0;font-size:clamp(24px,5vw,32px);color:#c8282a;line-height:1.1}
+  #wish p{font-size:19px;font-weight:600;line-height:1.45;margin:10px 0}
+  #wish .sig{font-size:18px;font-weight:800;margin-top:4px}
+  .btn{display:inline-block;margin:12px 4px 0;border:0;border-radius:999px;padding:13px 26px 10px;font:800 19px/1 Kartki,system-ui,sans-serif;color:#fff;cursor:pointer;
+       background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 6px 0 #9d2219,0 10px 18px rgba(0,0,0,.2)}
+  .btn.light{background:#fff;color:#26397E;box-shadow:0 5px 0 #c9cfe0,0 9px 16px rgba(38,57,126,.18)}
+</style>
+</head>
+<body>
+<div id="scene">
+  <svg id="star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-48L9-9 48 0 9 9 0 48-9 9-48 0-9-9Z" fill="#fff8c8"/><circle r="10" fill="#fff"/></svg>
+  <img id="fig" alt="">
+  <div id="table">
+    <svg class="hay" style="left:8%" viewBox="0 0 140 50" aria-hidden="true"><g stroke="#d6b45c" stroke-width="2" fill="none" stroke-linecap="round"><path d="M5 45 Q60 30 130 8"/><path d="M12 47 Q70 36 135 22"/><path d="M2 40 Q50 20 110 2"/><path d="M20 48 Q80 44 138 36"/></g></svg>
+    <svg class="hay" style="right:8%" viewBox="0 0 140 50" aria-hidden="true"><g stroke="#d6b45c" stroke-width="2" fill="none" stroke-linecap="round"><path d="M135 45 Q80 30 10 8"/><path d="M128 47 Q70 36 5 22"/><path d="M138 40 Q90 20 30 2"/></g></svg>
+  </div>
+  <div id="candle"><b></b><i></i></div>
+  <div id="plate"></div>
+  <div id="wafer" role="button" tabindex="0" aria-label="Opłatek">
+    <svg viewBox="-10 -10 320 210">
+      <defs>
+        <pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#F5EDD6"/><path d="M7 0V7H0" stroke="#e6dbbd" stroke-width=".8" fill="none"/></pattern>
+        <g id="w">
+          <rect x="0" y="0" width="300" height="190" rx="5" fill="url(#grid)"/>
+          <rect x="10" y="10" width="280" height="170" rx="3" fill="none" stroke="#e2d4ac" stroke-width="3"/>
+          <rect x="11" y="11" width="280" height="170" rx="3" fill="none" stroke="#fffaf0" stroke-width="1.2"/>
+          <g transform="translate(150 52)"><path d="M0-26L5-6 26 0 5 6 0 26-5 6-26 0-5-6Z" fill="#ebdfbf" stroke="#d9c99c" stroke-width="1.2"/></g>
+          <g fill="none" stroke="#d9c99c" stroke-width="2.4" stroke-linejoin="round"><path d="M98 132 L150 92 L202 132"/><path d="M108 124 V158 H192 V124"/><path d="M135 158 V136 H165 V158"/></g>
+          <g fill="none" stroke="#fffaf0" stroke-width="1"><path d="M99 131 L150 91 L201 131"/></g>
+          <text x="150" y="176" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#e1d3a8" stroke="#fffaf0" stroke-width=".4">Wesołych Świąt</text>
+        </g>
+        <clipPath id="cL"><path id="crackL"/></clipPath><clipPath id="cR"><path id="crackR"/></clipPath>
+      </defs>
+      <g class="pc pL" clip-path="url(#cL)"><use href="#w"/></g>
+      <g class="pc pR" clip-path="url(#cR)"><use href="#w"/></g>
+    </svg>
+  </div>
+  <div id="say"></div>
+  <button id="take" type="button" hidden>Weź opłatek</button>
+</div>
+<div id="wish"><div class="card">
+  <img id="wFace" alt="">
+  <h2 id="wTo"></h2>
+  <p id="wMsg"></p>
+  <div class="sig" id="wFrom"></div>
+  <button class="btn" id="mine" type="button">Podziel się opłatkiem z bliskimi</button>
+  <button class="btn light" id="again" type="button">Jeszcze raz</button>
+</div></div>
+<script>{ const c = new URLSearchParams(location.search).get('card');
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* Opłatek: nadawca stoi za wigilijnym stołem i dzieli się z Tobą opłatkiem. Bierzesz opłatek, przełamujesz go (przeciągnij albo stuknij),
+   połówka wraca do nadawcy, okruszki lecą – i pokazują się życzenia. Postać = figure.png (wycięta z postaci wzorcowej, bez AI). */
+const QS = new URLSearchParams(location.search), PREVIEW = QS.has('preview');
+const $ = id => document.getElementById(id);
+const CARD = window.CARD && window.CARD.oplatek ? window.CARD : null;
+const P = CARD ? CARD.oplatek[0] : { name: 'Marta', figure: 'cards/marta-7572/figure.png', face: 'cards/marta-7572/face256.png' };
+const TO = (CARD ? CARD.recipient : 'Kochana Babciu') || '';
+const MSG = (CARD && CARD.message) || 'Zdrowia, spokoju i dużo ciepła przy wigilijnym stole. Niech te Święta będą pełne radości, a Nowy Rok przyniesie same dobre dni!';
+$('fig').src = '../' + P.figure; $('wFace').src = '../' + P.face;
+const fit = () => { const land = innerWidth > innerHeight; document.body.classList.toggle('landscape', land); document.body.classList.toggle('portrait', !land); };
+addEventListener('resize', fit); fit();
+
+/* ---- pęknięcie: postrzępiona linia przez środek, za każdym razem trochę inna ---- */
+function crack(){
+  const pts = []; let x = 150 + (Math.random() - .5) * 30;
+  for (let y = 0; y <= 190; y += 19){ pts.push([x, y]); x += (Math.random() - .5) * 26; x = Math.max(115, Math.min(185, x)); }
+  pts[pts.length - 1][1] = 190;
+  const line = pts.map(p => p.join(' ')).join(' L');
+  $('crackL').setAttribute('d', `M-10 -10 L${pts[0][0]} -10 L${line} L${pts[pts.length - 1][0]} 200 L-10 200Z`);
+  $('crackR').setAttribute('d', `M310 -10 L${pts[0][0]} -10 L${line} L${pts[pts.length - 1][0]} 200 L310 200Z`);
+  return pts;
+}
+let PTS = crack();
+
+/* ---- dźwięk ---- */
+let AC = null;
+function audio(){ if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); }
+function crunch(){
+  if (!AC || PREVIEW) return;
+  for (let k = 0; k < 4; k++){ const t = AC.currentTime + k * .045 + Math.random() * .02, len = .06, b = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2500; f.Q.value = 1.2;
+    a.gain.value = .5; s.connect(f).connect(a).connect(AC.destination); s.start(t); }
+}
+function bells(){                                    // pozytywka: „Cicha noc”, pierwsza fraza
+  if (!AC || PREVIEW) return;
+  const M = [[67, 1.5], [69, .5], [67, 1], [64, 3], [67, 1.5], [69, .5], [67, 1], [64, 3]]; let t = AC.currentTime + .2;
+  for (const [m, d] of M){ for (const [k, v] of [[1, .12], [3, .03]]){ const o = AC.createOscillator(), a = AC.createGain(); o.type = 'sine'; o.frequency.value = 440 * 2 ** ((m + 12 - 69) / 12) * k;
+      a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + .01); a.gain.exponentialRampToValueAtTime(.0001, t + 1.4); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + 1.5); }
+    t += d * .32; }
+}
+
+/* ---- przebieg ---- */
+let stage = 0;
+function say(html){ const s = $('say'); s.classList.remove('on'); if (!html){ s.innerHTML = ''; return; } setTimeout(() => { s.innerHTML = html; s.classList.add('on'); }, html ? 250 : 0); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function intro(){
+  stage = 0; PTS = crack();
+  document.querySelectorAll('#wafer .pc').forEach(e => { e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = 1; });
+  $('wafer').classList.remove('up'); $('wafer').style.opacity = 1; $('wish').classList.remove('on'); $('star').classList.remove('on');
+  setTimeout(() => $('fig').classList.add('in'), 200);
+  setTimeout(() => { say(`<b>${esc(P.name)}</b> dzieli się z Tobą opłatkiem<small>Wigilia – czas na życzenia</small>`); $('take').hidden = false; $('take').textContent = 'Weź opłatek'; }, 1100);
+  setTimeout(() => $('star').classList.add('on'), 1800);
+}
+function take(){
+  if (stage !== 0) return; audio(); stage = 1;
+  document.querySelectorAll('#wafer .pc').forEach(e => e.style.transition = '');
+  $('wafer').classList.add('up'); $('take').hidden = true;
+  say('Przełam opłatek<small>Przeciągnij palcem w dół albo po prostu stuknij</small>');
+}
+function breakIt(){
+  if (stage !== 1) return; stage = 2; crunch();
+  const L = document.querySelector('#wafer .pL'), R = document.querySelector('#wafer .pR');
+  L.style.transform = 'translate(-14%, -55%) rotate(-14deg) scale(.6)'; L.style.opacity = .0;          // połówka wraca do nadawcy
+  R.style.transform = 'translate(18%, 35%) rotate(10deg) scale(1.15)';                                   // Twoja połówka
+  crumbs(); say('');
+  setTimeout(() => { R.style.opacity = 0; }, 900);
+  setTimeout(() => { $('wish').classList.add('on'); bells(); }, 1300);
+}
+function crumbs(){
+  const r = $('wafer').getBoundingClientRect(), cx = r.left + r.width * PTS[5][0] / 320, cy = r.top + r.height * .5;
+  for (let i = 0; i < 18; i++){ const c = document.createElement('div'); c.className = 'crumb'; const s = .5 + Math.random();
+    c.style.left = cx + 'px'; c.style.top = cy + (Math.random() - .5) * r.height * .7 + 'px'; c.style.transform = `scale(${s})`; document.body.append(c);
+    const dx = (Math.random() - .5) * 260, dy = 120 + Math.random() * 260;
+    c.animate([{ transform: `translate(0,0) scale(${s}) rotate(0)`, opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${s}) rotate(${Math.random() * 400}deg)`, opacity: 0 }],
+              { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' }).onfinish = () => c.remove(); }
+}
+// przeciąganie: opłatek się nagina, po ~50 px pęka
+let sy = null;
+$('wafer').addEventListener('pointerdown', e => { if (stage === 0) return take(); if (stage === 1){ sy = [e.clientX, e.clientY]; $('wafer').setPointerCapture(e.pointerId); } });
+$('wafer').addEventListener('pointermove', e => { if (sy == null || stage !== 1) return; const d = Math.hypot(e.clientX - sy[0], e.clientY - sy[1]), k = Math.min(1, d / 60);
+  document.querySelector('#wafer .pL').style.transition = document.querySelector('#wafer .pR').style.transition = 'none';
+  document.querySelector('#wafer .pL').style.transform = `rotate(${-k * 5}deg)`; document.querySelector('#wafer .pR').style.transform = `rotate(${k * 5}deg)`;
+  if (d > 60){ sy = null; document.querySelectorAll('#wafer .pc').forEach(x => x.style.transition = ''); requestAnimationFrame(breakIt); } });
+$('wafer').addEventListener('pointerup', () => { if (sy == null) return; sy = null; document.querySelectorAll('#wafer .pc').forEach(x => x.style.transition = ''); breakIt(); });
+$('wafer').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); stage === 0 ? take() : breakIt(); } });
+$('take').onclick = take;
+$('again').onclick = intro;
+$('mine').onclick = () => { let h = '/'; try { h = sessionStorage.getItem('kartkiBack') || localStorage.getItem('kartkiHome') || '/'; } catch (e) {} location.href = /^(https?:\/\/[^/]+)?\/(\?k=[\w-]+)?$/.test(h) ? h : '/'; };
+$('wTo').textContent = TO ? TO.replace(/[,!.\s]+$/, '') + ',' : 'Wesołych Świąt!';
+$('wMsg').textContent = MSG; $('wFrom').textContent = '– ' + P.name;
+intro();
+if (PREVIEW){ setTimeout(take, 2200); setTimeout(breakIt, 3600); }
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

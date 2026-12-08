@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFC800">
+<title>Świąteczna kula śnieżna</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<script>
+  // ?card=<id> – kula z własnym bohaterem (game/cards/<id>/card.js); bez parametru – przykład
+  const CARD_ID = new URLSearchParams(location.search).get('card');
+  if (CARD_ID && /^[a-z0-9-]{2,40}$/.test(CARD_ID)) document.write('<script src="../cards/' + CARD_ID + '/card.js"><\/script>');
+</script>
+<style>
+  @font-face{font-family:Kartki;font-weight:400 800;font-display:block;src:url(../fonts/BalooBhaijaan2.ttf) format('truetype')}
+  :root{--n:#26397E;--red:#D8342B}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#FFC800;color:var(--n);font-family:Kartki,system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5vh,14px);
+       padding:0 0 max(14px,env(safe-area-inset-bottom));transition:background-color .4s}
+  /* kula: kwadrat dopasowany do ekranu, z miejscem na przyciski pod spodem */
+  /* na cały ekran: kula tak duża, jak się da; kolor strony = kolor brzegów obrazka, a brzegi obrazka miękko się w nim rozpływają */
+  #stage{position:relative;width:min(88vw,calc((100dvh - 110px) * .8),720px);aspect-ratio:1;container-type:inline-size;transform-origin:50% 85%}
+  #stage img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s;user-select:none;-webkit-user-drag:none}
+  #stage img.off{opacity:0}
+  /* jasne światło za kulą: rozjaśnia środek obrazka tak samo jak tło strony (tryb „screen” – tylko rozjaśnia) */
+  /* jasna plama na tle – POD kulą (obrazek zostaje w pełnych kolorach) */
+  #glow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  #stage,.row,#hint{position:relative;z-index:1}
+  #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  /* tabliczka: tekst grawerowany w środku złotej ramki */
+  #wish{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 3cqw;
+        color:#5b3a16;font-weight:800;line-height:1.05;font-size:4.6cqw;text-shadow:0 1px 0 rgba(255,255,255,.65),0 -1px 0 rgba(90,50,10,.25);
+        transition:opacity .35s}
+  #wish.fade{opacity:0}
+  #stage.shake{animation:shake .75s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{10%{transform:rotate(-6deg) translateX(-2%)}25%{transform:rotate(5deg) translateX(2%)}
+                   40%{transform:rotate(-4deg) translateX(-1.5%)}55%{transform:rotate(3deg) translateX(1%)}75%{transform:rotate(-1.5deg)}100%{transform:none}}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn{border:0;cursor:pointer;font:800 clamp(18px,2.6vh,24px)/1 Kartki,system-ui,sans-serif;color:#fff;padding:.75em 1.6em .6em;border-radius:999px;
+       background:linear-gradient(180deg,#ff6b55,#e2382b 55%,#c0281e);box-shadow:0 .35em .8em rgba(170,30,20,.45),inset 0 2px 0 rgba(255,255,255,.4);
+       touch-action:manipulation;display:inline-flex;align-items:center;gap:.5em;text-decoration:none}
+  .btn.light{background:#fff6d6;color:var(--n);box-shadow:0 .3em .7em rgba(38,57,126,.25)}
+  #shakeBtn{font-size:clamp(22px,3.2vh,30px);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.06)}}
+  #hint{font-size:14px;font-weight:600;opacity:.75;margin-top:-6px}
+  @media (prefers-reduced-motion:reduce){#shakeBtn{animation:none}#stage.shake{animation:none}}
+  [hidden]{display:none!important}
+  #musicBtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:4;width:46px;height:46px;border-radius:50%;
+            border:0;background:rgba(255,246,214,.9);color:var(--n);font:800 22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  #musicBtn.off{opacity:.55;text-decoration:line-through}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<h1 class="sr">Świąteczna kula śnieżna</h1>
+<div id="glow"></div>
+<div id="stage" role="img" aria-label="Świąteczna kula śnieżna z życzeniami">
+  <img id="imgA" alt=""><img id="imgB" class="off" alt="">
+  <canvas id="snow"></canvas>
+  <div id="wish" aria-live="polite"></div>
+</div>
+<div class="row">
+  <button class="btn" id="shakeBtn" type="button">❄️ Potrząśnij!</button>
+  <button class="btn light" id="shareBtn" type="button">Wyślij kartkę</button>
+  <a class="btn light" id="newBtn" href="/" hidden>Zrób swoją</a>
+</div>
+<div id="hint"></div>
+<button id="musicBtn" type="button" aria-label="Muzyka">♪</button>
+<script>
+const $ = id => document.getElementById(id);
+const C = window.CARD && window.CARD.kula ? window.CARD : null;
+const K = C ? C.kula : { imgs: [0, 1, 2, 3, 4].map(i => 'assets/kula_' + i + '.jpg'), cx: .499, cy: .438, r: .405, ground: .66, plaque: [.285, .822, .715, .925] };
+const src = p => C ? '../' + p : p;
+const WISHES = [
+  'Wesołych Świąt i szczęśliwego Nowego Roku!', 'Zdrowia, radości i spokoju na Święta!', 'Niech magia Świąt zostanie z Tobą na cały rok!',
+  'Spełnienia wszystkich marzeń w Nowym Roku!', 'Dużo uśmiechu i rodzinnego ciepła!', 'Pełnego worka prezentów i ani jednej rózgi!',
+  'Smacznych pierogów i wesołego kolędowania!', 'Niech w Nowym Roku dopisuje szczęście!'];
+if (C && C.name) WISHES.unshift(`Wesołych Świąt życzy ${C.name}!`);
+if (C && Array.isArray(C.wishes) && C.wishes.length) WISHES.splice(0, WISHES.length, ...C.wishes);   // własne życzenia z kartki
+if (C && C.life) document.querySelectorAll('link[rel~="icon"]').forEach(l => l.href = '../' + C.life);
+if (new URLSearchParams(location.search).get('made')) $('newBtn').hidden = false;
+
+// obrazki: dwa nałożone <img>, przy potrząśnięciu płynnie przechodzimy do następnej pozy
+let pose = 0, front = $('imgA'), back = $('imgB');
+front.src = src(K.imgs[0]); K.imgs.forEach(p => { const i = new Image(); i.src = src(p); });
+// kolor strony = średni kolor brzegów obrazka (tło kuli bywa trochę inne w każdej generacji)
+front.addEventListener('load', () => { try {
+  const c = document.createElement('canvas'), n = 40; c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(front, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data; let r = 0, gg = 0, b = 0, k = 0;
+  for (let i = Math.round(n * .2); i < n * .8; i++) for (const [px, py] of [[i, 1], [i, n - 2], [1, i], [n - 2, i]]){   // środki krawędzi (rogi bywają przyciemnione)
+    const o = (py * n + px) * 4; r += d[o]; gg += d[o + 1]; b += d[o + 2]; k++; }
+  r = r / k | 0; gg = gg / k | 0; b = b / k | 0; const col = `rgb(${r},${gg},${b})`, dark = `rgb(${r * .88 | 0},${gg * .82 | 0},${b * .8 | 0})`;
+  document.documentElement.style.background = col;
+  const bright = `rgb(${Math.min(255, r * .45 + 255 * .55) | 0},${Math.min(255, gg * .45 + 214 * .55) | 0},${Math.min(255, b * .45 + 60 * .55) | 0})`;
+  document.body.style.background = `radial-gradient(ellipse at 50% 42%, ${col} 50%, ${dark} 100%)`;   // ciemniejsze brzegi
+  // jasna plama: jedna warstwa na cały ekran (nad tłem i nad obrazkiem), więc nie widać granicy obrazka
+  const sr = $('stage').getBoundingClientRect(), cy = (sr.top + sr.height * .45) / innerHeight * 100;
+  $('glow').style.background = `radial-gradient(circle at 50% ${cy}%, ${bright} 0%, ${bright} ${sr.width * .3}px, rgba(0,0,0,0) ${sr.width * .95}px)`;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', col);
+} catch(e){} }, { once: true });
+// kolejność scen: stojące (z prezentem, taniec, z reniferem) przeplatane siedzącymi (na choince, w saniach)
+// obrazki: 0 prezent, 1 taniec, 2 sanie, 3 choinka, 4 renifer
+const ORDER = K.imgs.length === 5 ? [0, 3, 1, 2, 4, 3] : K.imgs.map((_, i) => i);
+let step = 0;
+function nextPose(){ if (K.imgs.length < 2) return; step = (step + 1) % ORDER.length; pose = ORDER[step];
+  back.src = src(K.imgs[pose]); back.classList.remove('off'); front.classList.add('off'); [front, back] = [back, front]; }
+
+// maska obrazka: u góry ostro po szkle kuli, na dole (podstawka i cień) miękko – tło strony przechodzi płynnie
+(() => { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.beginPath(); x.arc(K.cx * n, K.cy * n, (K.r + .012) * n, 0, 7); x.fill();          // szkło: ostra krawędź
+  const y0 = (K.cy + K.r * .45) * n, x0 = .06 * n, x1 = .94 * n;                                              // podstawka + cień: miękko
+  x.save(); x.filter = `blur(${n * .03}px)`; x.beginPath(); x.ellipse(n / 2, (y0 + n * .97) / 2, (x1 - x0) / 2, (n * .97 - y0) / 2 + n * .04, 0, 0, 7); x.fill(); x.restore();
+  x.fillRect(.2 * n, y0, .6 * n, n * .9 - y0);
+  const url = `url(${c.toDataURL()})`;
+  document.querySelectorAll('#stage img').forEach(im => { im.style.webkitMaskImage = im.style.maskImage = url; im.style.webkitMaskSize = im.style.maskSize = '100% 100%'; });
+})();
+
+// tabliczka
+const [px0, py0, px1, py1] = K.plaque, w = $('wish');
+Object.assign(w.style, { left: px0 * 100 + '%', top: py0 * 100 + '%', width: (px1 - px0) * 100 + '%', height: (py1 - py0) * 100 + '%' });
+const fit = t => { w.style.fontSize = (t.length > 34 ? 3.1 : t.length > 24 ? 3.8 : 4.6) + 'cqw'; };   // dłuższe życzenia mniejszą czcionką
+let wi = 0; w.textContent = WISHES[0]; fit(WISHES[0]);
+function nextWish(){ w.classList.add('fade'); setTimeout(() => { wi = (wi + 1) % WISHES.length; w.textContent = WISHES[wi]; fit(WISHES[wi]); w.classList.remove('fade'); }, 380); }
+
+// śnieg jak w prawdziwej kuli: drobne płatki, po potrząśnięciu wirują, potem bardzo wolno opadają i osiadają na dnie
+const cv = $('snow'), g = cv.getContext('2d'); let S = 0;
+function size(){ const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); S = r.width; cv.width = S * dpr; cv.height = S * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener('resize', size); size();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const GROUND = Math.max(K.ground, .705);                                               // poziom namalowanego śniegu w kuli
+const R = K.r * .95, floorY = x => Math.min(GROUND, K.cy + Math.sqrt(Math.max(0, R * R - (x - K.cx) ** 2)) - .004);   // dno: płaski śnieg, przy szkle łuk
+const N = 1100;                                                                      // dużo drobnego śniegu
+const flakes = Array.from({ length: N }, () => {                                     // na start: śnieg w całej kuli i powoli opada
+  let x, y; do { x = K.cx + rnd(-R, R); y = rnd(K.cy - R, GROUND); } while (Math.hypot(x - K.cx, y - K.cy) > R * .97);   // na start śnieg w całej kuli
+  return { x, y, vx: rnd(-.01, .01), vy: rnd(0, .01), r: rnd(.0018, .0046), a: rnd(.55, 1), rest: false, ph: rnd(0, 7), drag: rnd(1.6, 3.2) };
+});
+let swirl = 0, last = 0, T = 0;
+function frame(now){
+  const dt = last ? Math.min(.04, (now - last) / 1000) : 0; last = now; T += dt;
+  swirl *= Math.exp(-dt * .9);                                                        // wir po potrząśnięciu słabnie
+  g.clearRect(0, 0, S, S);
+  g.save(); g.beginPath(); g.arc(K.cx * S, K.cy * S, R * S, 0, 7); g.clip();
+  for (const f of flakes){
+    if (!f.rest){
+      const dx = f.x - K.cx, dy = f.y - K.cy;
+      // wir wokół środka + leniwe zawirowania wody
+      f.vx += (-dy * swirl * 2.2 + Math.sin(f.y * 23 + T * .9 + f.ph) * .05 + Math.sin(T * .6 + f.ph * 3) * .035) * dt;   // płatki „pływają” na boki
+      f.vy += ( dx * swirl * 2.2 + Math.cos(f.x * 19 + T * .7 + f.ph) * .010 + .075) * dt;   // ciężar w gęstej cieczy: spada spokojnie, ~10 s przez całą kulę
+      f.vx *= Math.exp(-f.drag * dt); f.vy *= Math.exp(-f.drag * dt);                // opór wody: płatki szybko tracą pęd
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      const d = Math.hypot(f.x - K.cx, f.y - K.cy);
+      if (d > R * .99){ const k = R * .99 / d; f.x = K.cx + (f.x - K.cx) * k; f.y = K.cy + (f.y - K.cy) * k; f.vx *= -.3; f.vy *= -.3; }
+      if (f.y >= floorY(f.x) && f.vy > 0){ f.y = floorY(f.x) - rnd(0, .01); f.rest = true; f.vx = f.vy = 0; }
+    }
+    g.globalAlpha = f.a * (f.rest ? .75 : 1); g.fillStyle = '#fff';
+    g.beginPath(); g.arc(f.x * S, f.y * S, f.r * S, 0, 7); g.fill();
+  }
+  g.restore(); g.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function stir(power){                                                                // podrywa śnieg z dna i kręci nim
+  swirl = (Math.random() < .5 ? -1 : 1) * rnd(.6, 1) * power;
+  for (const f of flakes){ f.rest = false;                                             // po potrząśnięciu śnieg rozlatuje się po CAŁEJ kuli
+    let x, y; do { x = K.cx + rnd(-R, R); y = rnd(K.cy - R, GROUND - .01); } while (Math.hypot(x - K.cx, y - K.cy) > R * .95);
+    f.x = f.x + (x - f.x) * .85; f.y = f.y + (y - f.y) * .85;
+    const a = rnd(0, 7), v = rnd(.05, .3) * power; f.vx = Math.cos(a) * v; f.vy = Math.sin(a) * v - .08 * power; }
+}
+
+// potrząśnięcie: kula się chwieje, śnieg wiruje, nowa poza i nowe życzenia
+let busy = false;
+function shake(){
+  if (busy) return; busy = true;
+  const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+  stir(1);
+  setTimeout(nextPose, 250); nextWish();
+  if (navigator.vibrate) navigator.vibrate([40, 40, 60]);
+  setTimeout(() => busy = false, 800);
+}
+$('shakeBtn').onclick = () => { askMotion(); music.start(); shake(); };
+$('stage').onclick = () => { music.start(); shake(); };
+
+// muzyka: „Cicha noc” (melodia ludowa, domena publiczna) jako pozytywka – startuje po pierwszym dotknięciu
+const music = (() => {
+  const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46 };
+  const TUNE = [['G4',3],['A4',1],['G4',2],['E4',6], ['G4',3],['A4',1],['G4',2],['E4',6], ['D5',4],['D5',2],['B4',6], ['C5',4],['C5',2],['G4',6],
+    ['A4',4],['A4',2],['C5',3],['B4',1],['A4',2], ['G4',3],['A4',1],['G4',2],['E4',6], ['A4',4],['A4',2],['C5',3],['B4',1],['A4',2],
+    ['G4',3],['A4',1],['G4',2],['E4',6], ['D5',4],['D5',2],['F5',3],['D5',1],['B4',2], ['C5',6],['E5',6],
+    ['C5',3],['G4',1],['E4',2],['G4',3],['F4',1],['D4',2], ['C4',12]];
+  const BEAT = .3; let ctx = null, on = true, started = false, timer = null, master = null;
+  try { on = localStorage.getItem('kulaMusic') !== 'off'; } catch(e){}
+  function bell(f, t, d){                                  // dźwięk pozytywki: ton + wyższy alikwot, szybkie wygaszanie
+    for (const [mul, vol] of [[1, .18], [2, .06], [4.2, .025]]){
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + Math.min(2.2, d + 1.2));
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.4);
+    }
+  }
+  function play(){
+    let t = ctx.currentTime + .1;
+    for (const [n, len] of TUNE){ bell(N[n], t, len * BEAT); t += len * BEAT; }
+    timer = setTimeout(play, (t - ctx.currentTime + 2) * 1000);                    // pętla z krótką pauzą
+  }
+  function start(){ if (started || !on) return; started = true;
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); master = ctx.createGain(); master.gain.value = .7; master.connect(ctx.destination); play(); } catch(e){} }
+  function stop(){ started = false; clearTimeout(timer); if (master){ master.gain.setTargetAtTime(0, ctx.currentTime, .1); master = null; } }
+  const btn = $('musicBtn'); btn.classList.toggle('off', !on);
+  btn.onclick = e => { e.stopPropagation(); on = !on; btn.classList.toggle('off', !on); try { localStorage.setItem('kulaMusic', on ? 'on' : 'off'); } catch(e){}
+    if (on) start(); else stop(); };
+  return { start };
+})();
+addEventListener('pointerdown', () => music.start(), { once: true });
+
+// telefon: można też naprawdę potrząsnąć telefonem
+let motionOn = false;
+function askMotion(){
+  if (motionOn || !window.DeviceMotionEvent) return;
+  const on = () => { motionOn = true; $('hint').textContent = 'Możesz też potrząsnąć telefonem!';
+    let t0 = 0; addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+      const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); if (m > 22 && performance.now() - t0 > 900){ t0 = performance.now(); shake(); } }); };
+  if (typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then(r => r === 'granted' && on()).catch(() => {});
+  else on();
+}
+
+// wysyłanie: link do tej kartki
+$('shareBtn').onclick = async () => {
+  const url = location.href.split('&made=')[0];
+  try { if (navigator.share){ await navigator.share({ title: 'Świąteczna kula śnieżna', text: 'Potrząśnij moją świąteczną kulą! ❄️', url }); return; } } catch(e){ return; }
+  try { await navigator.clipboard.writeText(url); $('shareBtn').textContent = 'Skopiowano link!'; } catch(e){ prompt('Skopiuj link:', url); }
+};
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

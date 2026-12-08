@@ -1,0 +1,88 @@
+{
+ "tomek": {
+  "name": "Tomek",
+  "card": "tomek-1fdb",
+  "face": "RIGHT"
+ },
+ "franek": {
+  "name": "Franek",
+  "card": "franek-sanki",
+  "face": "LEFT"
+ },
+ "marta": {
+  "name": "Marta",
+  "card": "marta-7572",
+  "face": "RIGHT"
+ },
+ "kasia": {
+  "name": "Kasia",
+  "card": "kasia-e1a5",
+  "face": "LEFT"
+ },
+ "zenia": {
+  "name": "Żenia",
+  "card": "zenia-07bf",
+  "face": "RIGHT"
+ },
+ "wladimir": {
+  "name": "Władimir",
+  "card": "wladimir-4531",
+  "face": "LEFT"
+ },
+ "piotrr14d6": {
+  "name": "Piotr",
+  "card": "piotr-ab89",
+  "face": "RIGHT",
+  "hero": "piotr-ab89"
+ },
+ "tomekl06cb": {
+  "name": "tomek",
+  "card": "tomek-1fdb",
+  "face": "LEFT",
+  "hero": "tomek-1fdb"
+ },
+ "qr": {
+  "name": "IMIĘ",
+  "card": "q-man",
+  "face": "RIGHT"
+ },
+ "ql": {
+  "name": "IMIĘ",
+  "card": "q-man",
+  "face": "LEFT"
+ },
+ "qr2": {
+  "name": "IMIĘ",
+  "card": "q-man",
+  "face": "RIGHT"
+ },
+ "ql2": {
+  "name": "IMIĘ",
+  "card": "q-man",
+  "face": "LEFT"
+ },
+ "martat": {
+  "name": "Marta",
+  "card": "marta-7572",
+  "face": "RIGHT",
+  "hero": "marta-7572"
+ },
+ "franekt": {
+  "name": "Franek",
+  "card": "franek-sanki",
+  "face": "LEFT",
+  "hero": "franek-sanki"
+ },
+ "mikolaj": {
+  "name": "Mikołaj",
+  "card": "mikolaj",
+  "face": "LEFT",
+  "hero": "mikolaj"
+ },
+ "mikolajka": {
+  "name": "Mikołajka",
+  "card": "mikolajka",
+  "face": "LEFT",
+  "hero": "mikolajka"
+ }
+}

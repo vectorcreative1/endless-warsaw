@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3A6E">
+<title>Siatkówka na śniegu</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#14284F;font-family:Kartki,system-ui,sans-serif;color:#26397E;-webkit-user-select:none;user-select:none;touch-action:none}
+  #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,24,60,.45);z-index:5;padding:14px;box-sizing:border-box}
+  .ov.off{display:none}
+  .box{background:#FFF6D6;border-radius:28px;padding:18px 22px;text-align:center;max-width:860px;width:100%;box-shadow:0 24px 60px rgba(0,0,30,.45);max-height:100%;overflow:auto;box-sizing:border-box}
+  .box h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1;color:#D8342B}
+  .box p{margin:6px 0;font-size:17px;font-weight:600;line-height:1.35}
+  .vs{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;font-size:22px;font-weight:800}.vs img{width:64px;height:64px;border-radius:50%;background:#FFE38A;object-fit:cover}.vs span{color:#D8342B;font-size:28px}
+  #tc{display:none;position:fixed;inset:auto 0 0 0;z-index:4;justify-content:space-between;pointer-events:none;padding:0 max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  body.play.touch #tc{display:flex} #tc div{display:flex;gap:14px}
+  #tc button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(38,57,126,.4);color:#fff;font:800 18px/1 Kartki,system-ui,sans-serif;touch-action:none}
+  #tc button.on{background:rgba(226,56,43,.7)}
+  .small{font-size:13px!important;opacity:.75;word-break:break-all}
+  .btn{display:inline-block;margin-top:8px;border:0;border-radius:999px;padding:14px 40px 10px;font:800 24px/1 Kartki,system-ui,sans-serif;color:#fff;cursor:pointer;
+       background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 8px 0 #9d2219,0 14px 24px rgba(0,0,0,.25)}
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #9d2219}
+  .keys{font-size:14px!important;opacity:.8}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="ov" id="menu"><div class="box">
+  <h1>Siatkówka na śniegu</h1>
+  <p>Odbijajcie śnieżną kulę nad siatką! Kto pierwszy zdobędzie <b>7 punktów</b>, wygrywa.</p>
+  <div class="vs"><img id="f1" alt=""><b id="n1"></b><span>vs</span><b id="n2"></b><img id="f2" alt=""></div>
+  <p class="keys" id="ctlTxt">Gracz 1: A / D – bieg, W – skok, S – odbicie · Gracz 2: ← → – bieg, ↑ – skok, ↓ – odbicie. Bez drugiego gracza gra komputer.</p>
+  <button class="btn" id="go" type="button">Gramy! ❄️</button>
+</div></div>
+<div id="tc"><div><button data-k="l" type="button">◀</button><button data-k="r" type="button">▶</button></div><div><button data-k="j" type="button">SKOK</button><button data-k="h" type="button">ODBIJ</button></div></div>
+<div class="ov off" id="end"><div class="box">
+  <h1 id="endT">Koniec!</h1>
+  <p id="endS" style="font-size:44px;font-weight:800;color:#26397E;margin:8px 0"></p>
+  <button class="btn" id="again" type="button">Jeszcze raz</button>
+</div></div>
+<script>{ const c = new URLSearchParams(location.search).get('card');      // mecz zrobiony na stronie: ?card=<id> -> kto gra
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* SIATKÓWKA NA ŚNIEGU – dwoje graczy z boku, śnieżna kula zamiast piłki.
+   Ekran gry: komputer / telewizor. Sterowanie: telefony (przechył = bieg, machnięcie w górę = skok i odbicie),
+   klawiatura albo komputer jako przeciwnik. Postacie: zawodnicy z „Świątecznego pojedynku” (zimowe ubrania, widok z boku). */
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 1280, H = 720, GROUND = 595, NETX = 640, NETTOP = 365;   // stopy na płaskim śniegu „boiska” (krawędź tła ~630)
+const QS = new URLSearchParams(location.search), PREVIEW = QS.has('preview');
+const load = s => { const i = new Image(); i.src = s; return i; };
+// dwa style: 3D (domyślny) i 2D (?style=2d) – postacie i tło w tym samym stylu
+const S2D = false, SX = '';                                          // zostaje wersja 3D (pliki 2D zostają na dysku)
+const BG = load(`assets/bg${SX}.jpg`), SKY = load(`assets/sky${SX}.jpg`), FRONT = load(`assets/front${SX}.webp`), POST = load('assets/post.webp');
+// chmury: osobne, pełne rysunki (bez dziur) płynące po czystym niebie
+const CLOUDS = []; fetch(`assets/clouds${SX}.json`).then(r => r.json()).then(n => { for (let i = 0; i < n; i++){ const im = load(`assets/cloud${SX}_${i}.webp`);
+  CLOUDS.push({ im, x: Math.random() * W, y: 20 + Math.random() * 230, s: .55 + Math.random() * .55, v: 5 + Math.random() * 9 }); } }).catch(() => {});
+// zawodnicy: ?p1=&p2= albo z kartki pojedynku; w którą stronę patrzą rysunki
+// postacie: pozy do siatkówki (z boku, patrzą w prawo) w people/<id>_<poza>.png – zrobione generatorem studio/siatka_make.py
+const BASE = { tomek: ['Tomek', 'tomek-1fdb'], franek: ['Franek', 'franek-sanki'], marta: ['Marta', 'marta-sanki'], kasia: ['Kasia', 'kasia-e1a5'] };
+const CS = window.CARD && window.CARD.game === 'siatka' ? window.CARD : null;
+if (CS){ BASE.c1 = [CS.people[0], CS.p1]; BASE.c2 = [CS.people[1], CS.p2]; }                  // zawodnicy z kartki (dowolne osoby z profilu)
+const K1 = CS ? 'c1' : BASE[QS.get('p1')] ? QS.get('p1') : 'tomek', K2 = CS ? 'c2' : BASE[QS.get('p2')] ? QS.get('p2') : 'franek';
+const POSES = ['ready', 'run', 'run2', 'bump', 'set', 'spike', 'smash'], SPR = {}, IMG = {}, FLIP = {};
+// gracz 1 (z lewej) – rysunki zwrócone w prawo; gracz 2 – osobne rysunki zwrócone w lewo (napis na swetrze się nie odwraca)
+[[K1, ''], [K2, '_L']].forEach(([k, side], i) => { const id = BASE[k][1], st = S2D ? '_2d' : '', key = k + i;
+  const use = sx => { fetch(`people/${id}${sx}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(m => { SPR[key] = m; for (const p of POSES) IMG[key + p] = load(`people/${id}${sx}_${p}.png`); })
+    .catch(() => { if (sx !== st){ FLIP[key] = true; use(st); } }); };                          // brak zestawu „w lewo” – odbijamy zwykły
+  use(side + st); });
+const SC = .8;                                                      // skala postaci (poza „ready” = 300 px)
+
+/* ---- gracze ---- */
+function player(n, key){ return { n, key: key + (n - 1), name: BASE[key][0], face: n === 1 ? 1 : -1, x: n === 1 ? 330 : 950, y: 0, vx: 0, vy: 0, air: false, swing: 0, cool: 0, react: 0, walkT: 0,
+  ctl: { m: 0, j: false, h: false }, src: n === 1 ? 'keys' : 'ai', act: '', actT: 0 }; }
+const P = [player(1, K1), player(2, K2)];
+const MIN = [40, NETX + 105], MAX = [NETX - 105, W - 40];        // nie wchodzą w siatkę (słupki i ciało)
+/* ---- piłka (śnieżna kula) ---- */
+const R = 30, ball = { x: 330, y: 200, vx: 0, vy: 0, spin: 0, a: 0, live: false };
+let score = [0, 0], server = 0, mode = 'menu', pause = 0, msg = '', msgT = 0, last = 0, parts = [], shake = 0;
+const WIN = 7, GB = 980, GP = 2600, JUMP = 1020, SPEED = 470;
+
+function serve(who){
+  server = who; const p = P[who];
+  ball.x = p.x + p.face * 30; ball.y = 210; ball.vx = 0; ball.vy = 0; ball.live = true; pause = .9;
+  msg = (who === 0 ? P[0].name : P[1].name) + ' serwuje'; msgT = 1.2;
+}
+function startGame(){
+  audioOn();
+  score = [0, 0]; P[0].x = 330; P[1].x = 950; for (const p of P){ p.y = 0; p.vy = 0; p.air = false; p.react = 0; }
+  document.getElementById('menu').classList.add('off'); document.getElementById('end').classList.add('off');
+  mode = 'play'; document.body.classList.add('play'); serve(Math.random() < .5 ? 0 : 1); sfx('whistle');
+}
+function point(side){                                               // side = kto zdobył punkt
+  score[side]++; ball.live = false; sfx('point');
+  P[side].react = 1.1; P[1 - side].react = -1.1;
+  if (score[side] >= WIN){ mode = 'over'; P[side].react = 99; setTimeout(() => sfx('win'), 300);
+    setTimeout(() => { if (PREVIEW){ startGame(); return; }
+      document.getElementById('endT').textContent = P[side].name + ' wygrywa! 🏆'; document.getElementById('endS').textContent = score[0] + ' : ' + score[1];
+      document.getElementById('end').classList.remove('off'); }, 1400);
+    return; }
+  setTimeout(() => { if (mode === 'play') serve(side); }, 1100);
+}
+
+/* ---- sterowanie ---- */
+const TOUCHBTN = { l: false, r: false, j: false, h: false };
+document.querySelectorAll('#tc [data-k]').forEach(b => { const k = b.dataset.k, on = e => { e.preventDefault(); TOUCHBTN[k] = true; b.classList.add('on'); }, off = () => { TOUCHBTN[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off); });
+if (matchMedia('(pointer: coarse)').matches){ document.body.classList.add('touch'); document.getElementById('ctlTxt').textContent = 'Przyciski na ekranie: ◀ ▶ – bieg, SKOK, ODBIJ. Gracz 2 to komputer.'; }
+const KEYS = {}; addEventListener('keydown', e => { KEYS[e.code] = true; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)){ e.preventDefault(); P[1].src = 'keys'; }
+  if ((e.code === 'Enter' || e.code === 'Space') && mode !== 'play'){ e.preventDefault(); startGame(); } });
+addEventListener('keyup', e => KEYS[e.code] = false);
+function readKeys(p){
+  const k = p.n === 1 ? ['KeyA', 'KeyD', 'KeyW', 'KeyS'] : ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  const T = p.n === 1 ? TOUCHBTN : {};
+  p.ctl.m = (KEYS[k[1]] || T.r ? 1 : 0) - (KEYS[k[0]] || T.l ? 1 : 0); p.ctl.j = !!KEYS[k[2]] || !!T.j; p.ctl.h = !!KEYS[k[3]] || (p.n === 1 && !!KEYS.Space) || !!T.h;
+}
+// komputer: biegnie tam, gdzie spadnie kula (po swojej stronie), skacze i odbija, gdy jest blisko
+function ai(p, dt){
+  const side = p.n - 1, mine = side === 0 ? ball.x < NETX : ball.x > NETX;
+  let tx = side === 0 ? 380 : 900;
+  if (ball.live){ let x = ball.x, y = ball.y, vx = ball.vx, vy = ball.vy;                       // gdzie kula zejdzie na wysokość głowy
+    for (let i = 0; i < 120 && !(vy > 0 && y > GROUND - 230); i++){ vy += GB / 60; x += vx / 60; y += vy / 60; if (x < R || x > W - R) vx = -vx; }
+    const onMy = side === 0 ? x < NETX : x > NETX;
+    if (onMy !== p.wasMine){ p.wasMine = onMy; p.err = (Math.random() - .5) * 320; }          // komputer nie jest idealny: czasem nie zdąży
+    if (mine || onMy) tx = x - p.face * 26 + (p.err || 0); }
+  tx = Math.max(MIN[side], Math.min(MAX[side], tx));
+  const dist = Math.abs(tx - p.x);                                   // próg z histerezą: rusza od 28 px, staje przy 8 px (bez migania bieg/stój)
+  if (dist > 28 || (p.ctl.m && dist > 8)) p.ctl.m = Math.sign(tx - p.x) * Math.min(1, dist / 60 + .35); else p.ctl.m = 0;
+  const d = Math.hypot(ball.x - p.x, ball.y - (GROUND - 250));
+  const atNet = Math.abs(p.x - NETX) < 220;
+  p.ctl.j = ball.live && mine && atNet && d < 230 && ball.vy > -100 && Math.random() < .3;      // przy siatce czasem skok i ścięcie
+  p.ctl.h = ball.live && mine && d < 170 && (atNet || Math.random() < .5);
+}
+
+/* ---- fizyka ---- */
+function update(dt){
+  if (mode !== 'play' && mode !== 'over') return;
+  for (const p of P){
+    if (p.src === 'keys') readKeys(p); else if (p.src === 'ai') ai(p, dt);
+    p.cool -= dt; p.swing -= dt; p.actT -= dt; p.react = p.react > 0 ? Math.max(0, p.react - dt) : Math.min(0, p.react + dt);
+    if (mode === 'over'){ p.vx = 0; continue; }
+    p.vx = p.ctl.m * SPEED; p.x = Math.max(MIN[p.n - 1], Math.min(MAX[p.n - 1], p.x + p.vx * dt));
+    if (p.ctl.j && !p.air){ p.air = true; p.vy = JUMP; sfx('jump'); }
+    if (p.ctl.h && p.swing < -.15) p.swing = .28;                   // zamach (odbicie / ścięcie)
+    if (p.ctl.jEdge){ p.ctl.jEdge = false; if (!p.air){ p.air = true; p.vy = JUMP; sfx('jump'); } p.swing = .3; }
+    if (p.air){ p.vy -= GP * dt; p.y += p.vy * dt; if (p.y <= 0){ p.y = 0; p.air = false; p.vy = 0; } }
+    if (p.ctl.m) p.walkT += dt;
+  }
+  if (pause > 0){ pause -= dt; return; }
+  if (!ball.live) return;
+  ball.vy += GB * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.a += ball.spin * dt;
+  if (ball.x < R){ ball.x = R; ball.vx = Math.abs(ball.vx) * .8; }
+  if (ball.x > W - R){ ball.x = W - R; ball.vx = -Math.abs(ball.vx) * .8; }
+  // siatka: pionowy pas od NETTOP do ziemi
+  if (ball.y + R > NETTOP && Math.abs(ball.x - NETX) < R + 7){
+    if (ball.y < NETTOP + 6 && ball.vy > 0){ ball.vy = -Math.abs(ball.vy) * .55; ball.y = NETTOP - R; ball.vx += (ball.x < NETX ? -60 : 60); }   // taśma u góry
+    else { ball.vx = (ball.x < NETX ? -1 : 1) * Math.max(120, Math.abs(ball.vx) * .5); ball.x = NETX + (ball.x < NETX ? -(R + 8) : R + 8); sfx('net'); }
+  }
+  // odbicia od graczy (ręce nad głową)
+  for (const p of P){
+    if (p.cool > 0) continue;
+    const hh = 300 * SC;
+    const hx = p.x + p.face * 12, hy = GROUND - p.y - hh * .86, reach = p.swing > 0 ? 82 : 60;
+    const dx = ball.x - hx, dy = ball.y - hy, dist = Math.hypot(dx, dy);
+    if (dist < R + reach && (ball.vy > -200 || dy > 0)){
+      p.cool = .3; const toward = p.face;
+      const nearNet = Math.abs(p.x - NETX) < 240;
+      if (p.swing > 0 && p.air && nearNet && ball.y < NETTOP - 50){ ball.vx = toward * (700 + Math.random() * 120); ball.vy = 120 + (ball.y < NETTOP - 160 ? 220 : 0); msg = 'Ścięcie!'; msgT = .6; sfx('spike'); shake = .2; }   // ścięcie: w skoku, przy siatce, nad nią
+      else if (p.swing > 0){ ball.vx = toward * (420 + Math.random() * 140) + p.vx * .25; ball.vy = -1000; sfx('hit'); }                                   // mocne odbicie
+      else { ball.vx = toward * (330 + Math.random() * 130) + p.vx * .3 + dx * .6; ball.vy = -900 - Math.max(0, -dy) * .5; sfx('bump'); }            // samo odbicie (głową / rękami)
+      ball.spin = ball.vx / 40; p.swing = Math.max(p.swing, .15);
+      p.act = p.air ? 'smash' : ball.y < hy - 10 ? 'set' : 'bump'; p.actT = .32; if (p.act === 'set') sfx('set');          // w skoku: uderzenie (ręka w dół), na ziemi: palcami / przedramionami          // poza odbicia: ścięcie / palcami / przedramionami
+      for (let i = 0; i < 10; i++) parts.push({ x: ball.x, y: ball.y, vx: (Math.random() - .5) * 400, vy: -Math.random() * 300, t: 0, r: 2 + Math.random() * 4 });
+    }
+  }
+  if (ball.y + R >= GROUND + 8){                                    // kula w śniegu – punkt dla drugiej strony
+    ball.y = GROUND + 8 - R; for (let i = 0; i < 26; i++) parts.push({ x: ball.x, y: GROUND, vx: (Math.random() - .5) * 600, vy: -Math.random() * 500, t: 0, r: 3 + Math.random() * 6 });
+    shake = .25; sfx('land'); point(ball.x < NETX ? 1 : 0);
+  }
+}
+
+/* ---- rysowanie ---- */
+const BALL = load(`assets/snowball${SX}.webp`);
+// śnieżka: obraca się sama tekstura, a światło (u góry) i cień (na dole) zostają na miejscu
+const BALL_FLAT = load('assets/snowball_flat.webp'), BCV = document.createElement('canvas'); BCV.width = BCV.height = 128; const BCX = BCV.getContext('2d');
+const BSH = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const gl = x.createRadialGradient(46, 36, 4, 64, 64, 66); gl.addColorStop(0, 'rgba(255,236,215,.55)'); gl.addColorStop(.4, 'rgba(255,230,215,.12)');
+  gl.addColorStop(.72, 'rgba(120,140,195,.22)'); gl.addColorStop(1, 'rgba(70,90,150,.6)'); x.fillStyle = gl; x.fillRect(0, 0, 128, 128); return c; })();
+function snowball(x, y, r, ang){
+  if (!BALL_FLAT.complete || !BALL_FLAT.naturalWidth) return false;
+  BCX.globalCompositeOperation = 'source-over'; BCX.clearRect(0, 0, 128, 128);
+  BCX.save(); BCX.translate(64, 64); BCX.rotate(ang); BCX.drawImage(BALL_FLAT, -61, -61, 122, 122); BCX.restore();
+  BCX.globalCompositeOperation = 'source-atop'; BCX.drawImage(BSH, 0, 0);                  // stałe światło i cień – tylko na śnieżce
+  g.drawImage(BCV, x - r * 1.05, y - r * 1.05, r * 2.1, r * 2.1); return true;
+}
+                     // śnieżna kula: ręcznie ulepiona, nieidealna, z teksturą śniegu
+// miękki cień (gotowy obrazek): ciemny środek, rozmyte brzegi, chłodny odcień śniegu
+const SHADOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(45,60,105,.75)'); r.addColorStop(.45, 'rgba(55,70,115,.42)'); r.addColorStop(1, 'rgba(70,85,130,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return c; })();
+function shadow(x, up, w, a){                                      // up = wysokość nad ziemią: wyżej = szerszy, jaśniejszy
+  const k = Math.min(1, up / 320), rx = w * (1 + .35 * k), ry = w * .16 * (1 - .25 * k);
+  g.globalAlpha = a * (1 - .65 * k); g.drawImage(SHADOW, x - rx, GROUND + 2 - ry, rx * 2, ry * 2);
+  if (up < 6){ g.globalAlpha = a * .9; g.drawImage(SHADOW, x - w * .55, GROUND + 1 - w * .07, w * 1.1, w * .14); }   // ciemniej tuż pod stopami
+  g.globalAlpha = 1;
+}
+function drawPlayer(p, t){
+  const M = SPR[p.key]; if (!M) return;
+  let pose = 'ready', bob = 0;
+  if (p.actT > 0) pose = p.act;                                     // właśnie odbija: przedramionami / palcami / ścięcie
+  else if (p.react > 0 && !p.air) pose = 'set';                      // punkt! – ręce w górze
+  else if (p.air) pose = 'spike';
+  else if (p.ctl.m){ pose = Math.floor(p.walkT * 7) % 2 ? 'run2' : 'run'; bob = Math.abs(Math.sin(p.walkT * 22)) * 5; }   // bieg: na przemian lewa i prawa noga z przodu
+  if (!M[pose] || !IMG[p.key + pose] || !IMG[p.key + pose].naturalWidth) pose = pose === 'smash' ? 'spike' : pose === 'run2' ? 'run' : pose;   // brak pozy – najbliższa
+  const im = IMG[p.key + pose], m = M[pose]; if (!im || !im.complete || !m) return;
+  const w = m.w * SC, h = m.h * SC;
+  shadow(p.x, p.y, 62, .55);
+  g.save(); g.translate(p.x, GROUND + 4 - p.y - bob); if (FLIP[p.key]) g.scale(-1, 1);
+  if (pose === 'ready' && !p.air){                                   // stoi: nogi w miejscu, oddycha tylko górna połowa
+    const split = Math.round(m.h * .55), sy = im.naturalHeight / m.h, k = Math.sin(t * 2.6 + p.n) * .012;
+    g.drawImage(im, 0, split * sy, im.naturalWidth, im.naturalHeight - split * sy, -m.ax * SC, -h + split * SC, w, h - split * SC);
+    const uh = split * SC * (1 + k); g.drawImage(im, 0, 0, im.naturalWidth, split * sy + 1, -m.ax * SC, -h + split * SC - uh, w, uh + 1);
+  } else g.drawImage(im, -m.ax * SC, -h, w, h);
+  g.restore();
+}
+// siatka w lekkiej perspektywie: przedni i tylny słupek, oczka między nimi, biała taśma u góry
+const NF = NETX - 22, NB = NETX + 24, ND = 46, NETH = 150;
+function post(x, top, bottom, w){                                   // drewniany słupek z czapką śniegu (oba takie same)
+  const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  gr.addColorStop(0, '#5a3b22'); gr.addColorStop(.35, '#9a6a42'); gr.addColorStop(.6, '#7d5434'); gr.addColorStop(1, '#4a2f1b');
+  g.fillStyle = gr; g.fillRect(x - w / 2, top, w, bottom - top);
+  g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = top + 18; y < bottom - 6; y += 34) g.fillRect(x - w / 2, y, w, 1.5);   // słoje drewna
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, top, w * .72, w * .38, 0, 0, 7); g.fill();                        // czapka śniegu
+  g.fillStyle = 'rgba(170,190,230,.6)'; g.beginPath(); g.ellipse(x, top + w * .12, w * .62, w * .2, 0, 0, Math.PI); g.fill();
+}
+function drawNet(back){
+  const bt = NETTOP - ND;
+  if (back){ shadow(NB, 0, 12, .35); post(NB, bt - 44, GROUND - 34, 11); return; }   // tylny słupek (dalej – odrobinę cieńszy)
+  const q = (u, v) => [NF + (NB - NF) * u, NETTOP - ND * u + NETH * v * (1 - .12 * u)];   // u: przód→tył, v: góra→dół
+  g.save(); g.fillStyle = 'rgba(30,40,70,.10)'; g.beginPath(); const c = [q(0, 0), q(1, 0), q(1, 1), q(0, 1)]; g.moveTo(...c[0]); c.slice(1).forEach(p => g.lineTo(...p)); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(25,30,50,.7)'; g.lineWidth = 1.3;
+  for (let i = 0; i <= 10; i++){ g.beginPath(); g.moveTo(...q(0, i / 10)); g.lineTo(...q(1, i / 10)); g.stroke(); }
+  for (let i = 0; i <= 8; i++){ g.beginPath(); g.moveTo(...q(i / 8, 0)); g.lineTo(...q(i / 8, 1)); g.stroke(); }
+  g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(...q(0, 0)); g.lineTo(...q(1, 0)); g.stroke();
+  g.lineWidth = 3.5; g.beginPath(); g.moveTo(...q(0, 1)); g.lineTo(...q(1, 1)); g.stroke();
+  g.restore();
+  shadow(NF, 0, 16, .5);
+  post(NF, NETTOP - 44, GROUND + 14, 13);                             // przedni słupek – ten sam wygląd, bez flagi
+}
+// chmury płynące po niebie i falujące morze
+let cloudX = 0;
+const SEA0 = S2D ? 362 : 380, SEA1 = S2D ? 434 : 442;
+function drawSky(dt, t){
+  // warstwy: czyste niebo -> chmury (płyną powoli, w kółko) -> przód (choinki, latarnia, morze, plaża)
+  const k = (H + 16) / H, X0 = -12, Y0 = -8, WW = W + 24;
+  if (SKY.complete) g.drawImage(SKY, X0, Y0, WW, H + 16); else if (BG.complete) g.drawImage(BG, X0, Y0, WW, H + 16);
+  for (const c of CLOUDS){ if (!c.im.complete || !c.im.naturalWidth) continue; const cw = c.im.naturalWidth * c.s, chh = c.im.naturalHeight * c.s;
+    c.x += c.v * dt; if (c.x > W + 40) c.x = -cw - 40; g.drawImage(c.im, c.x, c.y, cw, chh); }
+  if (FRONT.complete) g.drawImage(FRONT, X0, Y0, WW, H + 16);
+  if (!BG.complete) return;
+  for (let y = SEA0 + 2; y < SEA1; y += 3){                         // fale: pasy morza lekko przesunięte w bok
+    const d = (y - SEA0) / (SEA1 - SEA0), off = Math.sin(t * 1.4 + y * .21) * (1 + d * 3);
+    g.drawImage(BG, 0, y, 1280, 3, -12 + off, -8 + y * k, W + 24, 3 * k + .5); }
+  g.fillStyle = '#fff';                                              // błyski słońca na wodzie
+  for (let i = 0; i < 26; i++){ const tw = Math.sin(t * 2.2 + i * 1.7); if (tw < .55) continue;
+    const y = SEA0 + 6 + ((i * 37) % (SEA1 - SEA0 - 10)), x = ((i * 173 + t * (8 + i % 4 * 4)) % (W + 80)) - 40, w = 10 + (y - SEA0) * .35;
+    g.globalAlpha = (tw - .55) * 1.6; g.fillRect(x, -8 + y * k, w, 2); }
+  g.globalAlpha = 1;
+}
+const flakes = Array.from({ length: 260 }, (_, i) => { const f = i % 4 === 0; return { x: Math.random() * W, y: Math.random() * H, r: f ? 2.4 + Math.random() * 2.4 : .7 + Math.random() * 1.8, v: f ? 70 + Math.random() * 50 : 25 + Math.random() * 45, ph: Math.random() * 6 }; });   // gęstszy śnieg: drobny daleko, grubszy blisko
+function drawSnow(dt){                                               // padający śnieg (jednym poleceniem)
+  const path = new Path2D();
+  for (const f of flakes){ f.y += f.v * dt; f.ph += dt; if (f.y > H + 5){ f.y = -5; f.x = Math.random() * W; }
+    const x = f.x + Math.sin(f.ph) * 10; path.moveTo(x + f.r, f.y); path.arc(x, f.y, f.r, 0, 6.2832); }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(path);
+}
+function txt(s, x, y, size, fill = '#FFE27A', stroke = '#A8241E'){
+  g.font = `800 ${size}px Kartki, system-ui`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = size / 6; g.strokeStyle = stroke; g.fillStyle = fill; g.strokeText(s, x, y); g.fillText(s, x, y);
+}
+const FACE = [load(`../cards/${BASE[K1][1]}/life_icon.png`), load(`../cards/${BASE[K2][1]}/life_icon.png`)];
+function hud(){
+  g.save(); g.fillStyle = 'rgba(255,246,214,.92)'; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 170, 14, 340, 76, 38) : g.rect(W / 2 - 170, 14, 340, 76); g.fill(); g.restore();
+  for (let i = 0; i < 2; i++){ const x = W / 2 + (i ? 120 : -120); if (FACE[i].complete && FACE[i].naturalWidth){ const F = FACE[i], m = Math.min(F.naturalWidth, F.naturalHeight); g.save(); g.beginPath(); g.arc(x, 52, 30, 0, 7); g.clip(); g.drawImage(F, (F.naturalWidth - m) / 2, 0, m, m, x - 30, 22, 60, 60); g.restore(); } }   // twarz przycięta do kwadratu – bez spłaszczenia
+  txt(score[0] + ' : ' + score[1], W / 2, 70, 52, '#26397E', '#fff');
+  if (msgT > 0) txt(msg, W / 2, 170, 54);
+}
+function draw(dt, t){
+  const sh = shake > 0 ? shake * 24 : 0; shake = Math.max(0, shake - dt);
+  g.save(); g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
+  g.fillStyle = '#cfe0f5'; g.fillRect(-20, -20, W + 40, H + 40);
+  drawSky(dt, t);
+  drawNet(true);
+  for (const p of P) drawPlayer(p, t);
+  drawNet(false);
+  if (ball.live || pause > 0){
+    shadow(ball.x, Math.max(0, GROUND - ball.y - R), R * 1.1, .5);
+    if (ball.y < -R) txt('▲', ball.x, 40, 40, '#fff', '#26397E');                           // kula wysoko nad ekranem
+    if (!snowball(ball.x, ball.y, R, ball.a)){ g.save(); g.translate(ball.x, ball.y); g.rotate(ball.a); g.drawImage(BALL, -R, -R, R * 2, R * 2); g.restore(); }
+  }
+  for (let i = parts.length - 1; i >= 0; i--){ const q = parts[i]; q.t += dt; if (q.t > .7){ parts.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 1200 * dt; g.globalAlpha = 1 - q.t / .7; g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+  g.globalAlpha = 1; drawSnow(dt); g.restore();
+  msgT -= dt; hud();
+}
+function loop(now){ const dt = last ? Math.min(.04, (now - last) / 1000) : 0; last = now; update(dt); draw(dt, now / 1000); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+function fit(){ const s = PREVIEW ? Math.max(innerWidth / W, innerHeight / H) : Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
+addEventListener('resize', fit); fit();
+
+/* ---- dźwięk ---- */
+let AC = null;
+function tone(f, len, vol, type = 'sine', to){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + len); } catch (e) {} }
+// dźwięki z ElevenLabs (odbicia, ścięcie, siatka, śnieg, gwizdek, okrzyki) + szum morza w tle + muzyka
+const SFXN = ['bump', 'set', 'spike', 'land', 'net', 'jump', 'whistle', 'point', 'win'], BUF = {};
+const AMB = new Audio('assets/sfx_amb.mp3'), MUSIC = new Audio('assets/music.mp3'); AMB.loop = MUSIC.loop = true; AMB.volume = .45; MUSIC.volume = .3;
+function audioOn(){
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return; }
+  for (const k of SFXN) if (!BUF[k]){ BUF[k] = 1; fetch(`assets/sfx_${k}.mp3`).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => BUF[k] = d).catch(() => { BUF[k] = null; }); }
+  if (!PREVIEW){ AMB.play().catch(() => {}); MUSIC.play().catch(() => {}); }
+}
+function play(k, vol = 1, rate = 1){ const b = BUF[k]; if (!AC || !b || b === 1) return false;
+  const s = AC.createBufferSource(), gn = AC.createGain(); s.buffer = b; s.playbackRate.value = rate * (.95 + Math.random() * .1); gn.gain.value = vol; s.connect(gn).connect(AC.destination); s.start(); return true; }
+function sfx(k){ if (PREVIEW) return;
+  const map = { bump: ['bump', 1], hit: ['set', 1.1], spike: ['spike', 1], net: ['net', .9], jump: ['jump', .5], point: ['point', .8], whistle: ['whistle', .7], land: ['land', 1], win: ['win', .9], set: ['set', 1] }[k];
+  if (map && play(map[0], map[1])) return;
+  if (k === 'bump') tone(300, .12, .2, 'triangle', 180); if (k === 'hit') tone(420, .14, .22, 'triangle', 220); if (k === 'spike') tone(160, .25, .3, 'sawtooth', 60);   // zapas, gdy plik się nie wczytał
+  if (k === 'jump') tone(500, .1, .06, 'sine', 800); if (k === 'net') tone(200, .1, .15, 'square');
+  if (k === 'point'){ tone(660, .12, .15, 'triangle'); setTimeout(() => tone(880, .18, .15, 'triangle'), 110); }
+  if (k === 'whistle') tone(1800, .35, .12, 'sine', 2100); }
+
+for (const i of [0, 1]){ document.getElementById('n' + (i + 1)).textContent = P[i].name; document.getElementById('f' + (i + 1)).src = FACE[i].src; }
+document.getElementById('go').onclick = startGame; document.getElementById('again').onclick = startGame;
+if (PREVIEW){ document.getElementById('menu').classList.add('off'); P[0].src = 'ai'; startGame(); }
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

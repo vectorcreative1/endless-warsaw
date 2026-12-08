@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C8202F">
+<title>Wesołych Świąt – kartka</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  :root{--W:1000px;--H:640px}
+  html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#F6D27A 0%,#E7A93B 55%,#C9822A 100%);
+            font-family:Kartki,system-ui,sans-serif;color:#26397E;-webkit-tap-highlight-color:transparent;user-select:none}
+  #wrap{position:fixed;inset:0;overflow:hidden}
+  #fit{position:absolute;left:50%;top:50%;width:1200px;height:1000px;transform-origin:50% 50%}
+  #stage{position:absolute;inset:0;perspective:2200px;perspective-origin:50% 30%}
+  #world{position:absolute;left:100px;top:120px;width:var(--W);height:calc(var(--H) * 2);transform-style:preserve-3d}
+  /* zawias kartki = środek #world w pionie (y = H) */
+  .page{position:absolute;left:0;width:var(--W);height:var(--H);transform-style:preserve-3d}
+  #back{top:0}
+  #back .in{position:absolute;inset:0;border-radius:18px 18px 0 0;overflow:hidden;
+            background:linear-gradient(#FFE7A8 0%,#F7C45A 70%,#EFAE3F 100%);box-shadow:inset 0 0 0 10px #fff3d6,inset 0 0 40px rgba(160,90,0,.25)}
+  #back .title{position:absolute;left:50%;top:14px;width:360px;transform:translateX(-50%);filter:drop-shadow(0 8px 10px rgba(140,80,0,.25))}
+  #cover{top:0;transform-origin:50% 100%}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  #cover .front{border-radius:18px 18px 0 0;overflow:hidden;
+     background:radial-gradient(circle at 50% 45%,#E03A3A 0%,#B81C26 70%,#8E1119 100%);box-shadow:inset 0 0 0 10px #F3D27A,inset 0 0 0 16px #B81C26,inset 0 0 0 19px #F3D27A}
+  #cover .front .title{position:absolute;left:50%;top:50%;width:740px;transform:translate(-50%,-56%);filter:drop-shadow(0 10px 14px rgba(60,0,0,.45))}
+  #cover .front .hint{position:absolute;left:0;right:0;bottom:44px;text-align:center;color:#FFE9B0;font-size:30px;font-weight:700;letter-spacing:.02em;
+     animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.45}}
+  #cover .flake{position:absolute;color:rgba(255,255,255,.22);font-size:46px}
+  /* wnętrze okładki = podłoga ze śniegiem (odwrócona strona) */
+  #cover .inside{transform:rotateX(180deg);border-radius:0 0 18px 18px;overflow:hidden;
+     background:radial-gradient(ellipse at 50% 0%,#ffffff 0%,#F2F6FF 55%,#DCE5F5 100%);box-shadow:inset 0 0 0 10px #fff3d6,inset 0 -30px 50px rgba(120,140,190,.25)}
+  /* warstwa z elementami pop-up: leży na wnętrzu okładki */
+  #pop{position:absolute;inset:0;transform:rotateX(180deg);transform-style:preserve-3d}
+  .el{position:absolute;transform-origin:50% 100%;transform-style:preserve-3d}
+  .el img{display:block;width:100%;height:auto}
+  .el .tab{position:absolute;left:8%;right:8%;bottom:-2px;height:10px;background:#fff;border-radius:3px;opacity:.9}
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+  #ui{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;z-index:4}
+  .btn{border:0;cursor:pointer;font:800 22px/1 Kartki,system-ui,sans-serif;padding:16px 30px 12px;border-radius:999px;color:#fff;
+       background:linear-gradient(#F0643C,#D8342B);box-shadow:0 10px 22px -8px rgba(140,20,10,.6)}
+  .btn.light{background:rgba(255,255,255,.92);color:#26397E}
+  .btn[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="fit"><div id="stage"><div id="world">
+  <div class="page" id="back"><div class="in"><img class="title" src="assets/title.png" alt=""></div></div>
+  <div class="page" id="cover">
+    <div class="face front">
+      <span class="flake" style="left:70px;top:60px">❄</span><span class="flake" style="right:90px;top:90px;font-size:60px">❄</span>
+      <span class="flake" style="left:140px;bottom:120px;font-size:34px">❄</span><span class="flake" style="right:150px;bottom:150px">❄</span>
+      <img class="title" src="assets/title.png" alt="Wesołych Świąt">
+      <div class="hint">Dotknij, żeby otworzyć</div>
+    </div>
+    <div class="face inside"></div>
+    <div id="pop"></div>
+  </div>
+</div></div></div></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="ui"><button class="btn" id="openBtn" type="button">Otwórz kartkę</button><button class="btn light" id="closeBtn" type="button" hidden>Zamknij</button></div>
+<script>
+/* Kartka pop-up: okładka (z napisem) odchyla się do widza i staje się podłogą ze śniegiem,
+   a elementy (domki, choinka, sanie, ludzie) wstają z niej jak w książeczce z wyskakującymi obrazkami. */
+const W = 1000, H = 640;
+// d = odległość od zawiasu (wzdłuż podłogi), x = środek, h = wysokość elementu, delay = kiedy wstaje (0–1 postępu otwierania)
+const ELS = [
+  { src: 'tree',     x: 505, d: 60,  h: 455, delay: .30 },
+  { src: 'house_l',  x: 195, d: 150, h: 440, delay: .38 },
+  { src: 'house_r',  x: 815, d: 160, h: 400, delay: .42 },
+  { src: 'gift_man', x: 650, d: 380, h: 300, delay: .55 },
+  { src: 'sleigh',   x: 330, d: 450, h: 285, delay: .62 },
+];
+const pop = document.getElementById('pop');
+for (const e of ELS){
+  const el = document.createElement('div'); el.className = 'el';
+  const img = new Image(); img.src = `assets/${e.src}.png`; img.alt = ''; img.draggable = false;
+  img.onload = () => { const w = e.h * img.naturalWidth / img.naturalHeight; el.style.width = w + 'px'; el.style.left = (e.x - w / 2) + 'px'; };
+  el.style.top = (e.d - e.h) + 'px'; el.style.height = e.h + 'px';
+  el.append(img); pop.append(el); e.el = el;
+}
+const cover = document.getElementById('cover'), world = document.getElementById('world');
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const back = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // lekki „sprężynujący” wyskok
+const clamp = v => Math.max(0, Math.min(1, v));
+let p = 0, target = 0, last = 0;
+function render(){
+  const a = ease(clamp(p));
+  cover.style.transform = `rotateX(${-a * 90}deg)`;                 // okładka opada do widza aż do poziomu
+  world.style.transform = `translateY(${-a * 170}px) scale(${1 - a * .1}) rotateX(${-a * 30}deg)`;   // kamera lekko z góry, gdy kartka otwarta
+  for (const e of ELS){
+    const k = clamp((p - e.delay) / .35), r = k <= 0 ? 0 : back(k);
+    e.el.style.transform = `rotateX(${-r * 90}deg)`;                   // z płaska na podłodze (szczytem do zawiasu) -> pionowo
+    e.el.style.opacity = k > 0 ? 1 : 0;
+  }
+}
+function tick(now){
+  const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+  if (p !== target){ const s = target > p ? dt / 2.2 : -dt / 1.2; p = target > p ? Math.min(target, p + s) : Math.max(target, p + s); render(); }
+  requestAnimationFrame(tick);
+}
+render(); requestAnimationFrame(tick);
+function open(){ if (target === 1) return; target = 1; whoosh(); document.getElementById('openBtn').hidden = true;
+  setTimeout(() => document.getElementById('closeBtn').hidden = false, 2200); }
+function close(){ target = 0; document.getElementById('closeBtn').hidden = true; setTimeout(() => document.getElementById('openBtn').hidden = false, 1200); }
+document.getElementById('openBtn').onclick = open;
+document.getElementById('closeBtn').onclick = close;
+document.getElementById('fit').addEventListener('click', () => { if (target === 0) open(); });
+
+/* dopasowanie sceny do ekranu */
+function fit(){ const w = document.getElementById('wrap'); const s = Math.min(w.clientWidth / 1080, w.clientHeight / 1000);
+  document.getElementById('fit').style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+/* dźwięk otwierania papieru (szum) */
+let AC = null;
+function whoosh(){
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const n = AC.sampleRate * 1.1, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++){ const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * .5; }
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .7; g.gain.value = .35;
+    s.buffer = b; s.connect(f).connect(g).connect(AC.destination); s.start();
+    [523, 659, 784, 1047].forEach((fr, i) => { const o = AC.createOscillator(), og = AC.createGain(); o.type = 'sine'; o.frequency.value = fr;
+      og.gain.setValueAtTime(0, AC.currentTime + .9 + i * .12); og.gain.linearRampToValueAtTime(.12, AC.currentTime + .92 + i * .12);
+      og.gain.exponentialRampToValueAtTime(.001, AC.currentTime + 1.8 + i * .12); o.connect(og).connect(AC.destination); o.start(AC.currentTime + .9 + i * .12); o.stop(AC.currentTime + 2 + i * .12); });
+  } catch (e) {}
+}
+
+/* śnieg dorysowany kodem */
+(() => {
+  const cv = document.getElementById('snow'), g = cv.getContext('2d'); let F = [], last = 0;
+  const size = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    F = Array.from({ length: Math.round(innerWidth * innerHeight / 9000) }, () => ({ x: Math.random(), y: Math.random(), v: .03 + Math.random() * .06, s: 1 + Math.random() * 3, ph: Math.random() * 7 })); };
+  addEventListener('resize', size); size();
+  (function f(now){ const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+    g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff';
+    for (const s of F){ s.y += s.v * dt; s.ph += dt; if (s.y > 1.02){ s.y = -.02; s.x = Math.random(); }
+      g.globalAlpha = .5 + s.s / 8; g.beginPath(); g.arc((s.x + Math.sin(s.ph) * .006) * cv.width, s.y * cv.height, s.s * devicePixelRatio, 0, 7); g.fill(); }
+    requestAnimationFrame(f); })(0);
+})();
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

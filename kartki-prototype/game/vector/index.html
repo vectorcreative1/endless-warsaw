@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bieg Żeni</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; height: 100%; background: #f2f1ec; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+}
+resize();
+addEventListener('resize', resize);
+
+const GROUND_Y_RATIO = 0.85;
+const UNIT = 46; // px per world unit
+
+const keys = {};
+addEventListener('keydown', e => { ensureAudio(); keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function noiseBuffer(duration) {
+  const sr = audioCtx.sampleRate;
+  const buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(sr * duration)), sr);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+function playThud(freq, noiseDur, noiseFilterFreq, vol, pitchDur) {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = noiseBuffer(noiseDur);
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = noiseFilterFreq;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(vol, t0);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, t0 + noiseDur);
+  src.connect(filter).connect(noiseGain).connect(audioCtx.destination);
+  src.start(t0);
+  src.stop(t0 + noiseDur);
+
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.6, t0 + pitchDur);
+  const oscGain = audioCtx.createGain();
+  oscGain.gain.setValueAtTime(vol * 0.8, t0);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, t0 + pitchDur);
+  osc.connect(oscGain).connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + pitchDur);
+}
+
+function playFootstep() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+
+  // sharp heel-strike click
+  const click = audioCtx.createBufferSource();
+  click.buffer = noiseBuffer(0.012);
+  const clickFilter = audioCtx.createBiquadFilter();
+  clickFilter.type = 'highpass';
+  clickFilter.frequency.value = 2500;
+  const clickGain = audioCtx.createGain();
+  clickGain.gain.setValueAtTime(0.22, t0);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.012);
+  click.connect(clickFilter).connect(clickGain).connect(audioCtx.destination);
+  click.start(t0);
+  click.stop(t0 + 0.012);
+
+  // gritty scuff, like a sole on rough pavement
+  const scuff = audioCtx.createBufferSource();
+  scuff.buffer = noiseBuffer(0.05);
+  const scuffFilter = audioCtx.createBiquadFilter();
+  scuffFilter.type = 'bandpass';
+  scuffFilter.frequency.value = 3200;
+  scuffFilter.Q.value = 0.7;
+  const scuffGain = audioCtx.createGain();
+  scuffGain.gain.setValueAtTime(0.13, t0);
+  scuffGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
+  scuff.connect(scuffFilter).connect(scuffGain).connect(audioCtx.destination);
+  scuff.start(t0);
+  scuff.stop(t0 + 0.05);
+}
+function playLanding() { playThud(75, 0.09, 500, 0.35, 0.16); }
+
+const player = {
+  x: 0, y: 0, vx: 0, vy: 0,
+  onGround: true, facing: 1,
+  speed: 0, state: 'idle', animPhase: 0, stepBucket: -1,
+};
+
+// sterowanie jak w klasycznych platformówkach: wolniejszy bieg, szybki rozpęd i hamowanie, natychmiastowy zwrot,
+// skok z buforem i „coyote time”, wysokość skoku zależy od tego, jak długo trzymasz klawisz
+const GRAVITY = 85;
+const FALL_GRAVITY = 1.35;   // spadanie trochę szybsze niż wznoszenie – skok jest bardziej „sprężysty”
+const RUN_ACCEL = 170;
+const AIR_ACCEL = 110;
+const TURN_ACCEL = 380;
+const RUN_MAX = 22;
+const FRICTION = 120;
+const AIR_FRICTION = 30;
+const JUMP_V = 34;
+const JUMP_CUT = 0.45;       // puszczony klawisz w górze: prędkość wznoszenia ucinana do 45%
+const COYOTE_S = 0.1, JUMP_BUFFER_S = 0.12;
+let coyoteT = 0, jumpBufT = 0;
+const DOUBLE_TAP_MS = 300;
+
+let camX = 0;
+let prevKeys = {};
+let lastDownTapTime = -Infinity;
+function justPressed(k) { return keys[k] && !prevKeys[k]; }
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function loadImage(src) {
+  const img = new Image();
+  const state = { loaded: false };
+  img.onload = () => state.loaded = true;
+  img.src = src;
+  return { img, state };
+}
+
+// all three layers are the same 4666x1408 render split by depth, so they share one
+// scale and one ground row (measured where bg_layer_2's street begins)
+// świąteczne miasto (to samo co w „Zjeździe na sankach”), ulica na 72,9% wysokości obrazka
+const bgLayer1 = loadImage('assets/bg_town.jpg');
+const bgLayer2 = { state: { loaded: false } }, bgLayer3 = { state: { loaded: false } };
+const BG_GROUND_RATIO = 0.729;
+
+function drawBgLayer(layer, parallax, lift) {
+  if (!layer.state.loaded) return;
+  const groundY = H * GROUND_Y_RATIO;
+  const img = layer.img;
+  const dh = groundY / BG_GROUND_RATIO;
+  const dw = dh * (img.naturalWidth / img.naturalHeight);
+  const top = groundY - dh * BG_GROUND_RATIO - (lift || 0);
+
+  const offset = ((camX * parallax) % dw + dw) % dw;
+  let sx = -offset - dw;
+  while (sx < W) {
+    ctx.drawImage(img, sx, top, dw, dh);
+    sx += dw;
+  }
+}
+
+// flying eye enemies: wander randomly around a home point, aim at wherever the player
+// currently is, and fire an angled bullet at either head-height or leg-height (world px
+// above ground, same coordinate space as player foot height): HEAD_BULLET_H sits between
+// a crouching and a standing head, so ducking avoids it; LEG_BULLET_H sits low near the
+// ground, so only a jump clears it. Land on top of one from above (falling) and it dies,
+// drops to the floor, and can then be pushed/rolled around like a ball.
+const EYE_R = 30;
+const EYE_BOB_AMOUNT = 8;
+const EYE_BOB_SPEED = 1.6;
+const EYE_SHOT_INTERVAL_MIN = 1400;
+const EYE_SHOT_INTERVAL_MAX = 2600;
+const EYE_WANDER_SPEED = 55; // world px/sec while roaming
+const EYE_WANDER_RADIUS_X = 220;
+const EYE_WANDER_RADIUS_Y = 160;
+const EYE_RETARGET_MIN = 1200;
+const EYE_RETARGET_MAX = 2600;
+const EYE_MIN_Y = 70;  // some eyes now roam low enough to block the road itself
+const EYE_MAX_Y = 480; // ...while others stay well up high
+
+function makeEye(homeX, homeY, nextShotIn, bobOffset) {
+  return {
+    homeX, homeY, x: homeX, y: homeY,
+    tx: homeX, ty: homeY, retargetIn: 400 + Math.random() * 800,
+    bobOffset, nextShotIn,
+    alive: true, onGround: false, fallVy: 0, rollVx: 0, rotation: 0,
+    hasLanded: false, lookX: 0,
+  };
+}
+
+// spaced well apart along the road, alternating low (road-blocking) and high perches
+const EYES = [];
+
+function eyesInRange(minX, maxX) {
+  return EYES.filter(eye => eye.x >= minX - 300 && eye.x <= maxX + 300);
+}
+
+// standing/running head height and crouching head height (world px above the feet),
+// measured from the sprite frames so the duck/jump windows line up with what's on screen
+const STAND_HEAD_H = 230;
+const CROUCH_HEAD_H = 150;
+const HEAD_BULLET_H = 195; // above CROUCH_HEAD_H, below STAND_HEAD_H -- crouch ducks it
+const LEG_BULLET_H = 25;   // near the ground -- only a jump clears it, crouch doesn't help
+const ENEMY_SHOT_SPEED = 210; // world px/sec
+const ENEMY_SHOT_R = 10;
+const HERO_HIT_HALF_WIDTH = 60;
+const HIT_INVULN_MS = 1000;
+// matches the body-damage check's own vertical reach exactly, so there's no gap where a
+// falling player is "too low for a stomp" but "already inside the damage zone" -- that gap
+// meant a legitimate stomp could cost a life on the frame just before it registered as a kill
+const STOMP_ABOVE = EYE_R;
+const STOMP_BELOW = EYE_R;
+const STOMP_BOUNCE_V = 16; // upward kick the player gets from stomping an eye
+const ROLL_FRICTION = 1.4; // per-second decay factor for a rolling dead eye -- low, so it coasts a good distance before gradually stopping
+
+let enemyShots = [];
+let lives = 5;
+let invulnUntil = 0;
+
+function playerHeadHeight() {
+  return player.state === 'crouch' ? CROUCH_HEAD_H : STAND_HEAD_H;
+}
+
+function updateEyeWander(eye, dt) {
+  eye.retargetIn -= dt * 1000;
+  if (eye.retargetIn <= 0) {
+    eye.tx = eye.homeX + (Math.random() * 2 - 1) * EYE_WANDER_RADIUS_X;
+    eye.ty = Math.min(EYE_MAX_Y, Math.max(EYE_MIN_Y, eye.homeY + (Math.random() * 2 - 1) * EYE_WANDER_RADIUS_Y));
+    eye.retargetIn = EYE_RETARGET_MIN + Math.random() * (EYE_RETARGET_MAX - EYE_RETARGET_MIN);
+  }
+  const dx = eye.tx - eye.x, dy = eye.ty - eye.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 2) {
+    eye.x += (dx / dist) * EYE_WANDER_SPEED * dt;
+    eye.y += (dy / dist) * EYE_WANDER_SPEED * dt;
+  }
+}
+
+function spawnEyeShot(eye) {
+  const isLeg = Math.random() < 0.5;
+  const targetY = isLeg ? LEG_BULLET_H : HEAD_BULLET_H;
+  const dx = player.x - eye.x;
+  const dy = targetY - eye.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const shot = {
+    worldX: eye.x,
+    y: eye.y,
+    vx: (dx / dist) * ENEMY_SHOT_SPEED,
+    vy: (dy / dist) * ENEMY_SHOT_SPEED,
+  };
+  enemyShots.push(shot);
+  playEyeShoot();
+  startShotBuzz(shot);
+}
+
+function startShotBuzz(shot) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'square';
+  osc.frequency.value = 130;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.045;
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start();
+  shot.buzzOsc = osc;
+  shot.buzzGain = gain;
+}
+
+function stopShotBuzz(shot) {
+  if (!shot.buzzOsc) return;
+  const t0 = audioCtx.currentTime;
+  shot.buzzGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
+  shot.buzzOsc.stop(t0 + 0.06);
+  shot.buzzOsc = null;
+}
+
+function updateEyes(dt, now) {
+  const footHeight = -player.y;
+
+  for (const eye of eyesInRange(camX - 200, camX + W + 200)) {
+    if (eye.alive) {
+      updateEyeWander(eye, dt);
+      eye.nextShotIn -= dt * 1000;
+      if (eye.nextShotIn <= 0) {
+        spawnEyeShot(eye);
+        eye.nextShotIn = EYE_SHOT_INTERVAL_MIN + Math.random() * (EYE_SHOT_INTERVAL_MAX - EYE_SHOT_INTERVAL_MIN);
+      }
+
+      // stomp kill: player falling from above, roughly overlapping the eye's position
+      const isStomp =
+        player.vy > 0 &&
+        Math.abs(player.x - eye.x) < EYE_R + 40 &&
+        footHeight <= eye.y + STOMP_ABOVE &&
+        footHeight >= eye.y - STOMP_BELOW;
+
+      if (isStomp) {
+        eye.alive = false;
+        eye.fallVy = 0;
+        // freeze its gaze at the moment of death -- it no longer tracks the player after this
+        eye.lookX = Math.max(-1, Math.min(1, (player.x - eye.x) / 400)) * EYE_R * 0.35;
+        playStomp();
+        playEyeDeath();
+        player.vy = -STOMP_BOUNCE_V;
+      } else if (
+        now >= invulnUntil &&
+        Math.abs(player.x - eye.x) < EYE_R + HERO_HIT_HALF_WIDTH &&
+        eye.y + EYE_R >= footHeight &&
+        eye.y - EYE_R <= footHeight + playerHeadHeight()
+      ) {
+        // running into a live eye from the side (or below/through it) costs a life too
+        onPlayerHit(now);
+      }
+    } else if (!eye.onGround) {
+      eye.fallVy += GRAVITY * dt;
+      eye.y -= eye.fallVy * dt * UNIT;
+      if (eye.y <= EYE_R) {
+        eye.y = EYE_R;
+        if (!eye.hasLanded) { playEyeLand(); eye.hasLanded = true; }
+        if (eye.fallVy > 4) {
+          eye.fallVy *= -0.4; // small spring off the ground before it settles
+        } else {
+          eye.fallVy = 0;
+          eye.onGround = true;
+        }
+      }
+    } else {
+      // resting on the ground -- roll away from the player if they walk into it, like a ball.
+      // triggers on plain overlap (not on a speed threshold) so even a slow walk-in pushes it,
+      // and the direction comes from which side the player is on, not their current vx sign.
+      if (player.onGround) {
+        const overlapDist = HERO_HIT_HALF_WIDTH + EYE_R;
+        const dist = player.x - eye.x;
+        // only (re)kick it while it's essentially at rest -- otherwise a player who runs
+        // faster than the decaying roll can overtake it mid-roll, flip which side they're
+        // on, and shove it right back the way it came on the very next frame
+        if (Math.abs(dist) < overlapDist && Math.abs(eye.rollVx) < 40) {
+          const pushDir = dist >= 0 ? -1 : 1;
+          // player.vx is in world-units/sec (like player.x's own integration), not raw px/sec --
+          // has to be scaled by UNIT here since eye.x moves in raw px/sec, same as everywhere else
+          const pushSpeed = Math.max(Math.abs(player.vx) * UNIT * 0.6, 250);
+          eye.rollVx = pushDir * pushSpeed;
+        }
+      }
+      if (eye.rollVx !== 0) {
+        eye.x += eye.rollVx * dt;
+        eye.rotation += (eye.rollVx * dt) / EYE_R;
+        eye.rollVx *= Math.max(0, 1 - ROLL_FRICTION * dt);
+        if (Math.abs(eye.rollVx) < 1) eye.rollVx = 0;
+      }
+    }
+  }
+
+  enemyShots.forEach(shot => {
+    shot.worldX += shot.vx * dt;
+    shot.y += shot.vy * dt;
+  });
+  enemyShots = enemyShots.filter(shot => {
+    const keep = Math.abs(shot.worldX - player.x) < W;
+    if (!keep) stopShotBuzz(shot);
+    return keep;
+  });
+
+  if (now >= invulnUntil) {
+    for (const shot of enemyShots) {
+      if (shot.hit) continue;
+      if (Math.abs(shot.worldX - player.x) > HERO_HIT_HALF_WIDTH + ENEMY_SHOT_R) continue;
+      const foot = -player.y;
+      const head = foot + playerHeadHeight();
+      if (shot.y >= foot - 6 && shot.y <= head + 6) {
+        shot.hit = true;
+        stopShotBuzz(shot);
+        onPlayerHit(now);
+      }
+    }
+  }
+}
+
+function onPlayerHit(now) {
+  lives = Math.max(0, lives - 1);
+  invulnUntil = now + HIT_INVULN_MS;
+  playBonk();
+}
+
+function drawEye(eye, now) {
+  const groundY = H * GROUND_Y_RATIO;
+  const bob = eye.alive ? Math.sin(now / 1000 * EYE_BOB_SPEED + eye.bobOffset) * EYE_BOB_AMOUNT : 0;
+  const sx = eye.x - camX;
+  const sy = groundY - eye.y - bob;
+
+  // no shadow while flying -- only once it has died and is falling/resting on the ground
+  if (!eye.alive) shadowBlob(sx, groundY - 4, EYE_R * 0.9, 0.18);
+
+  ctx.save();
+  ctx.translate(sx, sy);
+  if (!eye.alive) ctx.rotate(eye.rotation);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, EYE_R, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  const lookX = eye.alive
+    ? Math.max(-1, Math.min(1, (player.x - eye.x) / 400)) * EYE_R * 0.35
+    : eye.lookX;
+  ctx.beginPath();
+  ctx.arc(lookX, EYE_R * 0.05, EYE_R * 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#4a4a4a';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(lookX, EYE_R * 0.05, EYE_R * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawEnemyShots() {
+  const groundY = H * GROUND_Y_RATIO;
+  for (const shot of enemyShots) {
+    const sx = shot.worldX - camX;
+    const sy = groundY - shot.y;
+    const jx = (Math.random() - 0.5) * 5;
+    const jy = (Math.random() - 0.5) * 5;
+
+    // light chromatic-split glitch: faint offset ghost copies behind the core dot
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.arc(sx + jx + 3, sy + jy, ENEMY_SHOT_R * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = '#34e619';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(sx + jx - 3, sy + jy, ENEMY_SHOT_R * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = '#00d9ff';
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(sx + jx, sy + jy, ENEMY_SHOT_R, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fill();
+  }
+}
+
+function drawEyes(now) {
+  for (const eye of eyesInRange(camX - 200, camX + W + 200)) drawEye(eye, now);
+}
+
+function heartPath(cx, cy, size) {
+  ctx.beginPath();
+  const topY = cy - size * 0.3;
+  ctx.moveTo(cx, cy + size * 0.65);
+  ctx.bezierCurveTo(cx - size * 1.1, cy - size * 0.15, cx - size * 0.5, topY - size * 0.6, cx, topY);
+  ctx.bezierCurveTo(cx + size * 0.5, topY - size * 0.6, cx + size * 1.1, cy - size * 0.15, cx, cy + size * 0.65);
+  ctx.closePath();
+}
+
+function drawHearts() {
+  const size = 15;
+  const gap = 10;
+  const startX = W - 24 - size;
+  const y = 34;
+  for (let i = 0; i < 5; i++) {
+    const cx = startX - i * (size * 2 + gap);
+    heartPath(cx, y, size);
+    if (i < lives) {
+      ctx.fillStyle = '#e3151a';
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
+}
+
+function playBonk() { playThud(220, 0.05, 1200, 0.28, 0.09); }
+function playEyeShoot() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const dur = 0.12;
+
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(1800, t0);
+  osc.frequency.exponentialRampToValueAtTime(220, t0 + dur);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(4000, t0);
+  filter.frequency.exponentialRampToValueAtTime(600, t0 + dur);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.18, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+  osc.connect(filter).connect(gain).connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur);
+}
+
+function playStomp() { playThud(160, 0.06, 900, 0.3, 0.1); }
+
+function playEyeDeath() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const dur = 0.18;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(900, t0);
+  osc.frequency.exponentialRampToValueAtTime(80, t0 + dur);
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.22, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur);
+}
+
+function playEyeLand() { playThud(90, 0.08, 400, 0.22, 0.12); }
+
+function shadowBlob(sx, groundY, w, alpha) {
+  const g = ctx.createRadialGradient(sx, groundY, 0, sx, groundY, w);
+  g.addColorStop(0, `rgba(0,0,0,${alpha})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(sx, groundY, w, w * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function loadFrames(folder, prefix, count) {
+  const frames = [];
+  const state = { loaded: 0 };
+  for (let i = 0; i < count; i++) {
+    const img = new Image();
+    img.src = `assets/${folder}/${prefix}_${String(i).padStart(2, '0')}.png`;
+    img.onload = () => state.loaded++;
+    frames.push(img);
+  }
+  return { frames, state, count };
+}
+
+// mniej klatek: pozy z gry „o mnie”, przerysowane przez Nano Banana (bieg 9, stanie 1 + mrugnięcie, skok 4, przysiad 1 – też po lądowaniu)
+const RUN_LOOP_COUNT = 9;
+const IDLE_LOOP_COUNT = 1; // stoi w jednej pozie (oddycha w drawHero); klatka 1 = ta sama poza z zamkniętymi oczami
+const runSet = loadFrames('hero_run', 'run', 9);
+const crouchSet = loadFrames('hero_crouch', 'crouch', 1);
+const idleSet = loadFrames('hero_idle', 'idle', 2);
+const meditateInSet = idleSet;
+const meditateSet = idleSet;
+const jumpSet = loadFrames('hero_jump', 'jump', 4);
+
+const STATE_SETS = {
+  idle: { frames: idleSet.frames, state: idleSet.state, count: IDLE_LOOP_COUNT },
+  run: { frames: runSet.frames, state: runSet.state, count: RUN_LOOP_COUNT },
+  crouch: crouchSet,
+  land: crouchSet,       // przysiad po lądowaniu (te same klatki co przysiad)
+  meditate_in: meditateInSet,
+  meditate: meditateSet,
+  jump: jumpSet,
+};
+
+// blink: eyes close over frames 18-24, then the same frames play in reverse to open again
+const BLINK_LO = 1, BLINK_HI = 1;
+let nextBlinkAt = performance.now() + 1500 + Math.random() * 3000;
+let blinkStartedAt = null;
+const BLINK_DURATION_MS = 260;
+
+// total time (s) the physics keeps the player airborne for one jump; the jump sprite's
+// 41 captured frames are stretched or squeezed to fit exactly this duration
+const AIR_TIME = 2 * JUMP_V / GRAVITY;
+
+const ANIM_RATE = {
+  idle: 2,
+  run: 24,   // 9 klatek – ten sam czas cyklu co przy 12
+  crouch: .7,
+  land: 12,
+  meditate_in: 24,
+  meditate: 6,
+  jump: (jumpSet.count - 1) / AIR_TIME,
+};
+
+const HERO_TARGET_H = 320; // wysokość bohatera na ekranie (px) – trochę większy niż w grze „o mnie”
+
+// running and jumping are more compact poses in the source footage than standing/walking;
+// correct so every state reads as the same size
+// dobrane tak, żeby głowa miała ten sam rozmiar w każdej pozie (bieg, przysiad, skok = tak samo duży bohater jak na stojąco)
+const SCALE_CORRECTION = { idle: 1, run: 1.25, crouch: 1.18, land: 1.18, meditate_in: 1, meditate: 1, jump: 0.88 };
+
+// every sprite shares one crop canvas, but run/crouch content sits well short of the
+// canvas bottom (poses reach less deep than a seated/standing frame) so without this
+// they'd float above the ground line; shift them down to the true contact point
+// stopy na tej samej linii we wszystkich pozach (przysiad: też w tym samym miejscu w poziomie)
+const GROUND_OFFSET = { idle: 5, run: 126, crouch: 115, land: 115, meditate_in: 0, meditate: 0, jump: 3 };
+
+function drawHero(img) {
+  const groundY = H * GROUND_Y_RATIO;
+  const px = player.x - camX;
+  const py = groundY + player.y + (GROUND_OFFSET[player.state] || 0);
+
+  const scale = (HERO_TARGET_H / img.naturalHeight) * (SCALE_CORRECTION[player.state] || 1);
+  const w = img.naturalWidth * scale;
+  const h = img.naturalHeight * scale;
+
+  shadowBlob(px, groundY - 10, w * 0.4, 0.18);
+
+  ctx.save();
+  ctx.translate(px, py);
+  // oddech na stojąco: lekko w górę i w dół od stóp (stopy zostają w miejscu)
+  ctx.scale(player.facing, 1);
+  // flicker while invulnerable right after taking a hit, so it's clear the player is safe
+  if (performance.now() < invulnUntil && Math.floor(performance.now() / 80) % 2 === 0) {
+    ctx.globalAlpha = 0.35;
+  }
+  if (player.state === 'idle') {
+    // oddech: rusza się tylko tułów (od pasa w górę), nogi stoją nieruchomo
+    const br = Math.sin(performance.now() / 1000 * 2.1), SPLIT = 480, sc = h / img.naturalHeight;
+    ctx.drawImage(img, 0, SPLIT, img.naturalWidth, img.naturalHeight - SPLIT, -w / 2, -h + SPLIT * sc, w, (img.naturalHeight - SPLIT) * sc);
+    ctx.save(); ctx.translate(0, -h + SPLIT * sc); ctx.scale(1 + br * .006, 1 + br * .014);
+    ctx.drawImage(img, 0, 0, img.naturalWidth, SPLIT + 8, -w / 2, -SPLIT * sc, w, (SPLIT + 8) * sc);   // 8 px zakładki – bez szpary w pasie
+    ctx.restore();
+  } else ctx.drawImage(img, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+function drawPlayer() {
+  const set = STATE_SETS[player.state];
+  if (set.state.loaded < set.count) return;
+  const { frames, count } = set;
+  const t = player.animPhase;
+
+  if (player.state === 'meditate_in' || player.state === 'jump' || player.state === 'land') {
+    const i0 = Math.min(Math.floor(t), count - 1);
+    drawHero(frames[i0]);
+    return;
+  }
+
+  if (player.state === 'idle') {
+    const now = performance.now();
+    if (blinkStartedAt === null && now >= nextBlinkAt) blinkStartedAt = now;
+    if (blinkStartedAt !== null) {
+      const elapsed = now - blinkStartedAt;
+      if (elapsed >= BLINK_DURATION_MS) {
+        blinkStartedAt = null;
+        nextBlinkAt = now + 1500 + Math.random() * 3000;
+      } else {
+        const half = BLINK_DURATION_MS / 2;
+        const p = elapsed < half ? elapsed / half : 1 - (elapsed - half) / half;
+        const bi = Math.round(BLINK_LO + p * (BLINK_HI - BLINK_LO));
+        drawHero(idleSet.frames[bi]);
+        return;
+      }
+    }
+  }
+
+  const i0 = Math.floor(t) % count;
+  drawHero(frames[i0]);
+}
+
+function setState(s) {
+  if (player.state !== s) player.animPhase = 0;
+  player.state = s;
+}
+
+
+// ---------- dziury w ulicy: trzeba przeskoczyć (wpadnięcie = serce mniej) ----------
+const PITS = [];
+(function placePits(){ let x = 1500; while (x < 24000){ const w = 260 + Math.random() * 130; PITS.push({ a: x, b: x + w }); x += 1500 + Math.random() * 900; } })();
+function pitAt(x){ for (const p of PITS) if (x > p.a + 18 && x < p.b - 18) return p; return null; }
+function playJump(){ ensureAudio(); if (!audioCtx) return; const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(620, t + .14);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + .18); }
+const chasmImg = loadImage('assets/chasm.png');   // przepaść z Nano Banana: śnieżne nawisy, lodowe ściany, ciemna głębia
+const CHASM_GAP = [0.12, 0.74];                     // gdzie w obrazku jest szczelina (ułamek szerokości)
+function drawPits(){
+  const groundY = H * GROUND_Y_RATIO, back = groundY - H * .075;
+  for (const p of PITS){
+    const a = p.a - camX, b = p.b - camX; if (b < -400 || a > W + 400) continue;
+    if (chasmImg.state.loaded){
+      const I = chasmImg.img, dw = (b - a) / (CHASM_GAP[1] - CHASM_GAP[0]), dh = dw * I.naturalHeight / I.naturalWidth;
+      const dx = a - CHASM_GAP[0] * dw, top = back - dh * .03;
+      ctx.save(); ctx.beginPath(); ctx.rect(dx, back - 6, dw, H - back + 6); ctx.clip();   // nic ponad tylną krawędzią chodnika
+      ctx.drawImage(I, dx, top, dw, dh); ctx.restore();
+    } else { ctx.fillStyle = '#1d2c52'; ctx.fillRect(a, back, b - a, H - back); }
+  }
+}
+
+// ---------- lodowe wyspy w powietrzu (można na nie wskoczyć) ----------
+const islandImg = loadImage('assets/island.png');
+const PLATFORMS = [];   // x = lewy brzeg, w = szerokość, h = wysokość stojącej powierzchni nad ziemią (px)
+(function placeIslands(){ let x = 1000; let i = 0;
+  while (x < 24000){ const w = 260 + Math.random() * 140; PLATFORMS.push({ x, w, h: [190, 260, 230][i % 3] });
+    if (Math.random() < .45) PLATFORMS.push({ x: x + w + 140 + Math.random() * 80, w: 240, h: 330 });   // wyżej, schodkiem
+    x += 1100 + Math.random() * 900; i++; } })();
+function drawIslands(now){
+  if (!islandImg.state.loaded) return;
+  const groundY = H * GROUND_Y_RATIO, I = islandImg.img;
+  for (const p of PLATFORMS){ const sx = p.x - camX; if (sx + p.w < -50 || sx > W + 50) continue;
+    const ih = p.w * I.naturalHeight / I.naturalWidth, bob = Math.sin(now / 900 + p.x) * 2;
+    ctx.drawImage(I, sx, groundY - p.h - ih * .07 + bob, p.w, ih); }
+}
+// ---------- bałwany-wrogowie: chodzą po ulicy, z góry da się je zgnieść ----------
+const snowmanImg = loadImage('assets/snowman.png');
+const SNOWMEN = [];
+(function placeSnowmen(){ let x = 1300;
+  while (x < 24000){ if (!PITS.some(p => x > p.a - 300 && x < p.b + 300)) SNOWMEN.push({ x, home: x, dir: -1, dead: 0, range: 160 + Math.random() * 160 });
+    x += 900 + Math.random() * 900; } })();
+const SNOWMAN_H = 170, SNOWMAN_W = 110;
+function updateSnowmen(dt, now){
+  const footH = -player.y;
+  for (const e of SNOWMEN){
+    if (e.dead){ e.dead += dt; continue; }
+    e.x += e.dir * 70 * dt;
+    if (e.x < e.home - e.range){ e.x = e.home - e.range; e.dir = 1; } if (e.x > e.home + e.range){ e.x = e.home + e.range; e.dir = -1; }
+    if (PITS.some(p => e.x > p.a - 40 && e.x < p.b + 40)){ e.dir *= -1; e.x += e.dir * 8; }
+    const dx = Math.abs(player.x - e.x);
+    if (dx < SNOWMAN_W * .55 && footH < SNOWMAN_H && footH > -20 && !player.falling){
+      if (player.vy > 2 && footH > SNOWMAN_H * .55){                       // spada na niego z góry = zgnieciony
+        e.dead = .001; player.vy = -JUMP_V * .62; playStomp();
+        for (let i = 0; i < 26; i++){ const a = Math.random() * Math.PI, sp = 150 + Math.random() * 300;
+          giftBits.push({ x: e.x, y: SNOWMAN_H * .4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: 7 + Math.floor(Math.random() * 2) * 4, c: i % 5 ? '#ffffff' : '#ff8c1a', t: 0, life: .5 + Math.random() * .3 }); }
+      } else if (now >= invulnUntil){ onPlayerHit(now); player.vx = -Math.sign(e.x - player.x || 1) * RUN_MAX * .8; player.vy = -JUMP_V * .35; player.onGround = false; }
+    }
+  }
+}
+function drawSnowmen(now){
+  if (!snowmanImg.state.loaded) return;
+  const groundY = H * GROUND_Y_RATIO, I = snowmanImg.img, w = SNOWMAN_H * I.naturalWidth / I.naturalHeight;
+  for (const e of SNOWMEN){ const sx = e.x - camX; if (sx < -150 || sx > W + 150) continue;
+    if (e.dead){ if (e.dead > .45) continue; const k = Math.max(.25, 1 - e.dead * 6);    // spłaszcza się i znika
+      ctx.save(); ctx.globalAlpha = 1 - e.dead / .45; ctx.translate(sx, groundY + 4); ctx.scale(1 + (1 - k) * .6, k); ctx.drawImage(I, -w / 2, -SNOWMAN_H, w, SNOWMAN_H); ctx.restore(); continue; }
+    ctx.save(); ctx.translate(sx, groundY + 4); ctx.rotate(Math.sin(now / 160 + e.home) * .06); ctx.scale(e.dir < 0 ? 1 : -1, 1);
+    ctx.drawImage(I, -w / 2, -SNOWMAN_H, w, SNOWMAN_H); ctx.restore(); }
+}
+
+// ---------- meta: Mikołaj z reniferami i pustymi saniami czeka i patrzy na zegarek ----------
+const santaImg = loadImage('assets/santa.png');
+const FINISH_X = 24600;
+let won = false, wonAt = 0;
+function drawSanta(){
+  if (!santaImg.state.loaded) return;
+  const groundY = H * GROUND_Y_RATIO, I = santaImg.img, h = 330, w = h * I.naturalWidth / I.naturalHeight, sx = FINISH_X - camX;
+  if (sx - w / 2 > W + 50 || sx + w / 2 < -50) return;
+  ctx.drawImage(I, sx - w / 2, groundY + 14 - h, w, h);
+}
+function checkFinish(){ if (!won && player.x > FINISH_X - 520){ won = true; wonAt = performance.now(); player.vx = 0; playChime(); } }
+function drawWin(){
+  if (!won) return;
+  ctx.fillStyle = 'rgba(255,200,0,.22)'; ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H * .3;
+  ctx.fillStyle = 'rgba(255,250,236,.85)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(cx - 300, cy - 90, 600, 200, 32); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#1fa83a'; ctx.font = '800 60px system-ui, sans-serif'; ctx.fillText('Zdążyłeś!', cx, cy);
+  ctx.fillStyle = '#26397E'; ctx.font = '700 30px system-ui, sans-serif'; ctx.fillText(`Mikołaj już czeka. Prezenty: ${giftsGot}`, cx, cy + 50);
+  ctx.font = '600 22px system-ui, sans-serif'; ctx.fillText('Spacja – jeszcze raz', cx, cy + 88);
+}
+
+// ---------- prezenty w powietrzu: lewitują nad ulicą, część tylko w skoku ----------
+const GIFT_IMGS = [1, 2, 3, 5, 6].map(i => loadImage(`assets/gift_${i}.png`));
+const GIFTS = [];
+(function placeGifts(){
+  let x = 700, n = 0;
+  while (x < 24000){
+    const h = [100, 230, 330][n % 3 === 2 ? 2 : (Math.random() < .5 ? 0 : 1)];   // co trzeci wysoko – trzeba skoczyć
+    const group = Math.random() < .35 ? 3 : 1;
+    for (let i = 0; i < group; i++) GIFTS.push({ x: x + i * 90, h: h + (group > 1 ? Math.sin(i / 2 * Math.PI) * 40 : 0), kind: (n + i) % 5, taken: 0 });
+    x += 420 + Math.random() * 420; n++;
+  }
+})();
+let giftsGot = 0, giftPops = [], giftBits = [];
+function playChime(){ ensureAudio(); if (!audioCtx) return; const t = audioCtx.currentTime;
+  [880, 1320].forEach((f, i) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t + i * .07); g.gain.exponentialRampToValueAtTime(.18, t + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + i * .07 + .25);
+    o.connect(g).connect(audioCtx.destination); o.start(t + i * .07); o.stop(t + i * .07 + .3); }); }
+function updateGifts(dt){
+  const footH = -player.y, cy = footH + 160;
+  for (const g of GIFTS){
+    if (g.taken){ g.taken += dt; continue; }
+    if (Math.abs(g.x - player.x) < 70 && Math.abs(g.h - cy) < 150){
+      g.taken = .001; giftsGot++; playChime(); giftPops.push({ x: g.x, h: g.h, t: 0 });
+      const cols = ['#e2382b', '#ffd84a', '#2f9e44', '#ffffff', '#3b82f6', '#ff9f1c'];
+      for (let i = 0; i < 30; i++){ const a = Math.random() * Math.PI * 2, sp = 180 + Math.random() * 360;
+        giftBits.push({ x: g.x, y: g.h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: 6 + Math.floor(Math.random() * 3) * 3, c: cols[i % cols.length], t: 0, life: .55 + Math.random() * .35 }); }
+    }
+  }
+  giftPops = giftPops.filter(p => (p.t += dt) < .8);
+  giftBits = giftBits.filter(b => (b.t += dt) < b.life);
+  for (const b of giftBits){ const d = Math.pow(.03, dt); b.vx *= d; b.vy = b.vy * d - 120 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+}
+function drawGifts(now){
+  const groundY = H * GROUND_Y_RATIO, t = now / 1000;
+  for (const g of GIFTS){
+    const sx = g.x - camX; if (sx < -100 || sx > W + 100) continue;
+    const I = GIFT_IMGS[g.kind]; if (!I.state.loaded) continue;
+    if (g.taken > .08) continue;                                        // pęknięcie: krótko napompowany, potem znika
+    const k = 1;
+    const size = 72 * (g.taken ? 1 + g.taken * 5 : 1), w = size * I.img.naturalWidth / I.img.naturalHeight;
+    const y = groundY - g.h - (g.taken ? 0 : Math.sin(t * 2.4 + g.x) * 8);
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(sx, y); ctx.rotate(Math.sin(t * 1.7 + g.x) * .08);
+    ctx.drawImage(I.img, -w / 2, -size / 2, w, size); ctx.restore();
+  }
+  for (const b of giftBits){                                           // kwadratowe „piksele” zostają chwilę w powietrzu
+    ctx.globalAlpha = Math.max(0, 1 - b.t / b.life); ctx.fillStyle = b.c;
+    ctx.fillRect(Math.round(b.x - camX - b.s / 2), Math.round(groundY - b.y - b.s / 2), b.s, b.s); }
+  ctx.globalAlpha = 1;
+  ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center';
+  for (const p of giftPops){ ctx.globalAlpha = 1 - p.t / .8; ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#7a2a00'; ctx.lineWidth = 6;
+    const y = groundY - p.h - 40 - p.t * 90; ctx.strokeText('+1', p.x - camX, y); ctx.fillText('+1', p.x - camX, y); }
+  ctx.globalAlpha = 1;
+}
+function drawGiftCounter(){
+  const I = GIFT_IMGS[0]; if (I.state.loaded) ctx.drawImage(I.img, 24, 14, 46 * I.img.naturalWidth / I.img.naturalHeight, 46);
+  ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(38,57,126,.85)'; ctx.fillStyle = '#fff';
+  ctx.strokeText('× ' + giftsGot, 82, 49); ctx.fillText('× ' + giftsGot, 82, 49);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  const leftDown = keys['a'] || keys['arrowleft'];
+  const rightDown = keys['d'] || keys['arrowright'];
+  const leftPressed = justPressed('a') || justPressed('arrowleft');
+  const rightPressed = justPressed('d') || justPressed('arrowright');
+  const downPressed = justPressed('s') || justPressed('arrowdown');
+  const upPressed = justPressed('w') || justPressed('arrowup') || justPressed(' ');
+  const meditating = player.state === 'meditate_in' || player.state === 'meditate';
+
+  if (downPressed && !meditating && player.onGround) {
+    // (medytacja z gry „o mnie” wyłączona)
+    lastDownTapTime = now;
+  }
+
+  if (meditating && (leftPressed || rightPressed || upPressed)) {
+    setState('idle');
+    player.vx = 0;
+  }
+
+  if (player.state === 'meditate_in' || player.state === 'meditate') {
+    player.vx = 0;
+    player.vy = 0;
+    player.speed = 0;
+  } else {
+    const crouchHeld = (keys['s'] || keys['arrowdown']) && player.onGround;
+    const upHeld = keys['w'] || keys['arrowup'] || keys[' '];
+
+    let input = 0;
+    player.freeze = Math.max(0, (player.freeze || 0) - dt);
+    if (!crouchHeld && !player.freeze && !won) {
+      if (leftDown) input -= 1;
+      if (rightDown) input += 1;
+    }
+    if (input !== 0) {
+      const turning = Math.sign(player.vx) === -input;
+      const acc = turning ? TURN_ACCEL : (player.onGround ? RUN_ACCEL : AIR_ACCEL);
+      player.vx += input * acc * dt;
+      player.vx = Math.max(-RUN_MAX, Math.min(RUN_MAX, player.vx));
+      player.facing = input > 0 ? 1 : -1;
+    } else {
+      const sign = Math.sign(player.vx);
+      const decel = !player.onGround ? AIR_FRICTION : crouchHeld ? FRICTION * 2 : FRICTION;
+      player.vx -= sign * Math.min(Math.abs(player.vx), decel * dt);
+    }
+
+    // skok: naciśnięcie zapamiętane na chwilę (bufor) + chwila na skok tuż po zejściu z krawędzi (coyote)
+    if (upPressed) jumpBufT = JUMP_BUFFER_S; else jumpBufT = Math.max(0, jumpBufT - dt);
+    coyoteT = player.onGround ? COYOTE_S : Math.max(0, coyoteT - dt);
+    if (jumpBufT > 0 && coyoteT > 0 && !crouchHeld && !player.falling) {
+      player.vy = -JUMP_V; player.onGround = false; coyoteT = 0; jumpBufT = 0; playJump();
+    }
+    if (!upHeld && player.vy < -JUMP_V * JUMP_CUT) player.vy = -JUMP_V * JUMP_CUT;
+
+    const wasAirborne = !player.onGround;
+    const prevFoot = -player.y;
+
+    player.vy += GRAVITY * (player.vy > 0 ? FALL_GRAVITY : 1) * dt;
+    player.x += player.vx * dt * UNIT;
+    player.y += player.vy * dt * UNIT;
+    const landVy = player.vy;
+    let footHeight = -player.y;
+    const pit = pitAt(player.x);
+    // wyspa pod stopami: lądujemy na niej tylko spadając z góry (od dołu można przez nią przeskoczyć)
+    let island = null;
+    if (player.vy >= 0 && !player.falling) for (const pl of PLATFORMS)
+      if (player.x > pl.x + 18 && player.x < pl.x + pl.w - 18 && prevFoot >= pl.h - 2 && footHeight <= pl.h) { island = pl; break; }
+    if (island){ const lv = player.vy; player.y = -island.h; footHeight = island.h; player.vy = 0; if (wasAirborne){ playLanding(); if (lv > 18) player.landT = .2; } player.onGround = true; }
+
+    if (!island && pit && footHeight <= 0) player.falling = player.falling || pit;   // nad dziurą – nie ma gdzie stanąć
+    if (island) {
+      // stoi na wyspie
+    } else if (player.falling) {
+      player.onGround = false;
+      player.vx *= Math.pow(.2, dt);                                     // wpadł: prawie stoi w miejscu i leci w dół
+      if (footHeight < -H * .45) {                                       // poza ekranem – serce mniej, start przed dziurą
+        const pf = player.falling; player.falling = null;
+        player.x = pf.a - 160; player.y = 0; player.vy = 0; player.vx = 0; player.onGround = true; player.freeze = .6;   // chwila spokoju po powrocie
+        onPlayerHit(performance.now());
+      }
+    } else if (footHeight <= 0) {
+      player.y = 0;
+      player.vy = 0;
+      player.onGround = true;
+      if (wasAirborne){ playLanding(); if (landVy > 18) player.landT = .2; }   // twarde lądowanie = przysiad z rozpędu
+    } else {
+      player.onGround = false;
+    }
+
+    player.speed = player.vx;
+
+    player.landT = Math.max(0, (player.landT || 0) - dt);
+    if (!player.onGround) setState('jump');
+    else if (crouchHeld) setState('crouch');
+    else if (player.landT > 0) setState('land');
+    else if (Math.abs(player.speed) > 0.4) setState('run');
+    else setState('idle');
+  }
+
+  const runAnimSpeed = Math.abs(player.speed);
+  player.animPhase += dt * ANIM_RATE[player.state] *
+    (player.state === 'run' ? (runAnimSpeed / RUN_MAX * 0.7 + 0.3) : 1);
+
+  if (player.state === 'run') {
+    const fi = Math.floor(player.animPhase) % RUN_LOOP_COUNT;
+    const bucket = Math.floor(fi / (RUN_LOOP_COUNT / 2));
+    if (bucket !== player.stepBucket) {
+      playFootstep();
+      player.stepBucket = bucket;
+    }
+  } else {
+    player.stepBucket = -1;
+  }
+
+  if (player.state === 'meditate_in' && player.animPhase >= meditateInSet.count - 1) {
+    setState('meditate');
+  }
+
+  prevKeys = { ...keys };
+
+  camX = lerp(camX, player.x - W * 0.3, Math.min(1, 6 * dt));
+
+  updateEyes(dt, now);
+  updateGifts(dt);
+  updateSnowmen(dt, now);
+  checkFinish();
+  if (won && (keys[' '] || keys['enter']) && performance.now() - wonAt > 900) location.reload();
+
+  drawBgLayer(bgLayer1, 0.25, H * 0.06);
+  drawBgLayer(bgLayer2, 1, H * 0.1);
+  drawPits();
+  drawIslands(now);
+  drawSnowmen(now);
+  drawSanta();
+  drawGifts(now);
+  drawEyes(now);
+  drawEnemyShots();
+  drawPlayer();
+  drawBgLayer(bgLayer3, 1, H * 0.1);
+  drawHearts();
+  drawGiftCounter();
+  drawWin();
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B3566">
+<title>Świąteczny pojedynek</title>
+<link rel="icon" type="image/png" href="../cards/tomek-1fdb/life_icon.png">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0E1E3E;font-family:Kartki,system-ui,sans-serif;color:#fff;
+            -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0E1E3E;width:100vw;height:56.25vw;max-width:100vw;max-height:100vh}
+  /* ekran startowy */
+  #menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  #menu.off{display:none}
+  #online{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  #online.off{display:none}
+  .panel{background:rgba(14,30,62,.82);border-radius:28px;padding:22px 28px 20px;max-width:760px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.45);
+         border:2px solid rgba(255,255,255,.18);text-align:center;backdrop-filter:blur(4px)}
+  @media (pointer:coarse){.panel{backdrop-filter:none;background:rgba(14,30,62,.92)}}   /* telefon: rozmycie tła pod panelem jest bardzo drogie */
+  .panel h1{margin:0;font-size:clamp(34px,6vw,60px);line-height:1;color:#FFE27A;text-shadow:0 4px 0 #A8241E,0 8px 18px rgba(0,0,0,.5)}
+  .panel .vs{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0 10px}
+  .panel .vs img{width:84px;height:84px;border-radius:50%;background:#FFE38A;border:4px solid #fff;object-fit:cover;object-position:50% 0}
+  .panel .vs b{font-size:34px;color:#FF6B5A}
+  .modes{display:flex;flex-direction:column;align-items:center;gap:12px;margin:10px 0 6px}
+  .modes .btn{width:min(100%,440px)}
+  .btn{border:0;cursor:pointer;font:800 22px/1 Kartki,system-ui,sans-serif;padding:16px 26px 12px;border-radius:999px;color:#fff;
+       background:linear-gradient(#F0643C,#D8342B);box-shadow:0 10px 22px -8px rgba(0,0,0,.6)}
+  .btn.light{background:rgba(255,255,255,.92);color:#1B3566}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;font-size:15px;line-height:1.5}
+  .keys div{background:rgba(255,255,255,.08);border-radius:16px;padding:10px 14px}
+  .keys b{color:#FFE27A;font-size:17px}
+  kbd{display:inline-block;min-width:1.4em;text-align:center;background:#fff;color:#1B3566;border-radius:6px;padding:0 5px;font:700 13px/1.6 system-ui;margin:0 1px}
+  @media (max-width:700px){ .keys{display:none} }
+  /* sterowanie dotykowe (gracz 1 z komputerem) */
+  /* sterowanie dotykowe: z lewej krzyżak (chód, skok, kucnięcie), z prawej cios i kopniak + śnieżka i blok; wszystko mieści się w ekranie */
+  #pad{position:fixed;inset:auto 0 0 0;z-index:4;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;
+       padding:0 max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  #pad.on{display:flex}
+  #pad .grp{display:grid;gap:min(1.6vh,8px);pointer-events:auto}
+  #pad button{border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font:800 min(6vh,24px)/1 system-ui;
+              box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);touch-action:none;-webkit-user-select:none;user-select:none}
+  #pad button.on{background:rgba(255,255,255,.5)}
+  #pad .dir{--d:min(16vh,64px);grid-template-columns:repeat(3,var(--d));grid-template-rows:repeat(3,var(--d))}
+  #pad .dir .up{grid-column:2;grid-row:1}#pad .dir .left{grid-column:1;grid-row:2}#pad .dir .right{grid-column:3;grid-row:2}#pad .dir .down{grid-column:2;grid-row:3}
+  #pad .act{--b:min(23vh,90px);--s:min(14vh,54px);grid-template-columns:var(--b) var(--b);grid-template-rows:var(--s) var(--b);align-items:end;justify-items:center;margin-bottom:min(14vh,56px)}
+  #pad .act .big{width:var(--b);height:var(--b);font-size:min(10vh,38px)}
+  #pad .act .small{width:var(--s);height:var(--s);font-size:min(6.5vh,24px)}
+  #rotate{display:none;position:fixed;inset:0;z-index:9;background:#1B3566;align-items:center;justify-content:center;text-align:center;font-size:24px;padding:30px}
+  @media (orientation:portrait) and (max-width:700px){ #rotate{display:flex} }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div id="menu"><div class="panel">
+  <h1>Świąteczny pojedynek</h1>
+  <div class="vs"><img id="av1" alt=""><b>VS</b><img id="av2" alt=""></div>
+  <div class="modes">
+    <button class="btn" id="m1" type="button">1 gracz – z komputerem</button>
+    <button class="btn light" id="m2" type="button">2 graczy – jedna klawiatura</button>
+    <button class="btn light" id="m3" type="button">🌐 2 graczy – przez internet</button>
+  </div>
+</div></div>
+<div id="online" class="off"><div class="panel">
+  <h1 style="font-size:40px">Gra przez internet</h1>
+  <p id="onMsg" style="font-size:20px;margin:14px 0 10px"></p>
+  <div id="onLink" style="display:none"><input id="onUrl" readonly style="width:100%;box-sizing:border-box;font:600 18px/1.4 system-ui;padding:12px 14px;border-radius:14px;border:0;margin:0 0 10px">
+    <button class="btn" id="onCopy" type="button">Kopiuj link</button></div>
+  <button class="btn light" id="onBack" type="button" style="margin-top:12px">Wróć do menu</button>
+</div></div>
+<div id="pad">
+  <div class="grp dir"><button class="up" data-k="up">▲</button><button class="left" data-k="left">◀</button><button class="down" data-k="down">▼</button><button class="right" data-k="right">▶</button></div>
+  <div class="grp act"><button class="small" data-k="snow" aria-label="Śnieżka">❄️</button><button class="small" data-k="block" aria-label="Blok">🛡️</button><button class="big" data-k="punch" aria-label="Cios">👊</button><button class="big" data-k="kick" aria-label="Kopniak">🦶</button></div>
+</div>
+<div id="rotate">Obróć telefon poziomo 🔄</div>
+<script src="assets/fighters.js"></script>
+<script>{ const c = new URLSearchParams(location.search).get('card');      // pojedynek zrobiony na stronie: ?card=<id> -> kto z kim
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* Świąteczny pojedynek: bijatyka z boku, Tomek kontra Franek. Ruchy: cios, kopniak, kucnięcie, podbródkowy, podcięcie, śnieżka.
+   Grafika: game/walka/assets/<postać>_<poza>.png (sprites.json: w, h, ax = środek tułowia; stopy = dół obrazka). */
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 1280, H = 720, GROUND = 652;
+const IMG = {}, load = s => { const i = new Image(); i.src = s; return i; };
+const WORLD = 1600;                      // arena trochę szersza niż ekran – kamera przesuwa się do krawędzi i staje
+const LAY = { scene: load('assets/O_scene.jpg'), ground: load('assets/O_ground.jpg'), front: load('assets/L_front.png?v=2') };
+// każda runda gdzie indziej: 1 – jarmark, 2 – dach domu, 3 – kra lodowa na biegunie północnym (u Mikołaja)
+const ARENAS = [LAY, { scene: load('assets/O_roof_scene.jpg?v=4'), sh: 642 * 580 / 512, ground: load('assets/O_roof_ground.png?v=4'), gy: 573 - 92 * 148 / 130, gh: 222 * 148 / 130, smoke: [640, 262] },
+                     { scene: load('assets/O_pole_scene.jpg?v=3'), sh: 681 * 580 / 512, ground: load('assets/O_pole_ground.png?v=3'), gy: -6 + 437 * 580 / 512, gh: 244 * 580 / 512,
+                       noDrifts: true, bounds: [215, 1415] }];
+let camX = (WORLD - 1280) / 2;
+// zawodnicy: ?p1=marta&p2=kasia (p1 stoi z lewej i patrzy w prawo, p2 z prawej i patrzy w lewo)
+const FIGHTERS = { tomek: ['Tomek', 'Tomkiem', 'tomek-1fdb'], franek: ['Franek', 'Frankiem', 'franek-sanki'], marta: ['Marta', 'Martą', 'marta-7572'], kasia: ['Kasia', 'Kasią', 'kasia-e1a5'],
+                   zenia: ['Żenia', 'Żenią', 'zenia-07bf'], wladimir: ['Władimir', 'Władimirem', 'wladimir-4531'] };
+const VS_FACE = { tomek: 1, franek: -1, marta: 1, kasia: -1, zenia: 1, wladimir: -1 };   // w którą stronę patrzy portret VS
+for (const [k, v] of Object.entries(window.FIGHTERS_EXTRA || {})){ FIGHTERS[k] = [v.name, v.name, v.card]; VS_FACE[k] = v.face === 'LEFT' ? -1 : 1; }   // zawodnicy zrobieni na stronie
+const QS = new URLSearchParams(location.search), CW = window.CARD && window.CARD.game === 'walka' ? window.CARD : {};
+const K1 = FIGHTERS[CW.p1 || QS.get('p1')] ? CW.p1 || QS.get('p1') : 'tomek', K2 = FIGHTERS[CW.p2 || QS.get('p2')] ? CW.p2 || QS.get('p2') : 'franek';
+const VSI = { [K1]: load(`assets/${K1}_vs.png?v=3`), [K2]: load(`assets/${K2}_vs.png?v=3`) };
+// portrety na koniec meczu (zawodnicy z arkuszy szablonu); starsi zawodnicy ich nie mają – wtedy portret VS
+const ENDI = {}; for (const k of [K1, K2]) for (const t of ['winp', 'losep']){ const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = `assets/${k}_${t}.png?v=1`; ENDI[k + t] = im; }
+const BG = load('assets/bg.jpg'), AV = { [K1]: load(`../cards/${FIGHTERS[K1][2]}/life_icon.png`), [K2]: load(`../cards/${FIGHTERS[K2][2]}/life_icon.png`) };
+const POSES = ['idle', 'punch', 'kick', 'crouch', 'uppercut', 'sweep', 'throw', 'hit', 'ko', 'jump', 'walk0', 'walk1', 'walk2', 'walk3', 'scoop', 'kosit', 'flykick', 'block', 'win'];
+let SPR = null;
+fetch('assets/sprites.json', { cache: 'no-store' }).then(r => r.json()).then(m => { SPR = m;
+  for (const k of [K1, K2]) for (const p of POSES) IMG[k + p] = load(`assets/${k}_${p}.png?v=${m.v || 1}`);
+  // wszystkie pozy rozpakowane i wysłane do karty graficznej od razu – inaczej telefon „szarpie”, gdy poza pojawia się pierwszy raz
+  const warm = document.createElement('canvas').getContext('2d');
+  for (const im of Object.values(IMG)) (im.decode ? im.decode() : Promise.resolve()).then(() => { try { warm.drawImage(im, 0, 0, 1, 1); } catch (e) {} }).catch(() => {});
+});
+
+// ruchy: czas trwania, okno trafienia, zasięg, obrażenia, strefa (high/mid/low), efekt
+const MOVES = {
+  punch:    { dur: .30, from: .07, to: .18, reach: 125, dmg: 6,  zone: 'high' },
+  kick:     { dur: .46, from: .14, to: .30, reach: 170, dmg: 9,  zone: 'mid' },
+  uppercut: { dur: .58, from: .10, to: .30, reach: 115, dmg: 14, zone: 'high', launch: true },
+  sweep:    { dur: .52, from: .14, to: .32, reach: 175, dmg: 8,  zone: 'low', down: true },
+  throw:    { dur: .62, release: .34, scoop: .24 },
+  flykick:  { from: .08, to: 9, reach: 175, dmg: 11, zone: 'mid', air: true },    // do przodu, do przodu + kopniak: wyskok z nogą     // najpierw nabiera śniegu z ziemi, potem rzuca
+};
+const SPEED = 270, JUMP_V = 980, GRAV = 2700, MIN_GAP = 95, STRIDE = 46, PREP = .09, LAND = .13;
+
+class Fighter {
+  constructor(key, name, x, face){ Object.assign(this, { key, name, x, face, y: 0, vy: 0, vx: 0, hp: 100, shown: 100, state: 'idle', t: 0, hitDone: false, cool: 0, wins: 0, flash: 0, block: false, dist: 0 }); }
+  reset(x){ Object.assign(this, { x, y: 0, vy: 0, vx: 0, hp: 100, shown: 100, state: 'idle', t: 0, hitDone: false, cool: 0, flash: 0 }); }
+  get air(){ return this.y > 0; }
+  get busy(){ return ['punch', 'kick', 'uppercut', 'sweep', 'throw', 'hit', 'down', 'ko', 'jprep', 'land', 'flykick'].includes(this.state); }
+  pose(){
+    if (this.state === 'walk') return 'walk' + (((Math.floor(this.dist / STRIDE) % 4) + 4) % 4);   // klatka chodu wg przebytej drogi
+    if (this.state === 'throw' && this.t < MOVES.throw.scoop) return 'scoop';
+    if (this.state === 'ko') return this.air ? 'hit' : 'kosit';
+    if (this.state === 'hit' && this.launched && this.air) return 'hit';
+    return ({ jprep: 'crouch', land: 'crouch', down: 'ko' })[this.state] || this.state;   // win = pięść w górze
+  }
+  jump(){ if (this.air || this.busy || !fightOn || roundOver) return; this.state = 'jprep'; this.t = 0; this.vx = 0; }   // przysiad -> wybicie
+  act(name){ if (this.busy || roundOver || !fightOn) return; if (name === 'throw' && this.cool > 0) return;
+    if (this.air && name !== 'kick' && name !== 'punch') return;
+    if (name === 'flykick' && this.state === 'crouch') return;
+    this.state = name; this.t = 0; this.hitDone = false; if (name === 'throw') this.cool = 1.3;
+    if (name === 'flykick'){ this.vy = 760; this.y = .1; this.vx = this.face * 560; }
+    sfx('whoosh'); }
+}
+document.getElementById('av1').src = `../cards/${FIGHTERS[K1][2]}/life_icon.png`; document.getElementById('av2').src = `../cards/${FIGHTERS[K2][2]}/life_icon.png`;
+document.querySelectorAll('.n1').forEach(e => e.textContent = FIGHTERS[K1][0]); document.querySelectorAll('.n2').forEach(e => e.textContent = FIGHTERS[K2][0]);
+document.title = FIGHTERS[K1][0] + ' kontra ' + FIGHTERS[K2][0] + ' – Świąteczny pojedynek';
+const P1 = new Fighter(K1, FIGHTERS[K1][0], WORLD / 2 - 260, 1), P2 = new Fighter(K2, FIGHTERS[K2][0], WORLD / 2 + 260, -1);
+const balls = [], sparks = [], texts = [];
+let mode = 1, fightOn = false, roundOver = false, round = 1, timer = 60, banner = null, bannerT = 0, last = 0, shake = 0;
+
+/* ---- sterowanie: dwa zestawy na jednej klawiaturze (e.code – niezależne od układu) ---- */
+const KEYS = {
+  1: { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', punch: 'KeyF', kick: 'KeyG' },
+  2: { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', punch: 'KeyK', kick: 'KeyL' },
+};
+// stan klawiszy jako akcje gracza (left/right/up/down/punch/kick/block…) – z klawiatury, dotyku albo przez internet
+const acts = { 1: new Set(), 2: new Set() }, seq = { 1: [], 2: [] }, lastFwd = {}, dash = {};
+// kopniak: z „w dół” = podcięcie; po szybkim „do przodu, do przodu” = wyskok z nogą; inaczej zwykły kopniak
+function kickMove(pl){
+  if (performance.now() - (dash[pl] || 0) < 450){ dash[pl] = 0; return 'flykick'; }
+  return press(pl, 'down') ? 'sweep' : 'kick';
+}
+// cios: do przodu, do przodu + cios = śnieżka; w dół + cios (także w dół → do przodu → cios) = podbródkowy; inaczej zwykły cios
+function punchMove(pl){
+  const now = performance.now();
+  if (now - (dash[pl] || 0) < 450){ dash[pl] = 0; return 'throw'; }
+  const s2 = seq[pl].filter(x => now - x[1] < 550); seq[pl] = s2;
+  const iD = s2.findIndex(x => x[0] === 'd'); let iF = -1; s2.forEach((x, i) => { if (x[0] === 'f') iF = i; });
+  if (iD >= 0 && iF > iD){ seq[pl] = []; return 'uppercut'; }
+  return press(pl, 'down') ? 'uppercut' : 'punch';
+}
+const press = (pl, k) => k === 'block' ? (acts[pl].has('block') || (acts[pl].has('punch') && acts[pl].has('kick'))) : acts[pl].has(k);
+const localPl = () => mode === 4 ? 2 : 1;
+function actionDown(pl, a){
+  if (acts[pl].has(a)) return; acts[pl].add(a);
+  if (mode === 4){ net({ t: 'in', a, d: 1 }); return; }            // gość: tylko wysyła naciśnięcie, walkę liczy gospodarz
+  const f = pl === 1 ? P1 : P2, now = performance.now(), fwd = f.face === 1 ? 'right' : 'left';
+  if (a === 'down') seq[pl].push(['d', now]);
+  if (a === fwd){ if (now - (lastFwd[pl] || 0) < 320) dash[pl] = now; lastFwd[pl] = now; seq[pl].push(['f', now]); }
+  // cios + kopniak razem = blok: drugi klawisz w ciągu chwili anuluje rozpoczęty atak
+  const both = (a === 'punch' && acts[pl].has('kick')) || (a === 'kick' && acts[pl].has('punch'));
+  if (both){ if (['punch', 'kick', 'sweep', 'uppercut'].includes(f.state) && f.t < .12){ f.state = 'idle'; f.t = 0; } }
+  else {
+    if (a === 'punch') f.act(punchMove(pl));
+    if (a === 'kick') f.act(kickMove(pl));
+  }
+  if (a === 'upper') f.act('uppercut');                            // skróty z przycisków na telefonie
+  if (a === 'snow') f.act('throw');
+  if (a === 'up') f.jump();
+}
+function actionUp(pl, a){ acts[pl].delete(a); if (mode === 4) net({ t: 'in', a, d: 0 }); }
+const CODE = {}; for (const pl of [1, 2]) for (const a in KEYS[pl]) CODE[KEYS[pl][a]] = [pl, a];
+function keyTarget(code){
+  const m = CODE[code]; if (!m || mode === 0) return null;
+  if (mode >= 3) return [localPl(), m[1]];                          // przez internet: oba zestawy klawiszy sterują swoją postacią
+  if (mode === 1 && m[0] === 2) return null;
+  return m;
+}
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  const t = keyTarget(e.code); if (t) actionDown(t[0], t[1]);
+  if ((e.code === 'Space' || e.code === 'Enter') && matchOver) again();
+});
+addEventListener('keyup', e => { const t = keyTarget(e.code); if (t) actionUp(t[0], t[1]); });
+addEventListener('blur', () => { for (const pl of [1, 2]) for (const a of [...acts[pl]]) actionUp(pl, a); });
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); audio(); actionDown(localPl(), k); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { b.classList.remove('on'); actionUp(localPl(), k); });
+});
+function again(){ if (mode === 4) net({ t: 'again' }); else startMatch(mode); }
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+// telefon: rysujemy w 960×540 (o 44% mniej pikseli, na małym ekranie nie widać różnicy) – płynniej
+const LOW = TOUCH && !new URLSearchParams(location.search).has('preview'); if (LOW){ cv.width = 960; cv.height = 540; }
+cv.addEventListener('pointerdown', () => { if (matchOver) again(); });
+
+/* ---- komputer (Franek w trybie 1 gracza) ---- */
+const AIS = { 1: { t: 0, plan: null, hold: 0 }, 2: { t: 0, plan: null, hold: 0 } };
+function cpu(dt, pl = 2){
+  const ai = AIS[pl], f = pl === 1 ? P1 : P2, o = pl === 1 ? P2 : P1, d = Math.abs(f.x - o.x);
+  ai.t -= dt; ai.hold -= dt; ai.block = (ai.block || 0) - dt;
+  if (['punch', 'kick', 'uppercut', 'flykick', 'throw'].includes(o.state) && o.t < .1 && d < 260 && ai.block <= 0 && Math.random() < .03) ai.block = .45;
+  if (ai.hold > 0) return ai.plan;
+  if (ai.t > 0) return ai.plan;
+  ai.t = .3 + Math.random() * .4;                     // czas reakcji komputera
+  if (o.busy && ['punch', 'uppercut'].includes(o.state) && d < 180 && Math.random() < .35){ ai.plan = 'crouch'; ai.hold = .35; return ai.plan; }
+  if (o.state === 'sweep' && d < 200 && Math.random() < .4){ ai.plan = 'jump'; return ai.plan; }
+  if (d > 420){ if (f.cool <= 0 && Math.random() < .35) f.act('throw'); ai.plan = 'fwd'; return ai.plan; }
+  if (d > 175){ ai.plan = Math.random() < .8 ? 'fwd' : 'idle'; return ai.plan; }
+  const r = Math.random();
+  if (r < .26) f.act('punch'); else if (r < .45) f.act('kick'); else if (r < .5 && d > 150) f.act('flykick'); else if (r < .64) f.act('sweep'); else if (r < .74) f.act('uppercut');
+  else if (r < .86){ ai.plan = 'back'; ai.hold = .3; return ai.plan; }
+  ai.plan = 'idle'; return ai.plan;
+}
+
+/* ---- logika ---- */
+function control(f, pl, dt){
+  let dir = 0, crouch = false;
+  if (PREVIEW) dir = DEMO.dir[pl];
+  else if ((pl === 2 && mode === 1) || mode === 0){
+    const p = cpu(dt, pl);
+    if (p === 'fwd') dir = f.face; if (p === 'back') dir = -f.face; if (p === 'crouch') crouch = true;
+    if (p === 'jump'){ f.jump(); AIS[pl].plan = 'idle'; }
+  } else {
+    dir = (press(pl, 'right') ? 1 : 0) - (press(pl, 'left') ? 1 : 0); crouch = press(pl, 'down');
+  }
+  if (!fightOn || roundOver) { dir = 0; crouch = false; }
+  const wantBlock = PREVIEW ? false : (pl === 2 && mode === 1) || mode === 0 ? AIS[pl].block > 0 : press(pl, 'block');
+  f.block = false;
+  if (f.state === 'jprep' && f.t === 0) f.jdir = dir;                   // cofanie się = blok
+  if (!f.busy && !f.air && wantBlock && fightOn){ f.state = 'block'; f.vx = 0; f.block = true; return; }
+  if (f.state === 'block') f.state = 'idle';
+  if (!f.busy && !f.air){ f.state = crouch ? 'crouch' : dir ? 'walk' : (f.state === 'win' ? 'win' : 'idle'); f.vx = crouch ? 0 : dir * SPEED * (dir === -f.face ? .75 : 1); }
+  if (f.air && !f.busy) f.vx = dir * SPEED * .8;
+  if (f.busy && !f.air && !['hit', 'down', 'flykick'].includes(f.state)) f.vx = 0;
+}
+function step(f, o, dt){
+  f.t += dt; f.cool = Math.max(0, f.cool - dt); f.flash = Math.max(0, f.flash - dt);
+  f.x += f.vx * dt;
+  if (f.state === 'walk') f.dist += f.vx * dt * f.face;
+  if (f.state === 'jprep' && f.t >= PREP){ f.state = 'jump'; f.t = 0; f.vy = JUMP_V; f.y = .1; f.vx = (f.jdir || 0) * SPEED * .8; sfx('jump'); }
+  if (f.state === 'land' && f.t >= LAND){ f.state = 'idle'; f.t = 0; }
+  if (f.y > 0 || f.vy > 0){ f.vy -= GRAV * dt; f.y += f.vy * dt; if (f.y <= 0){ f.y = 0; f.vy = 0; if (f.state === 'jump' || ['punch', 'kick', 'flykick'].includes(f.state)){ f.state = 'land'; f.t = 0; f.vx = 0; }
+    if (f.launched){ f.launched = false; if (f.state === 'hit'){ f.state = 'down'; f.t = 0; } shake = .2; } sfx('land'); } }
+  if (['hit', 'down'].includes(f.state)) f.vx *= Math.exp(-6 * dt);
+  const M = MOVES[f.state];
+  if (M){
+    if (f.state === 'throw' && !f.hitDone && f.t >= M.release){ f.hitDone = true;
+      balls.push({ x: f.x + f.face * 80, y: GROUND - 292, vx: f.face * 920, owner: f }); sfx('throw'); }
+    if (M.reach && !f.hitDone && f.t >= M.from && f.t <= M.to){
+      const dx = (o.x - f.x) * f.face;
+      if (dx > 30 && dx < M.reach + 25 && canHit(o, M.zone, f)) { f.hitDone = true; hit(o, f, M); }
+    }
+    if (M.dur && f.t >= M.dur){ f.state = f.air ? 'jump' : 'idle'; f.t = 0; }
+  }
+  if (f.state === 'hit' && !f.air && f.t > (f.long ? .55 : .3)){ f.state = 'idle'; f.long = false; }
+  if (f.state === 'down' && f.t > .9){ f.state = 'idle'; }
+  const [LO, HI] = bounds(); f.x = Math.max(LO, Math.min(HI, f.x));             // na krze: nie da się zejść z krawędzi
+  f.shown += (f.hp - f.shown) * Math.min(1, dt * 4);
+}
+function canHit(o, zone, by){
+  if (o.state === 'ko' || o.state === 'down') return false;
+  if (zone === 'high' && o.state === 'crouch' && by.state !== 'uppercut') return false;   // kucnięcie chroni przed ciosem
+  if (zone === 'low' && o.air) return false;                                              // skok – nad podcięciem
+  return true;
+}
+function hit(o, by, M, ball){
+  const blocked = o.state === 'block' && M.zone !== 'low';             // blok nie chroni przed podcięciem
+  const dmg = blocked ? 0 : M.dmg;
+  o.hp = Math.max(0, o.hp - dmg); o.flash = .12;
+  sparks.push({ x: (o.x + by.x) / 2 + by.face * 20, y: GROUND - (M.zone === 'low' ? 60 : M.zone === 'mid' ? 190 : 260), t: 0, blocked });
+  sfx(blocked ? 'block' : M.dmg > 10 ? 'big' : 'hit'); shake = blocked ? .05 : M.dmg > 10 ? .3 : .12;
+  if (blocked){ texts.push({ s: 'blok!', x: o.x, y: GROUND - 380, t: 0 }); o.x += by.face * 22; return; }
+  if (o.hp <= 0){ o.state = 'ko'; o.t = 0; o.vx = by.face * 260; o.y = Math.max(o.y, 1); o.vy = M.launch ? 1150 : 520; return; }
+  if (M.launch){ o.vy = 1150; o.y = Math.max(o.y, 1); o.state = 'hit'; o.long = true; o.launched = true; o.vx = by.face * 260; texts.push({ s: 'Podbródkowy!', x: o.x, y: GROUND - 420, t: 0 }); }
+  else if (M.down){ o.state = 'down'; o.vx = by.face * 120; texts.push({ s: 'Podcięcie!', x: o.x, y: GROUND - 300, t: 0 }); }
+  else { o.state = 'hit'; o.vx = by.face * 330; }
+  o.t = 0;
+}
+function separate(){
+  let gap = P2.x - P1.x;
+  const MAXG = W - 180;                                           // obaj zawsze mieszczą się na ekranie
+  if (gap > MAXG){ const m = (gap - MAXG) / 2; P1.x += m; P2.x -= m; gap = MAXG; }                       // Tomek zawsze z lewej, Franek z prawej – nie przechodzą przez siebie
+  if (gap < MIN_GAP){ const m = (MIN_GAP - gap) / 2; P1.x -= m; P2.x += m;
+    const [LO, HI] = bounds(); if (P1.x < LO){ P2.x += LO - P1.x; P1.x = LO; } if (P2.x > HI){ P1.x -= P2.x - HI; P2.x = HI; } }
+}
+function updateBalls(dt){
+  for (let i = balls.length - 1; i >= 0; i--){
+    const b = balls[i]; b.x += b.vx * dt;
+    const o = b.owner === P1 ? P2 : P1;
+    if (Math.abs(b.x - o.x) < 50 && o.state !== 'ko' && o.state !== 'down'){
+      if (o.state === 'crouch'){ /* przelatuje nad głową */ }
+      else { hit(o, b.owner, { dmg: 7, zone: 'high' }, true); texts.push({ s: 'Śnieżka!', x: o.x, y: GROUND - 400, t: 0 }); balls.splice(i, 1); continue; }
+    }
+    if (b.x < camX - 60 || b.x > camX + W + 60) balls.splice(i, 1);
+  }
+}
+let matchOver = false;
+function update(dt){
+  if (!SPR) return;
+  if (PREVIEW) demo(dt);
+  control(P1, 1, dt); control(P2, 2, dt);
+  step(P1, P2, dt); step(P2, P1, dt); separate(); updateBalls(dt);
+  if (fightOn && !roundOver && !PREVIEW){ timer -= dt; if (timer <= 0){ timer = 0; endRound(P1.hp === P2.hp ? null : P1.hp > P2.hp ? P1 : P2); } }
+  if (fightOn && !roundOver && (P1.hp <= 0 || P2.hp <= 0)) endRound(P1.hp > 0 ? P1 : P2.hp > 0 ? P2 : null);
+  const tc = Math.max(0, Math.min(WORLD - W, (P1.x + P2.x) / 2 - W / 2));
+  camX += (tc - camX) * Math.min(1, dt * 5);
+  bannerT += dt; shake = Math.max(0, shake - dt);
+  for (const s of sparks) s.t += dt; while (sparks.length && sparks[0].t > .4) sparks.shift();
+  for (const t of texts) t.t += dt; while (texts.length && texts[0].t > 1.1) texts.shift();
+}
+function say(s, d){ banner = s; bannerT = 0; if (d) setTimeout(() => { if (banner === s) banner = null; }, d * 1000); }
+function startRound(){
+  P1.reset(WORLD / 2 - 260); P2.reset(WORLD / 2 + 260); camX = WORLD / 2 - W / 2; balls.length = 0; timer = 60; roundOver = false; fightOn = false;
+  say('ROUND ' + round, 2.4); sfx('r' + Math.min(round, 3)); sfx('gong');        // lektor: całe „Round one … Fight!” jednym nagraniem + gong
+  setTimeout(() => { say('FIGHT!', .9); fightOn = true; }, 2400);                   // napis razem ze słowem „Fight” w nagraniu
+}
+function endRound(winner){
+  roundOver = true; fightOn = false;
+  if (winner){ winner.wins++; winner.state = 'win'; say(winner.hp >= 100 ? 'Bez straty energii!' : 'Nokaut!', 0); sfx('ko'); }
+  else say('Remis!', 0);
+  setTimeout(() => {
+    let champ = P1.wins >= 2 ? P1 : P2.wins >= 2 ? P2 : null;
+    if (!champ && round >= 3){ champ = P1.wins > P2.wins ? P1 : P2.wins > P1.wins ? P2 : null;     // najwyżej trzy rundy
+      if (!champ){ matchOver = true; say('Remis!', 0); return; } }
+    if (champ){ matchOver = true; say('Wygrywa ' + champ.name + '!', 0); sfx('win'); endT = 0; }
+    else { round++; startRound(); }
+  }, 2200);
+}
+const MUSIC = new Audio('assets/music.mp3'); MUSIC.loop = true; MUSIC.volume = .5;
+let musicOn = true;
+addEventListener('keydown', e => { if (e.code === 'KeyM'){ musicOn = !musicOn; musicOn ? MUSIC.play().catch(() => {}) : MUSIC.pause(); } });
+function startMatch(m){
+  if (!PREVIEW && musicOn){ MUSIC.currentTime = 0; MUSIC.play().catch(() => {}); }
+  mode = m; matchOver = false; round = 1; P1.wins = P2.wins = 0;
+  document.getElementById('menu').classList.add('off');
+  document.getElementById('pad').classList.toggle('on', TOUCH && mode !== 2);
+  document.getElementById('online').classList.add('off');
+  if (mode === 3) net({ t: 'go' });
+  audio();
+  if (PREVIEW || vsDone){ startRound(); return; }
+  fightOn = false; roundOver = true; banner = null; P1.reset(WORLD / 2 - 260); P2.reset(WORLD / 2 + 260);
+  showVS(startRound);
+}
+/* ---- ekran „VS” przed walką (jak plakat meczu bokserskiego) ---- */
+const VS_DUR = 3.6;
+let vsT = -1, vsThen = null, vsDone = false, endT = -1;
+function showVS(then){ vsT = 0; vsThen = then; vsDone = true; sfx('vs'); }
+function skipVS(){ if (vsT >= 0 && vsT < VS_DUR - .2) vsT = VS_DUR - .2; }
+addEventListener('keydown', e => { if (vsT >= 0 && (e.code === 'Space' || e.code === 'Enter')) skipVS(); });
+cv.addEventListener('pointerdown', () => skipVS());
+const KEYS_TXT = {
+  1: ['A D – ruch · W – skok · S – kucnij · F – cios · G – kopniak', 'S+F podbródkowy · S+G podcięcie · D D+F śnieżka · D D+G wyskok · F+G blok'],
+  2: ['← → – ruch · ↑ – skok · ↓ – kucnij · K – cios · L – kopniak', '↓+K podbródkowy · ↓+L podcięcie · ← ←+K śnieżka · ← ←+L wyskok · K+L blok'] };
+// portret z białą obwódką jak naklejka (liczone raz)
+const STK = {};
+function sticker(key, im){
+  im = im || VSI[key]; const ck = key + (im === VSI[key] ? '' : im.src);
+  if (!im.complete || !im.naturalWidth) return null; if (STK[ck]) return STK[ck];
+  const h = 400, w = Math.round(im.naturalWidth * h / im.naturalHeight), pad = 16, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w + pad * 2; c.height = h + pad * 2;
+  const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const sx = sil.getContext('2d');
+  sx.drawImage(im, 0, 0, w, h); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#fff'; sx.fillRect(0, 0, w, h);
+  for (let a = 0; a < 24; a++) x.drawImage(sil, pad + Math.cos(a / 24 * 6.283) * 11, pad + Math.sin(a / 24 * 6.283) * 11);
+  x.drawImage(im, pad, pad, w, h);
+  return STK[ck] = c;
+}
+function stickerText(t, x, y, size, fill, rot){
+  g.save(); g.translate(x, y); g.rotate(rot || 0); g.font = `900 ${size}px Kartki, system-ui`; g.textAlign = 'center'; g.lineJoin = 'round';
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+  g.lineWidth = size * .34; g.strokeStyle = '#fff'; g.strokeText(t, 0, 0); g.shadowColor = 'transparent';
+  g.lineWidth = size * .14; g.strokeStyle = '#7A1418'; g.strokeText(t, 0, 0); g.fillStyle = fill; g.fillText(t, 0, 0); g.restore();
+}
+/* ---- ekran na koniec meczu: zwycięzca z ręką w górze i pokonany – jak plakat VS ---- */
+function endPortrait(key, t){ const im = ENDI[key + t]; return im && !im.bad && im.complete && im.naturalWidth ? im : VSI[key]; }
+function drawEnd(){
+  const champ = [P1, P2].find(f => banner === 'Wygrywa ' + f.name + '!'); if (!champ) return false;
+  const k = endT, pop = x => { x = Math.max(0, Math.min(1, x)); return x < 1 ? 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2) : 1; };
+  g.save(); g.globalAlpha = Math.min(1, k / .25);
+  g.fillStyle = 'rgba(6,12,34,.7)'; g.fillRect(0, 0, W, H);
+  if (k > .2){ const e = pop((k - .2) / .3); g.save(); g.translate(W / 2, 385); g.scale(e, e); stickerText('VS', 0, 0, 270, '#FFD23A', -.08); g.restore(); }   // wielkie VS między nimi, jak przed walką
+  [[P1, K1, -1], [P2, K2, 1]].forEach(([f, key, side], i) => {
+    const win = f === champ, st = sticker(key, endPortrait(key, win ? 'winp' : 'losep')), e = pop((k - (win ? .1 : .35)) / .35); if (!st || e <= 0) return;
+    g.save(); g.translate(W / 2 + side * 255, win ? 300 : 335); g.rotate(side * (win ? -.04 : .07)); g.scale(e * (win ? 1.12 : .86), e * (win ? 1.12 : .86));
+    if (!win) g.filter = 'saturate(.55) brightness(.85)';
+    g.shadowColor = win ? 'rgba(255,200,40,.75)' : 'rgba(0,0,0,.5)'; g.shadowBlur = win ? 46 : 24; g.shadowOffsetY = win ? 0 : 12;
+    g.drawImage(st, -st.width / 2, -st.height / 2); g.restore();
+    if (e > .3) stickerText(win ? 'WYGRYWA!' : 'Rewanż?', W / 2 + side * 255, win ? 560 : 548, (win ? 76 : 50) * Math.min(1, e), win ? '#FFE27A' : '#CFE0FF', side * .04);
+  });
+  if (k > .6){ const e = pop((k - .6) / .3); g.save(); g.translate(W / 2, 92); g.scale(e, e); stickerText(champ.name.toUpperCase() + ' – MISTRZ!', 0, 0, 62, '#FFD23A', -.03); g.restore(); }
+  g.font = '700 26px Kartki, system-ui'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 5;
+  const s = TOUCH ? 'Dotknij, żeby zagrać jeszcze raz' : 'Spacja – jeszcze raz'; g.strokeText(s, W / 2, 668); g.fillText(s, W / 2, 668);
+  g.restore(); return true;
+}
+function drawVS(){
+  const k = vsT, pop = x => { x = Math.max(0, Math.min(1, x)); return x < 1 ? 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2) : 1; };
+  const fade = k > VS_DUR - .3 ? 1 - (k - (VS_DUR - .3)) / .3 : Math.min(1, k / .2);
+  g.save(); g.globalAlpha = fade;
+  g.fillStyle = 'rgba(6,12,34,.66)'; g.fillRect(0, 0, W, H);                // gra przyciemniona pod spodem
+  // wielkie VS z tyłu – postacie na nie nachodzą
+  if (k > .35){ const e = pop((k - .35) / .3); g.save(); g.translate(W / 2, 375); g.scale(e, e); stickerText('VS', 0, 0, 270, '#FFD23A', -.08); g.restore(); }
+  const names = [];
+  [[K1, -1, P1], [K2, 1, P2]].forEach(([key, side, f], i) => {
+    const st = sticker(key), e = pop((k - .1 - i * .15) / .35); if (!st || e <= 0) return;
+    const cx = W / 2 + side * 250;
+    g.save(); g.translate(cx, 290); g.rotate(side * -.05); g.scale(e, e);
+    if ((VS_FACE[key] || 1) !== -side) g.scale(-1, 1);                 // portret patrzy na przeciwnika
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 24; g.shadowOffsetY = 12;
+    g.drawImage(st, -st.width / 2, -st.height / 2); g.restore();
+    if (e > .3) names.push([f.name.toUpperCase(), cx, e, side]);
+  });
+  for (const [t, x, e, side] of names) stickerText(t, x, 530, 84 * Math.min(1, e), '#FFE27A', side * .04);   // imiona nachodzą na dół postaci
+  // sterowanie – małymi literami na dole
+  g.font = '600 15px system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.85)';
+  if (TOUCH) g.fillText('Sterowanie: przyciski na ekranie – strzałki z lewej, ciosy z prawej', W / 2, 650);
+  else if (mode >= 3){ KEYS_TXT[1].forEach((t, j) => g.fillText(t, W / 2, 640 + j * 19)); }
+  else {
+    KEYS_TXT[1].forEach((t, j) => g.fillText(t, W / 4 + 10, 640 + j * 19));
+    if (mode === 2) KEYS_TXT[2].forEach((t, j) => g.fillText(t, W * 3 / 4 - 10, 640 + j * 19));
+    else g.fillText('gra komputer', W * 3 / 4 - 10, 649);
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 13px system-ui'; g.fillText(TOUCH ? 'dotknij, żeby zacząć' : 'spacja – zaczynamy', W / 2, 690);
+  g.restore();
+}
+document.getElementById('m1').onclick = () => startMatch(1);
+document.getElementById('m2').onclick = () => startMatch(2);
+
+/* ---- gra przez internet: gospodarz (Tomek) liczy walkę, gość (Franek) wysyła klawisze i dostaje stan ~30 razy na sekundę ---- */
+let ws = null, netT = 0, fxQ = [];
+const net = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const $o = id => document.getElementById(id);
+function onlinePanel(msg, link){
+  $o('menu').classList.add('off'); $o('online').classList.remove('off'); $o('onMsg').innerHTML = msg;
+  $o('onLink').style.display = link ? 'block' : 'none'; if (link) $o('onUrl').value = link;
+}
+$o('onCopy').onclick = () => { navigator.clipboard.writeText($o('onUrl').value).then(() => $o('onCopy').textContent = 'Skopiowano!').catch(() => $o('onUrl').select()); };
+$o('onBack').onclick = () => { const q = new URLSearchParams(location.search); q.delete('pokoj'); location.href = location.pathname + (q.toString() ? '?' + q : ''); };
+function connect(role, room){
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/walka?room=' + room + '&role=' + role);
+  ws.onmessage = e => onNet(JSON.parse(e.data));
+  ws.onclose = () => {
+    if (mode >= 3 || role === 'guest'){ fightOn = false; roundOver = true; banner = null; mode = mode >= 3 ? mode : 4;
+      onlinePanel(role === 'guest' && !gotState ? 'Nie ma takiego pokoju albo gra już się zaczęła 😕' : 'Przeciwnik się rozłączył 😕', null); }
+  };
+}
+let gotState = false;
+function onNet(m){
+  if (m.t === 'join'){ audio(); startMatch(3); }                         // gospodarz: gość dołączył – start
+  if (m.t === 'in' && mode === 3){ m.d ? actionDown(2, m.a) : actionUp(2, m.a); }
+  if (m.t === 'again' && mode === 3 && matchOver) startMatch(3);
+  if (m.t === 'bye'){ ws.close(); }
+  if (m.t === 'hello') onlinePanel('Połączono! Grasz jako <b>' + FIGHTERS[K2][0] + '</b>. Za chwilę start…', null);
+  if (m.t === 'go'){ mode = 4; gotState = true; if (!vsDone) showVS(null); $o('online').classList.add('off'); $o('menu').classList.add('off');
+    $o('pad').classList.toggle('on', TOUCH); if (musicOn){ MUSIC.currentTime = 0; MUSIC.play().catch(() => {}); } }
+  if (m.t === 'st' && mode === 4) applyState(m);
+}
+const F_KEYS = ['x', 'y', 'state', 't', 'hp', 'shown', 'wins', 'flash', 'dist', 'launched'];
+const ser = f => F_KEYS.map(k => typeof f[k] === 'number' ? Math.round(f[k] * 100) / 100 : f[k]);
+function sendState(){
+  net({ t: 'st', p: [ser(P1), ser(P2)], b: balls.map(b => [Math.round(b.x), Math.round(b.y), b.vx]), tm: timer, rd: round, bn: banner, mo: matchOver,
+        cam: Math.round(camX), fx: fxQ.splice(0), sp: sparks.map(x => [x.x, x.y, x.t, x.blocked ? 1 : 0]), tx: texts.map(x => [x.s, x.x, x.y, x.t]) });
+}
+function applyState(m){
+  [P1, P2].forEach((f, i) => F_KEYS.forEach((k, j) => { if (k === 'x') f.x += (m.p[i][j] - f.x) * .6; else f[k] = m.p[i][j]; }));
+  balls.length = 0; m.b.forEach(b => balls.push({ x: b[0], y: b[1], vx: b[2], owner: P1 }));
+  timer = m.tm; if (m.rd) round = m.rd; if (m.bn !== banner){ banner = m.bn; bannerT = 0; } matchOver = m.mo; camX = m.cam;
+  sparks.length = 0; m.sp.forEach(x => sparks.push({ x: x[0], y: x[1], t: x[2], blocked: !!x[3] }));
+  texts.length = 0; m.tx.forEach(x => texts.push({ s: x[0], x: x[1], y: x[2], t: x[3] }));
+  for (const k of m.fx) sfx(k);
+}
+document.getElementById('m3').onclick = () => {
+  audio();
+  const room = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+  connect('host', room);
+  const lq = new URLSearchParams(location.search); lq.delete('made'); lq.set('pokoj', room);
+  onlinePanel('Grasz jako <b>' + FIGHTERS[K1][0] + '</b>. Wyślij ten link drugiej osobie – gra zacznie się, gdy otworzy go u siebie.', location.origin + location.pathname + '?' + lq.toString());
+};
+const ROOM = new URLSearchParams(location.search).get('pokoj');
+if (ROOM){ onlinePanel('Łączę z pokojem <b>' + ROOM.toUpperCase() + '</b>…', null); connect('guest', ROOM); }
+addEventListener('pointerdown', () => audio(), { once: true });
+
+/* ---- rysowanie ---- */
+const mkFlake = z => ({ z, x: Math.random() * (W + 400), y: Math.random() * H, v: (25 + Math.random() * 30) * (z + .6), r: (.8 + Math.random() * 1.2) * (z * 1.6 + .5), ph: Math.random() * 7 });
+const FEW = matchMedia('(pointer: coarse)').matches ? .5 : 1;          // telefon: połowa płatków
+const FLAKES_BACK = Array.from({ length: Math.round(220 * FEW) }, () => mkFlake(.25)), FLAKES_MID = Array.from({ length: Math.round(130 * FEW) }, () => mkFlake(.8)), FLAKES_FRONT = Array.from({ length: Math.round(45 * FEW) }, () => mkFlake(1.6));
+// miękki płatek narysowany raz (zamiast filtra blur w każdej klatce – ten bardzo spowalniał)
+const SOFT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return c; })();
+function snow(list, dt, par, soft){
+  // płatki zbierane w 3 grupy przezroczystości i rysowane jednym poleceniem na grupę (setki osobnych „fill” dławiły telefon)
+  g.fillStyle = '#fff'; const paths = soft ? null : [new Path2D(), new Path2D(), new Path2D()];
+  for (const f of list){ f.y += f.v * dt; f.ph += dt; if (f.y > H + 10){ f.y = -10; f.x = Math.random() * (W + 400); }
+    const x = ((f.x - camX * par + Math.sin(f.ph) * 10 * f.z) % (W + 400) + W + 400) % (W + 400) - 200;
+    if (soft){ g.globalAlpha = .55; const d = (f.r + 2) * 2; g.drawImage(SOFT, x - d / 2, f.y - d / 2, d, d); }
+    else { const b = paths[f.z > 1 ? 2 : f.z > .5 ? 1 : 0]; b.moveTo(x + f.r, f.y); b.arc(x, f.y, f.r, 0, 6.2832); } }
+  if (paths){ g.globalAlpha = .55; g.fill(paths[0]); g.globalAlpha = .75; g.fill(paths[1]); g.globalAlpha = .55; g.fill(paths[2]); }
+  g.globalAlpha = 1;
+}
+// zaspy z przodu: osobne kopce śniegu różnej wielkości (pełne, bez łączeń), przesuwają się szybciej niż ulica – głębia
+const MOUNDS = [0, 1, 2, 3, 4].map(i => load(`assets/mound${i}.png?v=3`));
+const MOUND_AT = [[3, -140, 1.05], [0, 120, .9], [1, 330, 1.15], [4, 640, .95], [2, 860, .85], [3, 1080, 1.2], [1, 1360, 1], [0, 1560, .95], [4, 1790, 1.1]];
+function drifts(){
+  const par = 1.45;
+  for (const [i, x0, sc] of MOUND_AT){
+    const img = MOUNDS[i]; if (!img.complete || !img.naturalWidth) continue;
+    const h = img.naturalHeight * .62 * sc, w = img.naturalWidth * .62 * sc, x = x0 - camX * par;
+    if (x > W + 50 || x + w < -50) continue;
+    g.drawImage(img, x, H + 14 - h, w, h);
+  }
+}
+// warstwa narysowana raz (bez powtarzania): dość szeroka na cały zakres kamery przy danej paralaksie
+function once(img, par, y, h){
+  if (!img.complete || !img.naturalWidth) return;
+  const need = W + (WORLD - W) * par, w = Math.max(need, img.naturalWidth * h / img.naturalHeight);
+  g.drawImage(img, -camX * par - (w - need) / 2, y, w, h);
+}
+// warstwa powtarzana w poziomie, przesuwana z paralaksą par; y – górna krawędź, h – wysokość na ekranie
+function strip(img, par, y, h, flip){
+  if (!img.complete || !img.naturalWidth) return;
+  const w = img.naturalWidth * h / img.naturalHeight, off = -((camX * par) % w + w) % w;
+  for (let i = -1, x = off - w; x < W + w; x += w, i++){
+    if (flip && (Math.floor((x + camX * par) / w + 100) % 2)){ g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(img, 0, 0, w, h); g.restore(); }
+    else g.drawImage(img, x, y, w, h);
+  }
+}
+// dym z komina (współrzędne w obrazku sceny 1280×512, scena rysowana jak w once(…, .5, -6, 580))
+function bounds(){ return ARENAS[(Math.max(1, round) - 1) % 3].bounds || [70, WORLD - 70]; }
+// dym i cienie: gotowe obrazki zamiast gradientów liczonych w każdej klatce (dużo szybciej na telefonie)
+const PUFF = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(232,212,200,1)'); r.addColorStop(.6, 'rgba(205,190,190,.5)'); r.addColorStop(1, 'rgba(200,190,200,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return c; })();
+const SHADE = (() => {   // cień niebieskawy – na śniegu wygląda naturalnie
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(28,52,120,1)'); r.addColorStop(.5, 'rgba(36,64,140,.55)'); r.addColorStop(1, 'rgba(50,80,160,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return c; })();
+function smoke([sx0, sy0]){
+  const k = 580 / 512, need = W + (WORLD - W) * .5, w = Math.max(need, 1280 * k), x0 = -camX * .5 - (w - need) / 2 + sx0 * w / 1280, y0 = -6 + sy0 * k;
+  const now = performance.now() / 1000;
+  for (let i = 0; i < 16; i++){
+    const p = ((now + i * .33) % 5.3) / 5.3, r = 16 + p * 85;
+    const x = x0 + p * 90 + Math.sin(p * 5 + i * 1.7) * 14, y = y0 - 10 - p * 320;
+    const a = Math.min(1, p / .12) * Math.pow(1 - p, 1.3) * .6;
+    g.globalAlpha = a; g.drawImage(PUFF, x - r, y - r, r * 2, r * 2);
+  }
+  g.globalAlpha = 1;
+}
+function shade(cx, rx, ry, a, oy = -4){
+  if (a <= .01) return;
+  g.save(); g.globalAlpha = Math.min(1, a); g.drawImage(SHADE, cx - rx, GROUND + oy - ry, rx * 2, ry * 2); g.restore();
+}
+function drawFighter(f){
+  const im = IMG[f.key + f.pose()], m = SPR[f.key][f.pose()]; if (!im || !im.complete) return;
+  let dx = f.x - m.ax, dy = GROUND - f.y - m.h;
+  if (f.state === 'ko' || f.state === 'down') dy = GROUND - f.y - m.h + 8;
+  g.save();
+  // cień: miękki szeroki + ciemniejszy tuż pod stopami (tam, gdzie poza dotyka ziemi); w powietrzu blednie i maleje
+  const fx0 = m.fx0 ?? m.w * .3, fx1 = m.fx1 ?? m.w * .7, cx = dx + (fx0 + fx1) / 2, span = (fx1 - fx0) / 2, up = Math.max(0, 1 - f.y / 380);
+  shade(cx, (span + 50) * (.5 + .5 * up), 18 * (.5 + .5 * up), .42 * up, -16);     // miękki cień rozlany wokół stóp (wyżej i jaśniej)
+  if (f.y < 8) shade(cx, span + 12, 7, .5, -11);                                    // ciemny tuż pod podeszwami
+  if (f.flash > 0) g.filter = 'brightness(2.2)';
+  if (f.state === 'idle'){
+    // oddech: nogi stoją w miejscu, tułów lekko się unosi i opada (górna część rozciągana od linii bioder)
+    const split = Math.round(m.h * .5), sy = im.naturalHeight / m.h, k = Math.sin(performance.now() / 420 + f.x * .01) * .018;
+    g.drawImage(im, 0, split * sy, im.naturalWidth, im.naturalHeight - split * sy, dx, dy + split, m.w, m.h - split);
+    const uh = split * (1 + k);
+    g.drawImage(im, 0, 0, im.naturalWidth, split * sy + 1, dx, dy + split - uh, m.w, uh + 1);
+  } else g.drawImage(im, dx, dy, m.w, m.h);
+  if (f.state === 'ko' && !f.air){                               // gwiazdki krążą nad głową
+    const now = performance.now() / 1000, hx = dx + m.w * (f.face === 1 ? .58 : .42), hy = dy + 2;
+    for (let i = 0; i < 5; i++){
+      const a = now * 2.6 + i * Math.PI * 2 / 5, sx = hx + Math.cos(a) * 62, sy = hy - 18 + Math.sin(a) * 16, back = Math.sin(a) < 0;
+      g.globalAlpha = back ? .55 : 1; star(sx, sy, back ? 9 : 13, now * 4 + i);
+    }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+function bar(x, w, f, right){
+  const h = 30, y = 34;
+  g.fillStyle = 'rgba(0,0,0,.45)'; rr(x - 4, y - 4, w + 8, h + 8, 12); g.fill();
+  g.fillStyle = '#7A1C18'; rr(x, y, w, h, 9); g.fill();
+  const ws = w * f.shown / 100, wh = w * f.hp / 100;
+  g.fillStyle = '#FFE27A'; rr(right ? x + w - ws : x, y, ws, h, 9); g.fill();
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#7CF08A'); gr.addColorStop(1, '#25A84A');
+  g.fillStyle = gr; rr(right ? x + w - wh : x, y, wh, h, 9); g.fill();
+  const av = AV[f.key]; const ax = right ? x + w + 14 : x - 84;
+  g.save(); g.beginPath(); g.arc(ax + 35, y + 15, 36, 0, 7); g.fillStyle = '#FFE38A'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.clip();
+  if (av.complete && av.naturalWidth){ const sw = Math.min(av.naturalWidth, av.naturalHeight); g.drawImage(av, (av.naturalWidth - sw) / 2, 0, sw, sw, ax - 1, y - 21, 72, 72); } g.restore();
+  g.font = '800 26px Kartki, system-ui'; g.textAlign = right ? 'right' : 'left'; g.fillStyle = '#fff';
+  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.55)'; const tx = right ? x + w : x, ty = y + h + 30;
+  g.strokeText(f.name, tx, ty); g.fillText(f.name, tx, ty);
+  for (let i = 0; i < f.wins; i++){ g.fillStyle = '#FFE27A'; g.beginPath(); g.arc(right ? x + w - 110 - i * 26 : x + 110 + i * 26, ty - 8, 9, 0, 7); g.fill(); }
+  g.font = '700 15px Kartki, system-ui'; g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = right ? 'left' : 'right'; g.fillText('ENERGIA', right ? x + 12 : x + w - 12, y + 21);
+}
+function star(x, y, r, rot){
+  g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
+  for (let i = 0; i < 10; i++){ const rad = i % 2 ? r * .45 : r, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
+  g.closePath(); g.fillStyle = '#FFE27A'; g.strokeStyle = '#C98A00'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
+}
+function rr(x, y, w, h, r){ r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function draw(dt){
+  g.save();
+  if (shake > 0) g.translate((Math.random() - .5) * 18 * shake / .3, (Math.random() - .5) * 12 * shake / .3);
+  // warstwy od najdalszej: niebo i miasto (wolno) -> stragany (szybciej) -> ulica (jak zawodnicy)
+  // pierwotne tło jarmarku w dwóch warstwach: domy, stragany i choinka (wolniej) + ulica z bruku (razem z zawodnikami)
+  const AR = ARENAS[(Math.max(1, round) - 1) % 3];
+  once(AR.scene, .5, -6, AR.sh || 580);
+  snow(FLAKES_BACK, dt, .5);
+  if (AR.smoke) smoke(AR.smoke);
+  once(AR.ground, 1, AR.gy ?? 573, AR.gh || 148);                                  // ulica od krawężnika w dół
+  g.fillStyle = 'rgba(10,25,60,.10)'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(-camX, 0);
+  if (SPR){ const order = [P1, P2].sort((a, b) => (a.busy ? 1 : 0) - (b.busy ? 1 : 0)); order.forEach(drawFighter); }
+  for (const b of balls){ g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, 15, 0, 7); g.fill(); g.fillStyle = 'rgba(160,200,255,.6)'; g.beginPath(); g.arc(b.x + 4, b.y + 4, 8, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 1; k < 4; k++){ g.beginPath(); g.arc(b.x - Math.sign(b.vx) * k * 16, b.y, 10 - k * 2, 0, 7); g.fill(); } }
+  for (const s of sparks){ const k = s.t / .4; g.save(); g.globalAlpha = 1 - k; g.translate(s.x, s.y); g.fillStyle = s.blocked ? '#9fd4ff' : '#FFE27A';
+    for (let i = 0; i < 8; i++){ g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(0, 0); g.lineTo(8, 22 + 40 * k); g.lineTo(-8, 22 + 40 * k); g.fill(); } g.restore(); }
+  g.restore();
+  snow(FLAKES_MID, dt, 1);
+  if (!AR.noDrifts){
+  strip(LAY.front, 1.45, 640, 118, true);                         // niski pas zasp na całą szerokość
+  drifts();                                                       // duże kopce na pierwszym planie – szybciej niż ulica (głębia)
+  }
+  snow(FLAKES_FRONT, dt, 1.6, true);
+  g.restore();
+  bar(200, 370, P1, false); bar(W - 570, 370, P2, true);            // z lewej miejsce na logo z ręką
+  g.font = '800 44px Kartki, system-ui'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.6)'; g.fillStyle = timer < 10 ? '#FF7A6B' : '#fff';
+  g.strokeText(Math.ceil(timer), W / 2, 72); g.fillText(Math.ceil(timer), W / 2, 72);
+  for (const t of texts){ g.globalAlpha = 1 - t.t / 1.1; g.font = '800 34px Kartki, system-ui'; g.lineWidth = 6; g.strokeStyle = '#A8241E'; g.fillStyle = '#FFE27A';
+    g.strokeText(t.s, t.x - camX, t.y - t.t * 40); g.fillText(t.s, t.x - camX, t.y - t.t * 40); } g.globalAlpha = 1;
+  const endShown = matchOver && drawEnd();
+  if (banner && !endShown){ const k = Math.min(1, bannerT * 5); g.save(); g.translate(W / 2, H * .42); g.scale(.6 + .4 * k, .6 + .4 * k);
+    g.font = '800 92px Kartki, system-ui'; g.lineWidth = 14; g.strokeStyle = '#A8241E'; g.fillStyle = '#FFE27A';
+    g.strokeText(banner, 0, 0); g.fillText(banner, 0, 0); g.restore();
+    if (matchOver){ g.font = '700 30px Kartki, system-ui'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 5;
+      const s = TOUCH ? 'Dotknij, żeby zagrać jeszcze raz' : 'Spacja – jeszcze raz'; g.strokeText(s, W / 2, H * .42 + 70); g.fillText(s, W / 2, H * .42 + 70); } }
+  if (vsT >= 0) drawVS();
+}
+function loop(now){
+  const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+  if (mode !== 4) update(dt); else { bannerT += dt; shake = Math.max(0, shake - dt); }
+  if (mode === 3){ netT += dt; if (netT >= 1 / 30){ netT = 0; sendState(); } }
+  if (matchOver){ endT = endT < 0 ? 0 : endT + dt; } else endT = -1;
+  if (vsT >= 0){ vsT += dt; if (vsT >= VS_DUR){ vsT = -1; const f = vsThen; vsThen = null; if (f) f(); } }
+  if (LOW) g.setTransform(.75, 0, 0, .75, 0, 0);                         // logika w 1280×720, obraz w 960×540
+  draw(dt); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+if (PREVIEW){
+  document.getElementById('menu').classList.add('off'); document.getElementById('rotate').style.display = 'none';
+  // od razu walka, bez „ROUND 1”: cios -> kopniak -> podbródkowy, powrót na miejsca i od nowa
+  mode = 0; P1.reset(WORLD / 2 - 70); P2.reset(WORLD / 2 + 70); camX = WORLD / 2 - W / 2; fightOn = true; roundOver = false; banner = null;
+}
+var DEMO = { i: 0, wait: .3, dir: { 1: 0, 2: 0 } };
+const DEMO_SEQ = [[1, 'punch', 140], [2, 'kick', 165], [1, 'uppercut', 125], [0]];   // [kto, ruch, z jakiej odległości]; 0 = powrót na miejsca
+function demo(dt){
+  const home = { 1: WORLD / 2 - 70, 2: WORLD / 2 + 70 };
+  DEMO.dir[1] = DEMO.dir[2] = 0; DEMO.wait -= dt;
+  const free = f => !f.busy && !f.air;
+  if (!free(P1) || !free(P2) || DEMO.wait > 0) return;
+  const [who, mv, gap] = DEMO_SEQ[DEMO.i];
+  if (!who){
+    let done = true;
+    for (const [pl, f] of [[1, P1], [2, P2]]){ const d = home[pl] - f.x; if (Math.abs(d) > 12){ DEMO.dir[pl] = Math.sign(d); done = false; } }
+    if (done){ P1.hp = P2.hp = 100; DEMO.i = 0; DEMO.wait = .25; }
+    return;
+  }
+  const f = who === 1 ? P1 : P2;
+  if (P2.x - P1.x > gap){ DEMO.dir[who] = f.face; return; }        // podchodzi na odległość ciosu
+  f.act(mv); DEMO.i++; DEMO.wait = .1;
+}
+function fit(){
+  const vw = document.documentElement.clientWidth || innerWidth, vh = (window.visualViewport ? visualViewport.height : 0) || innerHeight;
+  const s = PREVIEW ? Math.max(vw / W, vh / H) : Math.min(vw / W, vh / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300)); document.addEventListener('fullscreenchange', () => setTimeout(fit, 100));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit(); setTimeout(fit, 300);
+/* telefon: pełny ekran bez paska adresu i poziomo – po pierwszym dotknięciu (przeglądarka pozwala tylko po geście) */
+function goFull(){
+  if (!TOUCH || PREVIEW || document.fullscreenElement) return;
+  const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!rq) return;
+  try { const r = rq.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+}
+addEventListener('pointerdown', goFull);
+
+/* ---- dźwięki (WebAudio, bez plików) ---- */
+let AC = null;
+function audio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function noise(len, f, q, vol, type = 'bandpass'){
+  const n = AC.sampleRate * len, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = vol;
+  s.buffer = b; s.connect(fl).connect(gn).connect(AC.destination); s.start();
+}
+function tone(fr, len, vol, type = 'sine', at = 0, to){
+  const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(fr, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + len);
+}
+const SND = {}; ['r1', 'r2', 'r3', 'fight', 'gong', 'vs'].forEach(k => { SND[k] = new Audio(`assets/${k === 'gong' || k === 'vs' ? k : 'vo_' + k}.mp3?v=2`); SND[k].preload = 'auto'; });
+SND.gong.volume = .7; SND.vs.volume = .8;
+var sfx = function(k){
+  if (mode === 3) fxQ.push(k);
+  if (PREVIEW) return;
+  if (SND[k]){ try { const a = SND[k]; a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; }
+  if (!AC) return;
+  try {
+    if (k === 'whoosh') noise(.18, 1800, .6, .25);
+    if (k === 'hit'){ noise(.12, 600, .8, .7, 'lowpass'); tone(160, .12, .4, 'triangle', 0, 70); }
+    if (k === 'big'){ noise(.25, 400, .7, .9, 'lowpass'); tone(120, .3, .6, 'triangle', 0, 45); }
+    if (k === 'block'){ noise(.08, 2500, 2, .35); }
+    if (k === 'throw') noise(.25, 1200, .5, .3);
+    if (k === 'jump') tone(300, .15, .15, 'sine', 0, 600);
+    if (k === 'land') noise(.08, 300, .5, .2, 'lowpass');
+    if (k === 'bell'){ tone(880, 1.2, .25); tone(1320, 1, .12, 'sine', .02); }
+    if (k === 'go'){ tone(660, .15, .25, 'square'); tone(990, .3, .25, 'square', .15); }
+    if (k === 'ko'){ tone(330, .6, .3, 'sawtooth', 0, 80); noise(.5, 300, .5, .6, 'lowpass'); }
+    if (k === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, .5, .2, 'triangle', i * .14));
+  } catch (e) {}
+}
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

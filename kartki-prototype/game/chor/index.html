@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1430">
+<title>Rodzinny chór</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1430;font-family:Kartki,system-ui,sans-serif;color:#26397E;
+            -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:56.25vw;max-width:177.78vh;max-height:100vh;display:block;cursor:pointer}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,22,.78);z-index:5;padding:16px}
+  .ov.off{display:none}
+  #start{opacity:0;transition:opacity .45s ease}  #start.show{opacity:1}   /* pokazujemy raz, gdy scena i drewniany napis są gotowe */
+  #c{opacity:0;transition:opacity .45s ease}  #c.show{opacity:1}
+  .frame{max-width:640px;width:100%;filter:drop-shadow(0 4px 0 #3a1a06) drop-shadow(0 6px 0 #241003) drop-shadow(0 22px 34px rgba(0,0,0,.7)) drop-shadow(0 0 40px rgba(255,170,70,.15))}   /* grubość deski: ciemny bok pod spodem */
+  .box{background:linear-gradient(rgba(35,14,2,.68),rgba(22,8,0,.78)),url(assets/wood.jpg) center/cover;padding:clamp(34px,7vw,58px) clamp(26px,7vw,64px) clamp(30px,6vw,52px);text-align:center;max-height:calc(100vh - 32px);overflow:auto;
+       border-radius:14px 26px 10px 22px / 22px 12px 28px 14px;box-shadow:inset 0 3px 0 rgba(255,220,160,.28),inset 0 -4px 0 rgba(10,3,0,.6),inset 0 0 0 5px rgba(28,10,0,.75),inset 0 0 0 7px rgba(255,210,150,.12),inset 0 0 50px rgba(15,5,0,.75);
+       clip-path:polygon(0% 1.3%,7% 1.6%,14% 2.6%,21% 1.3%,28% 1.4%,35% 1.6%,42% 0.5%,49% 1.4%,56% 1.8%,63% 2.2%,70% 0.3%,77% 0.8%,84% 0.3%,91% 2.3%,98% 1.9%,99.94% 7%,98.32% 16%,98.38% 25%,98.92% 34%,98.98% 43%,99.76% 52%,100.0% 61%,99.1% 70%,99.88% 79%,99.7% 88%,99.58% 97%,100% 99.9%,92% 98.7%,84% 98.8%,76% 97.6%,68% 98.5%,60% 98.2%,52% 98.6%,44% 98.1%,36% 98.7%,28% 99.2%,20% 97.2%,12% 97.2%,4% 97.6%,1.2% 93%,0.54% 84%,0.36% 75%,0.48% 66%,0.12% 57%,1.26% 48%,0.66% 39%,1.44% 30%,0.66% 21%,1.62% 12%,1.44% 3%)}
+  .box h1{margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;color:#FFD23F;text-shadow:0 2px 0 #3a1a05,0 3px 6px rgba(30,10,0,.6)}
+  .box .wish{margin:4px 0 6px;font-size:clamp(22px,4.4vw,30px);font-weight:800;color:#FFE7B8;text-shadow:0 2px 0 #3a1a05,0 3px 6px rgba(30,10,0,.6)}
+  .wood img{display:block;margin:0 auto;max-width:100%;height:auto}
+  .wood img+img{margin-top:-8.5%}
+  .box .hint{margin:16px 0 0;font-size:17px;font-weight:700;color:#FFE7B8;opacity:.85;text-shadow:0 1px 2px #2a1203}
+  .box p{margin:6px 0;font-size:17px;font-weight:600;line-height:1.35}
+  .faces{display:flex;justify-content:center;gap:6px;margin:10px 0;flex-wrap:wrap}
+  .faces img{width:58px;height:58px;object-fit:contain}
+  .btn{display:inline-block;margin:12px 4px 0;border:0;border-radius:999px;padding:15px 38px 11px;font:800 23px/1 Kartki,system-ui,sans-serif;color:#fff;cursor:pointer;
+       background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 8px 0 #9d2219,0 14px 24px rgba(0,0,0,.25)}
+  .btn{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+  @media (hover:hover){ .btn:hover{transform:translateY(-3px) scale(1.04);filter:brightness(1.1);box-shadow:0 11px 0 #9d2219,0 18px 30px rgba(0,0,0,.3),0 0 26px rgba(255,140,80,.45)} }
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #9d2219}
+  .btn[disabled]{opacity:.6}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="ov" id="start"><div class="frame"><div class="box">
+  <div class="wood" id="woodsign"><h1 id="firm">Agencja Endless</h1><div class="wish">życzy Wesołych Świąt!</div></div>
+  <button class="btn" id="go" type="button">Posłuchaj!</button>
+  <p class="hint">Włącz dźwięk 🔊</p>
+</div></div></div>
+<script>{ const c = new URLSearchParams(location.search).get('card');
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* Rodzinny chór: 3–5 osób na scenie pod drewnianym daszkiem śpiewa piosenkę od firmy / rodziny; widzowie tyłem na pierwszym planie.
+   Usta: póza „sing” (ta sama póza, tylko otwarte usta), gdy w ścieżce głosu akurat ktoś śpiewa.
+   Lekki efekt 3D: tło, śpiewacy i widzowie przesuwają się różnie za myszką / przechyleniem telefonu. */
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 1280, H = 720;
+const QS = new URLSearchParams(location.search), PREVIEW = QS.has('preview');
+const $ = id => document.getElementById(id);
+const load = s => { const i = new Image(); i.src = s; return i; };
+const CARD = window.CARD && window.CARD.chor4 ? window.CARD : null;
+// skład: 1 i 2 – soliści (śpiewają linijki na zmianę), 3 – chórek (dołącza w refrenie), 4 – klawisze i bas, 5 – dzwonki
+const ROLES = ['lead', 'lead2', 'back', 'keys', 'bells'];
+const DEMO = [['Tomek', 'tomek-1fdb', 'M'], ['Kasia', 'kasia-e1a5', 'F'], ['Marta', 'marta-7572', 'F'], ['Franek', 'franek-5a60', 'M'], ['Żenia', 'zenia-cbfc', 'M']];
+const N0 = Math.max(3, Math.min(5, +QS.get('n') || 5));
+const LIST = CARD ? CARD.chor4 : DEMO.slice(0, N0).map(([name, id, voice]) => ({ name, id, voice }));
+if (LIST.length < 4) LIST.push({ name: 'Mikołaj', id: 'mikolaj', voice: 'M' });          // muzyków brakuje – grają Mikołaj i Mikołajka
+if (LIST.length < 5) LIST.push({ name: 'Mikołajka', id: 'mikolajka', voice: 'F' });
+const N = LIST.length;
+const HEIGHT = { 'kasia-e1a5': .95, 'franek-5a60': .95 };   // wzrost względem reszty (stopy zostają na scenie)
+const SANTA = id => id === 'mikolaj' || id === 'mikolajka';
+const R = LIST.filter(s => !SANTA(s.id)).length;                    // prawdziwi ludzie stoją z przodu, Mikołajowie z tyłu za nimi
+const SLOT = { 3: { lead: 535, back: 640, lead2: 745 }, 4: { keys: 478, lead: 588, back: 693, lead2: 800 }, 5: { keys: 425, lead: 533, back: 640, lead2: 747, bells: 855 } }[R];
+const BACK = { keys: 430, bells: R === 3 ? 880 : 910 }, BACK_DY = -8, BACK_K = .97;   // tylko odrobinę w głąb – żeby stali za bohaterami
+const SINGERS = LIST.map((s, i) => { const role = ROLES[i], play = role === 'keys' || role === 'bells';
+  const bk = SANTA(s.id);
+  return { ...s, role, play, bk, x: bk ? BACK[role] : SLOT[role], dy: bk ? BACK_DY : 0, k: (bk ? BACK_K : 1) * (HEIGHT[s.id] || 1), face: `../cards/${s.id}/face256.png`,
+    idle: load(play ? `people/${s.id}_${role}_a.png` : `people/${s.id}_idle.png`), sing: load(play ? `people/${s.id}_${role}_b.png` : `people/${s.id}_sing.png`),
+    mouth: play ? load(`people/${s.id}_${role}_mouth.png`) : null,   // muzyk śpiewa w refrenie
+    more: role === 'bells' ? ['c'].map(t => load(`people/${s.id}_bells_${t}.png`)) : [],   // dzwonki wysoko / nisko (jeśli są)
+    on: true, open: 0, env: 0, peak: .02, low: 1, mt: 0, md: .1, pop: 0, lag: Math.random() * 6.28 }; });
+const HEAD = { mikolaj: { x: .40, y: .32, w: .34 } };   // ręcznie tylko tam, gdzie broda zasłania szyję
+function headOf(im){                                     // głowa z obrazka: środek, linia szyi (skok szerokości na barkach), pół-szerokość
+  if (im._head) return im._head;
+  const W_ = im.naturalWidth, H_ = im.naturalHeight, c = document.createElement('canvas'); c.width = W_; c.height = H_;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0); const A = x.getImageData(0, 0, W_, Math.round(H_ * .45)).data, al = (i, j) => A[(j * W_ + i) * 4 + 3] > 100;
+  let top = 0; while (top < H_ * .4 && ![...Array(W_).keys()].some(i => al(i, top))) top++;
+  const row = j => { let l = W_, r = -1; for (let i = 0; i < W_; i++) if (al(i, j)){ if (i < l) l = i; r = i; } return [l, r]; };
+  const [l0, r0] = row(top + Math.round(H_ * .02)), cx = (l0 + r0) / 2;
+  const run = j => { let l = Math.round(cx), r = l; if (!al(l, j)) return 0; while (l > 0 && al(l - 1, j)) l--; while (r < W_ - 1 && al(r + 1, j)) r++; return r - l + 1; };
+  let neck = top + Math.round(H_ * .16), best = 0, hwMax = 0;
+  for (let j = top + Math.round(H_ * .06); j < top + Math.round(H_ * .26); j++){ const w0 = run(j), w1 = run(j + Math.round(H_ * .035));
+    if (w0 > 0 && w1 / w0 > best){ best = w1 / w0; neck = j; } }
+  for (let j = top; j < neck; j++) hwMax = Math.max(hwMax, run(j));
+  return im._head = { x: cx / W_, y: neck / H_, w: Math.min(.4, hwMax * .62 / W_) };
+}   // głowa klawiszowca: środek x, linia szyi y, pół-szerokość (ułamki obrazka)
+const BY = r => SINGERS.find(p => p.role === r);
+const ROLE_TXT = { lead: 'solista', lead2: 'solistka', back: 'chórek', keys: 'klawisze i bas', bells: 'dzwonki' };
+const SONG = (CARD && CARD.song) || 'assets/song2/agencja-endless-pop-4bee34/';
+const FIRM = (CARD && CARD.firm) || 'Agencja Endless';
+const TIMES = (CARD && CARD.times) || [[4.8, 10.39], [10.39, 15.11], [15.11, 20.14], [20.14, 24.95], [24.95, 29.74], [29.74, 34.41]];
+const CHORUS = (CARD && CARD.chorus) || [34.41, 55.26];
+const SIGN = load('assets/sign.png');                 // tylko jako tekstura drewna
+let SIGNC = null; const ROPE_TOP = 98;
+function woodPiece(text, fs){                         // jeden kawałek drewna wycięty po obrysie liter, z grubością i podświetleniem
+  const F = `800 ${fs}px Kartki, system-ui`, c = document.createElement('canvas'), x = c.getContext('2d'); x.font = F;
+  const pad = Math.round(fs * .45), D = Math.round(fs * .13), tw = x.measureText(text).width;
+  c.width = Math.ceil(tw + pad * 2); c.height = Math.ceil(fs * 1.25 + pad * 2 + D);
+  const cx = c.width / 2, cy = pad + fs * .62, tex = document.createElement('canvas');
+  tex.width = SIGN.naturalWidth * .8; tex.height = SIGN.naturalHeight * .5;
+  tex.getContext('2d').drawImage(SIGN, -SIGN.naturalWidth * .1, -SIGN.naturalHeight * .38);
+  const layer = (draw, tint) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const q = t.getContext('2d');
+    q.font = F; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.fillStyle = q.strokeStyle = '#000'; draw(q);
+    q.globalCompositeOperation = 'source-in'; q.fillStyle = q.createPattern(tex, 'repeat'); q.fillRect(0, 0, t.width, t.height);
+    if (tint){ q.globalCompositeOperation = 'source-atop'; q.fillStyle = tint; q.fillRect(0, 0, t.width, t.height); } return t; };
+  const back = (q, dy = 0) => { q.lineWidth = fs * .34; q.strokeText(text, cx, cy + dy); q.fillText(text, cx, cy + dy); };
+  x.save(); x.shadowColor = 'rgba(255,190,90,.55)'; x.shadowBlur = fs * .5; x.drawImage(layer(back, 'rgba(255,180,80,.2)'), 0, 0); x.restore();   // ciepła poświata od lampek
+  for (let i = D; i > 0; i--) x.drawImage(layer(q => back(q, i), 'rgba(30,12,2,.8)'), 0, 0);        // grubość drewna
+  x.drawImage(layer(q => { q.lineWidth = fs * .34 + 4; q.strokeText(text, cx, cy); }, 'rgba(25,10,0,.85)'), 0, 0);   // ciemna krawędź cięcia
+  x.drawImage(layer(back, 'rgba(55,24,6,.55)'), 0, 0);                                              // płyta po obrysie
+  x.save(); x.shadowColor = 'rgba(30,12,0,.7)'; x.shadowOffsetY = fs * .05; x.shadowBlur = fs * .06;
+  x.drawImage(layer(q => q.fillText(text, cx, cy), 'rgba(255,228,175,.5)'), 0, 0); x.restore();    // litery wypukłe, jaśniejsze
+  x.save(); x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,235,190,.45)'; x.strokeText(text, cx, cy - 1); x.restore();
+  return c;
+}
+function buildSign(){ if (!(SIGN.complete && SIGN.naturalWidth)) return setTimeout(buildSign, 100);
+  document.fonts.load('800 40px Kartki').finally(() => { SIGNC = [woodPiece(FIRM, 72), woodPiece('życzy Wesołych Świąt!', 72)];
+    const box = document.getElementById('woodsign'); box.innerHTML = '';                   // ten sam drewniany napis w okienku startowym
+    SIGNC.forEach((c, i) => { const im = new Image(); im.src = c.toDataURL(); im.alt = i ? 'życzy Wesołych Świąt!' : FIRM; im.style.width = Math.min(c.width * (i ? .5 : .72), i ? 340 : 470) + 'px'; box.append(im); }); }); }
+buildSign();
+const STAGE = load('assets/stage.jpg'), CROWD = load('assets/crowd.png');
+{ const shown = () => { cv.classList.add('show'); document.getElementById('start').classList.add('show'); };
+  const wait = () => (SIGNC && STAGE.complete && STAGE.naturalWidth && CROWD.complete) ? shown() : setTimeout(wait, 60);
+  wait(); setTimeout(shown, 4000); }                    // awaryjnie po 4 s pokaż i tak
+const FOOT = 556, SH = N > 4 ? 340 : 360, BEAT = 60 / 99.4;
+const CROWD_Y = 380, CROWD_W = 1160, CROWD_LIGHT = 1.12;            // widzowie: jedna warstwa
+
+/* ---- dźwięk: tło (perkusja, gitara…), klawisze, bas, głos męski i głos kobiecy tej samej piosenki (zgrane w czasie).
+   Linijki 1, 3, 5 – solista 1 (głosem swojej płci), 2, 4 – solista 2; refren – wszyscy trzej śpiewacy. ---- */
+let AC = null, T0 = 0, ready = false, DUR = 52.8; const TR = {};
+const APL = { buf: null, out: null, next: 1e9, at: -1e9 };
+function applause(){                                    // co pętlę: zaplanuj brawa tuż przed końcem
+  if (!ready || !APL.buf || AC.currentTime < APL.next - .3) return;
+  const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = APL.buf; gn.gain.value = .9; src.connect(gn).connect(APL.out);
+  src.start(APL.next); APL.at = APL.next; APL.next += DUR; }
+const clapping = () => ready && AC.currentTime >= APL.at && AC.currentTime < APL.at + 6.5;
+const FILES = ['rest', 'keysbass', 'bells', 'voc_M', 'voc_F'];
+const TRK = { keys: 'keysbass', bells: 'bells' };             // ścieżka muzyka
+async function audio(){
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const master = AC.createGain(); master.gain.value = PREVIEW ? 0 : 1; master.connect(AC.destination);
+  const bufs = await Promise.all(FILES.map(async f => AC.decodeAudioData(await (await fetch(SONG + f + '.mp3')).arrayBuffer())));
+  try { APL.buf = await AC.decodeAudioData(await (await fetch('assets/applause.mp3')).arrayBuffer()); APL.out = master; } catch (e) {}
+  FILES.forEach((k, i) => { if (k !== 'rest') EV[k] = events(bufs[i], k.startsWith('voc') ? .35 : .15); if (k === 'bells' || k === 'keysbass') ACT[k] = activity(bufs[i]); });
+  DUR = bufs[0].duration; T0 = AC.currentTime + .1; const sink = AC.createGain(); sink.gain.value = 0; sink.connect(AC.destination);
+  FILES.forEach((k, i) => { const src = AC.createBufferSource(); src.buffer = bufs[i]; src.loop = true; src.loopEnd = DUR;
+    const gn = AC.createGain(); gn.gain.value = k.startsWith('voc') ? 0 : 1; src.connect(gn).connect(master);
+    const an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(sink);
+    TR[k] = { gn, an, data: new Float32Array(1024) }; src.start(T0); });
+  APL.next = T0 + DUR - 1.2;                              // brawa na sam koniec piosenki (przy ostatnim akordzie)
+  ready = true;
+}
+/* sylaby / dźwięki: z nagrania wyliczamy, kiedy zaczyna się każdy dźwięk i jak długo trwa – usta (albo dłonie) idą za prawdziwym rytmem */
+const EV = {}, ACT = {};
+function activity(buf){                                  // czy instrument w ogóle gra (co 10 ms) – dzwonki dzwonią równo, bez wyraźnych uderzeń
+  const x = buf.getChannelData(0), hop = Math.round(buf.sampleRate * .01), n = Math.floor(x.length / hop), env = new Float32Array(n);
+  for (let i = 0; i < n; i++){ let s = 0; for (let j = i * hop, e = j + hop; j < e; j += 4) s += x[j] * x[j]; env[i] = Math.sqrt(s / (hop / 4)); }
+  const srt = [...env].sort((a, b) => a - b), ref = srt[Math.floor(n * .9)], out = new Uint8Array(n);
+  let acc = 0; const W = 30;
+  let hold = 0;
+  for (let i = 0; i < n; i++){ acc += env[i] - (i >= W ? env[i - W] : 0); if (acc / Math.min(i + 1, W) > ref * .06) hold = 80; out[i] = hold > 0 ? 1 : 0; hold--; }   // +0.8 s podtrzymania, bez migania
+  return out;
+}
+const playing = (k, t) => { const a = ACT[k]; return !!(a && a[Math.max(0, Math.min(a.length - 1, Math.round(t * 100)))]); };
+function events(buf, rr = .35){
+  const x = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * .01), n = Math.floor(x.length / hop), env = new Float32Array(n);
+  for (let i = 0; i < n; i++){ let s = 0; for (let j = i * hop, e = j + hop; j < e; j++) s += x[j] * x[j]; env[i] = Math.sqrt(s / hop); }
+  const sm = env.map((v, i) => (env[i - 1] || v) * .25 + v * .5 + (env[i + 1] || v) * .25);
+  let mx = 0; for (const v of sm) mx = Math.max(mx, v); const floor = mx * .08, out = [];
+  for (let i = 4; i < n - 1; i++){
+    const rise = sm[i] - Math.min(sm[i - 3], sm[i - 4]);
+    if (sm[i] > floor && rise > sm[i] * rr && sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && (!out.length || i * .01 - out[out.length - 1].t > .16)){
+      let j = i + 8; const pk = sm[i]; while (j < n && sm[j] > pk * .45 && sm[j] > floor) j++;
+      if (out.length) out[out.length - 1].end = Math.min(out[out.length - 1].end, i * .01 - .05);
+      out.push({ t: i * .01 - .02, end: Math.min(j * .01, i * .01 + .9) });
+    }
+  }
+  return out;
+}
+function evAt(k, t){ const a = EV[k]; if (!a) return -1; let lo = 0, hi = a.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (a[m].t <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r; }
+function level(k){ const t = TR[k]; if (!t) return 0; t.an.getFloatTimeDomainData(t.data); let s = 0; for (const v of t.data) s += v * v; return Math.sqrt(s / t.data.length); }
+const pos = () => ready ? ((AC.currentTime - T0) % DUR + DUR) % DUR : 0;
+const vtrack = p => p.voice === 'F' ? 'voc_F' : 'voc_M';
+function whoSings(t){                                    // kto teraz śpiewa: [osoby]
+  const j = TIMES.findIndex(([a, b]) => t >= a && t < b);
+  if (j >= 0) return [j % 2 ? (BY('lead2') || BY('lead')) : BY('lead')];
+  if (t >= CHORUS[0] && t < CHORUS[1]) return SINGERS.filter(p => !p.play);
+  return [];
+}
+function setGain(k, v){ const gn = TR[k].gn.gain; if (Math.abs((gn._v ?? -1) - v) < .01) return; gn.cancelScheduledValues(AC.currentTime); gn.setTargetAtTime(v, AC.currentTime, .04); gn._v = v; }
+function mix(){
+  if (!ready) return; const now = whoSings(pos() + .05); let m = 0, f = 0;
+  const chorus = now.length > 1;
+  if (chorus) now.push(...SINGERS.filter(p => p.play));   // w refrenie śpiewają też muzycy (np. Mikołajka – żeński głos)
+  for (const p of now){ if (!p.on) continue; const w = chorus ? 1 / now.filter(q => q.voice === p.voice).length : 1; if (p.voice === 'F') f += w; else m += w; }
+  setGain('voc_M', Math.min(1, m)); setGain('voc_F', Math.min(1, f));
+  for (const r of ['keys', 'bells']){ const p = BY(r); setGain(TRK[r], !p || p.on ? 1 : 0); }
+}
+function toggle(p){ if (!ready) return; p.on = !p.on; p.pop = 1; mix(); }
+
+/* ---- efekt 3D: kamera lekko się przesuwa (mysz / przechylenie telefonu / sama powoli) ---- */
+let camX = 0, camY = 0, tx = 0, ty = 0, moved = 0;
+addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; moved = 3; });
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, (e.beta - 40) / 25)); moved = 3; });
+const DEPTH = { bg: 10, stage: 18, crowd: 46, snowFar: 14, snowNear: 60 };
+
+/* ---- efekty ---- */
+let T = 0; const notes = [];
+const SNOW = [...Array(170)].map((_, i) => ({ x: Math.random() * (W + 120) - 60, y: Math.random() * H, near: i < 50, s: Math.random(), ph: Math.random() * 7 }));
+function snow(near){ const d = near ? DEPTH.snowNear : DEPTH.snowFar;
+  for (const f of SNOW){ if (f.near !== near) continue; const r = near ? 2.2 + f.s * 2.6 : .9 + f.s * 1.4;
+    g.globalAlpha = near ? .85 : .6 + f.s * .3; g.fillStyle = '#fff'; g.beginPath(); g.arc(f.x - camX * d, f.y - camY * d * .5, r, 0, 7); g.fill(); }
+  g.globalAlpha = 1; }
+function snowStep(dt){ for (const f of SNOW){ const v = f.near ? 55 + f.s * 40 : 22 + f.s * 22; f.y += v * dt; f.x += Math.sin(T * .8 + f.ph) * (f.near ? 18 : 8) * dt;
+  if (f.y > H + 6){ f.y = -6; f.x = Math.random() * (W + 120) - 60; } } }
+
+/* ---- rysowanie ---- */
+const GLOW = { v: 0, t: 0 };
+function draw(){
+  g.fillStyle = '#0b1430'; g.fillRect(0, 0, W, H);
+  if (STAGE.complete && STAGE.naturalWidth){ const s = Math.max(W / STAGE.naturalWidth, H / STAGE.naturalHeight) * 1.05, w = STAGE.naturalWidth * s, h = STAGE.naturalHeight * s;
+    g.drawImage(STAGE, (W - w) / 2 - camX * DEPTH.bg, (H - h) / 2 - camY * DEPTH.bg * .6, w, h); }
+  if (SIGNC){                                         // napis z wyciętych drewnianych liter, zawieszony pod daszkiem
+    const ox = -camX * DEPTH.bg, oy = -camY * DEPTH.bg * .6, [p1, p2] = SIGNC;
+    const s1 = Math.min(1, 380 / p1.width), w1 = p1.width * s1, h1 = p1.height * s1, y1 = 100;   // nazwa firmy niżej, bliżej życzeń
+    const s2 = Math.min(s1 * .7, 300 / p2.width), w2 = p2.width * s2, h2 = p2.height * s2, y2 = 70 + h1 - 14;   // życzenia zostają na miejscu
+    const rope = (x, ya, yb) => { g.strokeStyle = '#6b4a26'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, ya); g.lineTo(x, yb); g.stroke();
+      g.strokeStyle = 'rgba(255,225,170,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - .8, ya); g.lineTo(x - .8, yb); g.stroke(); };
+    for (const k of [-.3, .3]) rope(640 + ox + k * w1, ROPE_TOP + oy, y1 + oy + h1 * .35);   // od spodu daszku, nie z nieba
+    for (const k of [-.25, .25]) rope(640 + ox + k * w2, y1 + oy + h1 * .6, y2 + oy + h2 * .4);
+    g.drawImage(p1, 640 + ox - w1 / 2, y1 + oy, w1, h1); g.drawImage(p2, 640 + ox - w2 / 2, y2 + oy, w2, h2); }
+  const lv = ready ? Math.min(.14, Math.max(level('voc_M'), level('voc_F')) * 1.4) : 0, nowT = performance.now(), gdt = Math.min(.1, (nowT - (GLOW.t || nowT)) / 1000);
+  GLOW.t = nowT; GLOW.v += (lv - GLOW.v) * Math.min(1, gdt * (lv > GLOW.v ? 1.6 : .9));   // światło za śpiewakami narasta i gaśnie powoli
+  const glow = g.createRadialGradient(640, 430, 40, 640, 430, 560); glow.addColorStop(0, `rgba(255,200,110,${.12 + GLOW.v})`); glow.addColorStop(1, 'rgba(255,200,110,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  snow(false);
+  const ph = (ready ? AC.currentTime - T0 : T) / BEAT;
+  g.save(); g.translate(-camX * DEPTH.stage, -camY * DEPTH.stage * .5);
+  for (const p of [...SINGERS].sort((a, b) => a.dy - b.dy)){   // miękki cień pod stopami
+    const sw = SH * .42 * p.k, cx = p.x, cy = FOOT + p.dy - 2;
+    g.save(); g.translate(cx, cy); g.scale(1, .16); const sg = g.createRadialGradient(0, 0, 0, 0, 0, sw);
+    sg.addColorStop(0, 'rgba(25,10,0,.42)'); sg.addColorStop(.6, 'rgba(25,10,0,.18)'); sg.addColorStop(1, 'rgba(25,10,0,0)');
+    g.fillStyle = sg; g.beginPath(); g.arc(0, 0, sw, 0, Math.PI * 2); g.fill(); g.restore(); }
+  for (const p of [...SINGERS].sort((a, b) => a.dy - b.dy)){
+    const ok = i => i.complete && i.naturalWidth, mo = p.more || [];
+    const im = p.open === 2 ? (ok(mo[0]) ? mo[0] : p.idle) : p.open ? p.sing : p.idle; if (!(im.complete && im.naturalWidth)) continue;
+    const w = im.naturalWidth * SH / im.naturalHeight;
+    g.save(); g.translate(p.x, FOOT + p.dy); g.scale(p.k, p.k); g.rotate(ready && p.on ? Math.sin(ph * Math.PI / 2 + p.lag) * .01 : 0);    // stopy stoją, kołysze się tylko ciało
+    let sy = 1 + p.pop * .015, sx = 1;
+    if (p.dance > .01){                                   // taniec z dzwonkami: kołysanie na boki w rytm
+      const s = Math.sin(ph * Math.PI);                    // tylko obrót wokół stóp – bez rozciągania twarzy i ciała
+      g.rotate(Math.sign(s) * Math.pow(Math.abs(s), .6) * (p.id === 'mikolajka' ? .01 : .03) * p.dance);
+    }
+    if (!p.on) g.globalAlpha = .62;
+    const fig = i => { g.drawImage(i, -w * sx / 2, -SH * sy, w * sx, SH * sy); if (p.mOpen && p.mouth && ok(p.mouth)) g.drawImage(p.mouth, -w * sx / 2, -SH * sy, w * sx, SH * sy); };
+    if (p.id === 'mikolaj' && p.nod > .01) g.rotate(Math.sin(ph * Math.PI) * .012 * p.nod);   // broda zasłania szyję – kołysze się cały, bez cięcia przez napis SANTA
+    if (p.nod > .01 && p.id !== 'mikolaj'){                                     // klawiszowiec kiwa głową w rytm: głowa osobno, ciało stoi
+      const hc = HEAD[p.id] || headOf(im), L = -SH * sy + hc.y * SH * sy, hx = -w / 2 + hc.x * w, hw = hc.w * w, ov = 12;
+      const A = p.role === 'keys' ? 1.4 : 1, d = (1 - Math.cos(2 * Math.PI * (ph + p.lag * .02))) / 2 * p.nod * A;   // płynnie w dół na każdą ćwierćnutę
+      const side = Math.sin(Math.PI * ph) * .6;                                                                   // i lekko na boki co takt
+      g.save(); g.beginPath(); g.rect(-w, -SH * 2, w * 2, SH * 3); g.rect(hx - hw, -SH * 2, hw * 2, L + SH * 2); g.clip('evenodd');
+      fig(im); g.restore();
+      g.save(); g.beginPath(); g.rect(hx - hw, -SH * 2, hw * 2, L + ov + SH * 2); g.clip();
+      g.translate(hx, L); g.rotate(side * .03 * p.nod * A); g.translate(-hx, -L + 4 * d * SH / 620);
+      fig(im); g.restore();
+    } else fig(im);
+    g.restore();
+    p.box = [p.x - w * p.k / 2, FOOT + p.dy - SH * p.k - 60, p.x + w * p.k / 2, FOOT + p.dy + 120];
+  }
+  for (const q of notes){ g.globalAlpha = Math.max(0, 1 - q.t / 1.6); g.font = '800 30px system-ui'; g.fillStyle = q.c; g.textAlign = 'center'; g.fillText(q.s, q.x, q.y); } g.globalAlpha = 1;
+  g.restore();
+  // widzowie – jedna warstwa, najbliżej (najmocniej się przesuwają)
+  if (CROWD.complete && CROWD.naturalWidth){ const w = Math.max(CROWD_W * 1.08, W + DEPTH.crowd * 2.6), h = CROWD.naturalHeight * w / CROWD.naturalWidth, bob = !ready ? 0 : clapping() ? Math.abs(Math.sin(AC.currentTime * 9)) * 7 * Math.min(1, (APL.at + 6.5 - AC.currentTime) / 2) : Math.abs(Math.sin(ph * Math.PI)) * 2;   // przy brawach publiczność podskakuje
+    g.save(); g.filter = `brightness(${CROWD_LIGHT})`; g.drawImage(CROWD, W / 2 - w / 2 - camX * DEPTH.crowd, CROWD_Y - bob - camY * DEPTH.crowd * .4, w, h); g.restore(); }
+  snow(true);
+  subtitles();
+}
+
+/* ---- napisy na dole: aktualna linijka piosenki ---- */
+const LYR = ((CARD && CARD.lines) || ['Lampki lśnią, świąteczny czas,', '{f} śpiewa dziś dla was!', 'Wesołych Świąt, klienci kochani,',
+  'i przyszłym też – na was czekamy!', 'A byłym klientom? Też życzymy szczęścia!', 'Ale, nie ukrywajmy – trochę mniej chętnie!']).map(l => l.replace('{f}', FIRM));
+const HOOK = ['Wesołych Świąt, Wesołych Świąt,', `życzy ${FIRM} – Wesołych Świąt!`];
+const syl = w => /\p{L}/u.test(w) ? Math.max(1, (w.toLowerCase().match(/[aeiouyąęó]+/g) || []).length) : 0;   // sylaby ≈ grupy samogłosek
+function timing(lines, a, b, k){                        // czas startu każdego słowa: sylaby rozkładamy na wykryte w wokalu dźwięki
+  const words = lines.map(l => l.split(' ')), flat = words.flat(), tot = flat.reduce((n, w) => n + syl(w), 0) || 1;
+  const ev = (EV[k] || []).filter(e => e.t >= a && e.t < b - .15); let cum = 0, last = a;
+  const st = flat.map(w => { const n = syl(w); if (!n) return last;
+    last = ev.length >= 3 ? ev[Math.min(ev.length - 1, Math.round(cum * ev.length / tot))].t : a + .4 + (b - a - .8) * cum / tot; cum += n; return last; });
+  let i = 0; return words.map(ws => ws.map(w => ({ w, t: st[i++] })));
+}
+let KAR = null;
+function karaoke(){                                     // segmenty: każda linijka (głos solisty) + dwa przejścia refrenu
+  const seg = TIMES.map(([a, b], j) => { const p = whoSings((a + b) / 2)[0]; return LYR[j] ? { a, b, lines: timing([LYR[j]], a, b, p ? vtrack(p) : 'voc_M') } : null; }).filter(Boolean);
+  const [c0, c1] = CHORUS, m = (c0 + c1) / 2;
+  for (const [a, b] of [[c0, m], [m, c1]]) seg.push({ a, b, lines: timing(HOOK, a, b, 'voc_F') });
+  return seg;
+}
+function subtitles(){
+  if (!ready || !EV.voc_M) return; KAR = KAR || karaoke(); const t = pos();
+  const sg = KAR.find(x => t >= x.a && t < x.b); if (!sg) return;
+  const s0 = sg.lines[0][0].t - .12;                     // linijka pojawia się razem z pierwszym słowem
+  const al = Math.min(1, (t - s0) / .12, (sg.b - t) / .3); if (al <= 0) return;
+  g.save(); g.globalAlpha = al; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const lh = 34, y0 = 650 - (sg.lines.length - 1) * lh;
+  sg.lines.forEach((ws, i) => {
+    let fs = 28; const txt = ws.map(o => o.w).join(' '); g.font = `800 ${fs}px Kartki, system-ui`;
+    while (g.measureText(txt).width > 1080 && fs > 18){ fs--; g.font = `800 ${fs}px Kartki, system-ui`; }
+    const sp = g.measureText(' ').width, y = y0 + i * lh; let x = W / 2 - g.measureText(txt).width / 2;
+    ws.forEach((o, n) => { const ww = g.measureText(o.w).width, nx = ws[n + 1] ? ws[n + 1].t : Infinity;
+      const now = t >= o.t && t < nx, done = t >= nx;             // śpiewane teraz / już zaśpiewane / jeszcze nie
+      g.save(); if (now){ g.translate(x + ww / 2, y); g.scale(1.08, 1.08); g.translate(-(x + ww / 2), -y); }
+      g.lineWidth = 7; g.strokeStyle = 'rgba(10,14,35,.88)'; g.strokeText(o.w, x, y);
+      g.fillStyle = now ? '#FFD23F' : done ? '#FFB84D' : '#FFF6D6';
+      if (now){ g.shadowColor = 'rgba(255,200,60,.8)'; g.shadowBlur = 14; }
+      g.fillText(o.w, x, y); g.restore(); x += ww + sp; });
+  });
+  g.restore();
+}
+
+/* ---- pętla ---- */
+let last = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; T += dt;
+  snowStep(dt); applause();
+  if (moved > 0) moved -= dt; else { tx = Math.sin(T * .25) * .5; ty = Math.sin(T * .18) * .3; }     // bez ruchu: kamera sama lekko płynie
+  camX += (tx - camX) * Math.min(1, dt * 3); camY += (ty - camY) * Math.min(1, dt * 3);
+  // usta: póki ścieżka osoby gra – otwiera i zamyka (na każdy nowy dźwięk otwiera, przy długiej nucie i tak „śpiewa” ok. 5 razy na sekundę)
+  mix();
+  const singing = ready ? whoSings(pos()) : [];
+  const t = pos();
+  for (const p of SINGERS){
+    p.pop = Math.max(0, p.pop - dt * 3);
+    const k = p.play ? TRK[p.role] : vtrack(p), e = ready && p.on && (p.play || singing.includes(p)) ? evAt(k, t) : -1;
+    const was = p.open;
+    if (p.play){ const ch = ready && p.on && t >= CHORUS[0] && t < CHORUS[1], vk = vtrack(p), m = ch ? evAt(vk, t) : -1;   // muzyk śpiewa refren
+      p.mOpen = m >= 0 && t < EV[vk][m].end; }
+    const gra = ready && p.on && p.play && playing(k, t);   // muzyk: instrument słychać
+    if (p.role !== 'bells') p.nod = (p.nod || 0) + ((ready && p.on && (p.role !== 'keys' || gra) ? 1 : 0) - (p.nod || 0)) * Math.min(1, dt * 6);   // wszyscy kiwają się w rytm
+    if (p.role === 'bells') p.dance = (p.dance || 0) + ((gra ? 1 : 0) - (p.dance || 0)) * Math.min(1, dt * 8);
+    if (p.role === 'bells') p.open = gra ? [0, 1, 0, 2][Math.floor(t / (BEAT / 2)) % 4] : 0;   // dzwonki na każdą ósemkę, od pierwszego dźwięku
+    else if (p.role === 'keys' && gra && !(e >= 0 && t - EV[k][e].t < .6)) p.open = Math.floor(t / BEAT) % 2;   // klawisze grają równo – ręce co ćwierćnutę
+    else if (e < 0) p.open = 0;
+    else if (p.play) p.open = e % 2;                                       // klawisze: każdy nowy dźwięk = drugi kadr dłoni
+    else p.open = t < EV[k][e].end ? 1 : 0;                                // śpiewak: usta otwarte, póki trwa sylaba
+    if (p.open && !was && !p.play && Math.random() < .15) notes.push({ x: p.x + (Math.random() - .5) * 60, y: FOOT - SH + 30, t: 0, s: Math.random() < .5 ? '♪' : '♫', c: ['#FFD23F', '#fff', '#ffb3a8'][Math.floor(Math.random() * 3)] });
+  }
+  for (const q of notes){ q.t += dt; q.y -= 60 * dt; } while (notes.length && notes[0].t > 1.6) notes.shift();
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+{ $('firm').textContent = FIRM; }
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W + camX * DEPTH.stage, y = (e.clientY - r.top) / r.height * H + camY * DEPTH.stage * .5;
+  let hit = null, bd = 1e9; for (const p of SINGERS){ if (!p.box) continue; const [x0, y0, x1, y1] = p.box; if (x > x0 && x < x1 && y > y0 && y < y1){ const d = Math.abs(x - p.x); if (d < bd){ bd = d; hit = p; } } }
+  if (hit) toggle(hit);
+});
+addEventListener('keydown', e => { const k = +e.key; const o = [...SINGERS].sort((a, b) => a.x - b.x); if (k >= 1 && k <= N) toggle(o[k - 1]); });
+$('go').onclick = async () => { $('go').disabled = true; $('go').textContent = 'Stroimy głosy…'; try { await audio(); } catch (e) {} $('start').classList.add('off'); };
+if (PREVIEW){ $('start').classList.add('off'); audio().catch(() => {}); }
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

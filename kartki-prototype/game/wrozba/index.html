@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2A1440">
+<title>Wróżba od…</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#1A0D2B;font-family:Kartki,system-ui,sans-serif;color:#26397E;
+            -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  /* scena 1280×720 skalowana w całości (canvas + nakładki HTML) – fit() */
+  #stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;overflow:hidden;background:#1A0D2B}
+  #c{position:absolute;left:0;top:0;width:1280px;height:720px;cursor:pointer}
+  .off{display:none!important}
+
+  /* przyciski jak w serwisie */
+  .btn{border:0;cursor:pointer;font:800 26px/1 Kartki,system-ui,sans-serif;padding:18px 34px 13px;border-radius:999px;color:#fff;
+       background:linear-gradient(#ff6a4d,#e0392c 55%,#cc2f25);box-shadow:0 8px 0 #9d2219,0 14px 24px -8px rgba(0,0,0,.5);
+       transition:transform .08s,box-shadow .08s;white-space:nowrap}
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #9d2219,0 8px 16px -8px rgba(0,0,0,.5)}
+  .btn.light{background:linear-gradient(#fffdf2,#FFF6D6);color:#26397E;box-shadow:0 8px 0 #c9b77a,0 14px 24px -8px rgba(0,0,0,.45)}
+  .btn.light:active{box-shadow:0 4px 0 #c9b77a,0 8px 16px -8px rgba(0,0,0,.45)}
+  .btn.small{font-size:22px;padding:14px 26px 10px}
+
+  /* okna start / koniec: .ov + .box jak w walka */
+  .ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(10,24,60,.45)}
+  #start .box{background:#FFF6D6 url(assets/card_h.jpg) center/108% 112% no-repeat;padding:34px 60px 40px;width:680px}
+  #start .orn{color:#E5B84A;font-size:26px;letter-spacing:8px;margin:-2px 0 6px}
+  .box{background:#FFF6D6;border-radius:28px;box-shadow:0 24px 60px rgba(0,0,30,.45);text-align:center;padding:30px 44px 34px;width:640px;box-sizing:border-box}
+  #start .por{width:132px;height:132px;border-radius:50%;object-fit:cover;background:#3b1d55;border:5px solid #FFC800;
+              box-shadow:0 0 0 4px #fff,0 0 34px 6px rgba(255,200,0,.55);margin:-96px auto 10px;display:block}
+  #start h1{margin:0 0 10px;font-weight:800;font-size:36px;line-height:1.15;color:#D8342B}
+  #start p{margin:0 0 24px;font-size:22px;font-weight:600}
+  #loading{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;font-size:70px;background:#1A0D2B}
+  #loading span{animation:pulse 1s ease-in-out infinite alternate}
+  @keyframes pulse{from{transform:scale(.85);opacity:.6}to{transform:scale(1.1);opacity:1}}
+
+  /* HUD */
+  #prog{position:absolute;top:14px;left:72px;z-index:3;background:rgba(255,246,214,.95);border-radius:999px;
+        padding:7px 18px 3px;font-weight:800;font-size:22px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  #prog i{display:inline-block;width:14px;height:14px;border-radius:50%;background:#d9cba0}
+  #prog i.on{background:#D8342B}#prog i.done{background:#FFC800}
+  #mute{position:absolute;top:12px;right:10px;z-index:6;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,246,214,.92);
+        font-size:26px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+
+  /* dymek wróżki */
+  #bubble{position:absolute;left:812px;top:84px;width:420px;z-index:3;background:#fff;border-radius:30px;padding:20px 26px 15px;box-sizing:border-box;
+          font-size:27px;font-weight:700;line-height:1.25;color:#26397E;box-shadow:0 0 0 4px #E5B84A,0 12px 30px rgba(0,0,0,.4);
+          transform-origin:0 60%;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+  #bubble::before{content:"";position:absolute;left:-33px;top:56px;border:20px solid transparent;border-right:36px solid #E5B84A;border-left:0}
+  #bubble::after{content:"";position:absolute;left:-26px;top:59px;border:17px solid transparent;border-right:30px solid #fff;border-left:0}
+  #bubble.hide{transform:scale(.3);opacity:0}
+
+  /* wróżba */
+  #panel{position:absolute;left:28px;top:76px;width:470px;z-index:3;background:#FFF6D6;border-radius:28px;padding:20px 26px 22px;box-sizing:border-box;
+         box-shadow:0 0 0 4px #FFC800,0 0 0 8px #fff3,0 18px 40px rgba(0,0,0,.45);transition:transform .4s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+  #panel.hide{transform:translateY(20px) scale(.85);opacity:0;pointer-events:none}
+  #panel .hd{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:#D8342B;margin-bottom:6px}
+  #panel .hd .ic{font-size:30px}
+  #panel .tx{font-size:27px;font-weight:600;line-height:1.28;color:#26397E}
+  #panel canvas{float:right;width:96px;height:96px;margin:-4px -6px 4px 10px}
+  #panel .row{text-align:right;margin-top:14px;clear:both}
+
+  /* kartka końcowa */
+  #final{background:rgba(10,24,60,.55);flex-direction:column;gap:22px}
+  .fcard{position:relative;width:1150px;height:580px;box-sizing:border-box;background:#FFF6D6;border-radius:30px;display:grid;
+         grid-template-columns:318px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0 26px;padding:26px 30px 16px;
+         box-shadow:0 24px 60px rgba(0,0,30,.55);
+         background-image:radial-gradient(circle at 12% 10%,rgba(255,200,0,.18),transparent 30%),radial-gradient(circle at 92% 90%,rgba(216,52,43,.12),transparent 35%)}
+  .fcard::before{content:"";position:absolute;inset:10px;border:3px solid #E5B84A;border-radius:22px;pointer-events:none}
+  .fcard::after{content:"";position:absolute;inset:16px;border:1.5px solid #E5B84A;border-radius:17px;pointer-events:none;opacity:.7}
+  .fleft{min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 6px;
+         background:radial-gradient(circle at 20% 15%,rgba(255,226,122,.9) 0 1.5px,transparent 2.5px) 0 0/46px 52px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.7) 0 1px,transparent 2px) 0 0/38px 44px,radial-gradient(ellipse at 50% 30%,#5a3290,#26397E 75%);box-shadow:inset 0 0 0 3px #E5B84A;border-radius:22px;color:#FFF6D6;position:relative;z-index:1}
+  .fleft img{width:172px;height:172px;border-radius:50%;object-fit:cover;border:5px solid #FFC800;box-shadow:0 0 0 4px #fff,0 0 30px 6px rgba(255,200,0,.5);background:#4b2a6e}
+  .fsig{margin-top:14px;font-size:22px;font-weight:800;line-height:1.2;color:#FFE27A}
+  .fmsg{margin-top:12px;font-size:20px;font-weight:600;line-height:1.3;font-style:italic;padding:0 10px}
+  .fright{display:flex;flex-direction:column;position:relative;z-index:1;min-width:0;min-height:0}
+  .forn{color:#E5B84A;font-size:28px;letter-spacing:6px;text-align:center;line-height:1}
+  .fright h2{margin:2px 0 10px;text-align:center;font-weight:800;font-size:44px;line-height:1;color:#D8342B}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
+  .ftile{overflow:hidden;min-height:0;background:#fff;border-radius:18px;padding:12px 16px 10px;box-shadow:0 3px 0 #ead9a6;display:flex;flex-direction:column}
+  .ftile .h{font-weight:800;font-size:18px;color:#D8342B;display:flex;gap:8px;align-items:center}
+  .ftile .h span{font-size:22px}
+  .ftile .t{font-size:24px;font-weight:600;line-height:1.27;margin-top:4px}
+  .ffoot{grid-column:1/3;text-align:center;padding-top:10px;position:relative;z-index:1}
+  .ffoot b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+  .ffoot small{display:block;font-size:13px;opacity:.7;margin-top:3px}
+  #panel .hd .ic img{width:52px;height:52px;display:block}
+  .ftile .h span img{width:30px;height:30px;display:block}
+  .fcard.art{background:#FFF6D6 url(assets/card_h.jpg) center/105% 108% no-repeat;padding:40px 58px 36px}
+  .fcard.art::before,.fcard.art::after{display:none}
+  .fbtns{display:flex;gap:18px;align-items:center}
+
+  #rotate{display:none;position:fixed;inset:0;z-index:20;background:#2A1440;color:#FFF6D6;align-items:center;justify-content:center;text-align:center;font-size:26px;font-weight:800;padding:30px}
+  @media (orientation:portrait) and (max-width:700px){ #rotate{display:flex} }
+  html.preview #mute, html.preview .row, html.preview .fbtns, html.preview #start{display:none!important}
+  html.preview #c{cursor:default}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="1280" height="720"></canvas>
+  <div id="prog" class="off"></div>
+  <div id="bubble" class="hide"></div>
+  <div id="panel" class="hide"><canvas id="shapeIc" width="192" height="192"></canvas><div class="hd"><span class="ic"></span><span class="nm"></span></div>
+    <div class="tx"></div><div class="row"><button class="btn small" id="nextBtn" type="button"></button></div></div>
+  <button id="mute" type="button" aria-label="Muzyka">🔊</button>
+  <div id="start" class="ov off"><div class="box">
+    <img class="por" id="startPor" alt="">
+    <div class="orn">✦ ✧ ✦</div><h1 id="startH"></h1><p id="startP"></p>
+    <button class="btn" id="startBtn" type="button"></button>
+  </div></div>
+  <div id="final" class="ov off">
+    <div class="fcard">
+      <div class="fleft"><img id="fPor" alt=""><div class="fsig" id="fSig"></div><div class="fmsg" id="fMsg"></div></div>
+      <div class="fright"><div class="forn" id="fOrn"></div><h2 id="fTitle"></h2><div class="fgrid" id="fGrid"></div></div>
+      <div class="ffoot"><b id="fClose"></b><small id="fSmall"></small></div>
+    </div>
+    <div class="fbtns">
+      <button class="btn" id="revengeBtn" type="button"></button>
+      <button class="btn light" id="saveBtn" type="button"></button>
+      <button class="btn light" id="shareBtn" type="button"></button>
+    </div>
+  </div>
+  <div id="loading"><span>🔮</span></div>
+  <script>// otwarte podwójnym kliknięciem (file://): przeglądarka nie pozwala wyciąć zieleni z obrazków, więc zamiast pustego ekranu – wskazówka
+  if (location.protocol === 'file:') document.getElementById('loading').innerHTML = '<div style="font-size:26px;color:#FFF6D6;text-align:center;line-height:1.5;padding:40px">🔮<br>Gra działa tylko przez serwer.<br>Uruchom <b>START</b> z paczki albo w folderze <b>game</b> wpisz<br><code>python3 -m http.server 8000</code><br>i otwórz <b>http://localhost:8000/wrozba/index.html</b></div>';</script>
+</div>
+<div id="rotate"></div>
+
+<script>{ const c = new URLSearchParams(location.search).get('card');      // kartka zrobiona na stronie: ?card=<id> -> window.CARD
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+'use strict';
+/* =====================================================================================
+   TEKSTY GRY – wszystkie w jednym miejscu (zatwierdzone, z wrozba/TRESCI.md; nie zmieniać słów).
+   Zmienne: {Nadawca} – imię nadawcy, {Imię} – imię odbiorcy, {rok} – rok w wersji noworocznej.
+   ===================================================================================== */
+const TEXT = {
+  headers: [
+    '{Nadawca} wysyła Ci wróżbę! Wróżka już grzeje kulę.',
+    'Uwaga, {Imię}! {Nadawca} już wie, co Cię czeka… i nie może się powstrzymać.',
+    'Wróżka {Nadawca} przyjmuje bez kolejki. Tylko dziś, tylko dla Ciebie.',
+    '{Nadawca} uruchamia szklaną kulę! Sprawdźmy, co tam dla Ciebie widać.',
+    'Wróży dla Ciebie: {Nadawca}. Gwarancji nie dajemy, ale humor gwarantowany.',
+    '{Imię}, przyszłość ma dla Ciebie wiadomość. {Nadawca} zna szczegóły!',
+  ],
+  headersNY: ['{Nadawca} już wie, co przyniesie Ci {rok}! Wróżka już rozlewa szampana.'],
+  subtitle: '4 wróżby, 1 minuta, 0 zobowiązań.',
+  startBtn: 'Wchodzę do wróżki',
+  // podpowiedzi wiadomości – dla formularza tworzenia kartki (w grze: tylko w trybie demo)
+  messageHints: [
+    'Bo zasługujesz na same dobre wieści.',
+    'Bo z Tobą każdy dzień jest trochę lepszy.',
+    'Bo wiem, że lubisz zajrzeć w przyszłość 😉',
+    'Żeby ten rok był Twój.',
+    'Bo czas się razem pośmiać.',
+    'Bo kawa z Tobą to najlepsza wróżba.',
+    'Bez okazji. Po prostu o Tobie myślę.',
+    'Bo horoskopy w gazecie są nudne, a ja nie.',
+    'Bo wróżka w telewizji nie zna Cię tak dobrze jak ja.',
+    'Bo kula była w promocji, a szkoda, żeby się kurzyła.',
+    'Bo czas sprawdzić, czy mam dar. Ty mi powiesz.',
+    'Bo przyszłość jest lepsza niż wiadomości w telewizji.',
+    'Bo tarot nie przyjmuje w niedzielę, a ja tak.',
+    'Bo ktoś musi wiedzieć pierwszy. I niech to będę ja!',
+    'Bo zgadywanie przyszłości to moje nowe hobby. Od Ciebie zaczynam karierę!',
+  ],
+  // kolejność sfer = kolejność w grze i w polu picks
+  spheres: [
+    { prop: 'kula',  icon: '❤️', name: 'Miłość i relacje',        hint: 'Dotknij kuli' },
+    { prop: 'karta', icon: '💰', name: 'Pieniądze',               hint: 'Wybierz kartę' },
+    { prop: 'wosk',  icon: '✨', name: 'Radość i energia',        hint: 'Dotknij świecy' },
+    { prop: 'fusy',  icon: '✈️', name: 'Podróże i niespodzianki', hint: 'Dotknij filiżanki' },
+  ],
+  fortunes: {
+    'ogolna': [
+      [ 'Ktoś powie „nie chcę frytek” i naprawdę nie tknie Twoich. Kula nie widziała takiego dowodu miłości od lat.',
+        'W Twoim życiu pojawi się ktoś, kto na pytanie „co jemy?” będzie mieć konkretną odpowiedź. Trzymaj się tej osoby.',
+        'Ktoś bliski przyzna Ci rację bez użycia słowa „ale”. Gwiazdy już szykują się na to wyjątkowe wydarzenie.',
+        'Ktoś będzie patrzeć na Ciebie tak, jak patrzy się na ostatni kawałek sernika. Z nieukrywanym zachwytem.',
+        'Na rodzinnej grupie uda się ustalić termin spotkania. W mniej niż 147 wiadomościach!',
+        'Usłyszysz magiczne słowa: „Ty odpoczywaj, ja pozmywam”. Kula potwierdza, że to nie sen.',
+        'Ktoś pokocha Twoje poczucie humoru tak bardzo, że zaśmieje się nawet z żartu opowiedzianego trzeci raz.',
+        'Twoje „nic nie przynoś” zostanie całkowicie zignorowane. Kula wyraźnie widzi ciasto.',
+        'Ktoś bliski zapamięta, jaką kawę pijesz. Nawet rodzaj mleka. To już naprawdę poważna relacja.',
+        'Czeka Cię spotkanie, które miało trwać pół godziny, a skończy się po pięciu godzinach. I to będzie zdecydowanie za krótko.' ],
+      [ 'Na Twoim koncie pojawi się kwota z wieloma zerami. Karta nie chce zdradzić, po której stronie przecinka.',
+        'Czeka Cię spektakularny zwrot z inwestycji w starą kurtkę. W kieszeni znajdziesz 50 złotych.',
+        'Twoja karta płatnicza przeżyje wyprzedaż w doskonałej kondycji. W banku będą o tym opowiadać latami.',
+        'Odkryjesz dochód pasywny. Będziesz spokojnie siedzieć, a ktoś odda Ci pieniądze, o których już nie pamiętasz.',
+        'Zainwestujesz w coś, co przyniesie natychmiastowy zwrot w postaci szczęścia. Karta podejrzewa pizzę.',
+        'Czeka Cię przypływ gotówki. Wróżka nie wyklucza nawet całego oceanu.',
+        'Kupisz coś w wyjątkowo dobrej cenie. O swoim sukcesie finansowym będziesz opowiadać każdemu, kto zechce słuchać.',
+        'Dostaniesz powiadomienie z banku, które wywoła uśmiech. I nie będzie to życzenie urodzinowe.',
+        'Twoje pieniądze zaczną się rozmnażać. Wróżka zaleca zapewnić im spokojne miejsce na koncie.',
+        'Czeka Cię dzień, w którym na pytanie „ile płacę?” zareagujesz radosnym „TYLKO TYLE?!”.' ],
+      [ 'Wosk przybrał kształt kanapy. Czeka Cię wielka kariera w odpoczynku wyczynowym.',
+        'Obudzisz się przed budzikiem, spojrzysz na zegarek i przypomnisz sobie, że nie musisz wstawać. Absolutny luksus!',
+        'Odkryjesz nowe hobby, które nie wymaga żadnego sprzętu. Oczywiście kupisz do niego sprzęt.',
+        'Twoja kawa zostanie wypita, zanim wystygnie. Wosk sugeruje, że nadchodzi wyjątkowo dobry dzień.',
+        'Zaśpiewasz ulubioną piosenkę tak oryginalnie, że nawet Shazam się podda.',
+        'Twoja lista rzeczy do zrobienia będzie miała tylko jeden punkt: nie robić absolutnie nic.',
+        'Czeka Cię spontaniczny występ taneczny w kuchni. Lodówka będzie zachwycona.',
+        'Zaśmiejesz się tak bardzo, że nie uda Ci się dokończyć opowiadanej historii. I to będzie najlepsza część tej historii.',
+        'Odkryjesz, że odwołane plany potrafią być równie ekscytujące jak udane plany. Koc już czeka.',
+        'Zrobisz coś kompletnie nieproduktywnego i będzie to najbardziej udana rzecz całego dnia.' ],
+      [ 'Fusy widzą daleką podróż. Bardzo daleką. Nawet od obowiązków.',
+        'Twoja walizka wyjedzie na lotnisku jako pierwsza. Pozostali pasażerowie będą patrzeć z niedowierzaniem.',
+        'Nawigacja powie „jesteś na miejscu” i naprawdę będziesz na miejscu. Fusy przewidują przełom technologiczny.',
+        'Ktoś zaproponuje spontaniczny wyjazd. Padnie „jedziemy!”, zamiast tradycyjnego „musimy się kiedyś zgadać”.',
+        'Fusy pokazują coś okrągłego. Może globus, może pizzę we Włoszech. Wróżka obstawia pizzę we Włoszech.',
+        'Trafisz do miejsca tak pięknego, że przez całe siedem minut zapomnisz o robieniu zdjęć.',
+        'Zgubisz drogę i przypadkiem odkryjesz miejsce, do którego potem będziesz wysyłać wszystkich znajomych.',
+        'Fusy widzą kota, który pozwoli Ci się pogłaskać. Bez wcześniejszej rozmowy kwalifikacyjnej.',
+        'Spakujesz walizkę i zamkniesz ją bez siadania na niej. Fusy widzą nawet wolne miejsce na pamiątki.',
+        'Trafisz do restauracji, w której jedzenie wygląda jeszcze lepiej niż na zdjęciach. Wróżka prosi o adres.' ],
+    ],
+    'nowy-rok': [
+      [ 'W {rok} spotkasz bratnią duszę, która będzie chciała wychodzić z imprezy dokładnie o tej samej porze co Ty.',
+        'W {rok} ktoś zrobi Ci zdjęcie, po którym nie powiesz „dobra, jeszcze raz”. Kula przewiduje cud.',
+        'W nadchodzącym roku ktoś odda Ci ostatni kawałek pizzy. Nie lekceważ tak wielkiego wyznania miłości.',
+        'W {rok} usłyszysz „mam już dla Ciebie prezent”. I to kilka dni przed okazją, a nie kilka dni po.',
+        'W {rok} osoba, która zwykle wybiera film przez godzinę, zrobi to w minutę. Nastąpi przełom w relacjach.',
+        'Układ planet sprzyja przytulaniu, wspólnemu leniuchowaniu i bardzo długim spotkaniom przy jedzeniu.' ],
+      [ 'Rok {rok} upłynie pod znakiem obfitości. Wróżka widzi szczególnie korzystny układ pieniędzy, promocji i darmowej dostawy.',
+        'W {rok} trafisz na promocję na coś, czego naprawdę potrzebujesz. Karta ogłasza wydarzenie stulecia.',
+        'W nadchodzącym roku Twoje saldo zaskoczy Cię po weekendzie. Tym razem pozytywnie!',
+        'W {rok} odkryjesz tajemnicę bogactwa. Wróżka też chciałaby ją poznać, więc koniecznie daj znać.',
+        'Gwiazdy przewidują wzrost Twojej wartości rynkowej. Wróżka zaleca nie sprzedawać się tanio.',
+        'W {rok} wykonasz niezwykle korzystną operację finansową: ktoś inny zapłaci za obiad.' ],
+      [ 'W {rok} uda Ci się zrealizować najważniejsze postanowienie noworoczne: nie przejmować się pozostałymi.',
+        'Rok {rok} przyniesie Ci wewnętrzny spokój, zewnętrzny koc i święty spokój od powiadomień.',
+        'W {rok} przetańczysz imprezę tak dobrze, że ktoś zapyta o nazwę tego stylu. Trzeba będzie ją wymyślić.',
+        'Pewnego dnia w {rok} poniedziałek będzie równie przyjemny jak sobota. Nie zgłaszaj tej pomyłki.',
+        'Twój talent do odpoczywania osiągnie w {rok} poziom profesjonalny. Wosk przewiduje liczne sukcesy na kanapie.',
+        'W {rok} przynajmniej raz zrobisz wszystko przed terminem. Wróżka również jest zaskoczona.' ],
+      [ 'W {rok} odwiedzisz miejsce, w którym największym problemem będzie wybór smaku lodów.',
+        'Fusy widzą egzotyczny krajobraz, błękitną wodę i Twój telefon w trybie „nie przeszkadzać”. Piękna wizja!',
+        'W {rok} trafisz do hotelu, który w rzeczywistości wygląda lepiej niż na zdjęciach. Fusy są w szoku.',
+        'W {rok} dostaniesz pokój z widokiem. I nie będzie to widok na agregat klimatyzacji.',
+        'Z wakacji w {rok} przywieziesz 250 zdjęć tej samej palmy. Każde będzie absolutnie niezbędne.',
+        'Gwiazdy przewidują dalekie podróże. Merkury może być w retrogradacji, ale Twój pociąg będzie punktualny.' ],
+    ],
+  },
+  // kształt wosku / fusów przypisany do wróżby (indeks jak w liście wyżej)
+  shapes: {
+    'ogolna':   { wosk: ['kanapa','budzik','rozblysk','filizanka','nuta','kanapa','nuta','rozblysk','kanapa','rozblysk'],
+                  fusy: ['walizka','walizka','pinezka','walizka','pizza','rozblysk','pinezka','kot','walizka','pizza'] },
+    'nowy-rok': { wosk: ['rozblysk','kanapa','nuta','rozblysk','kanapa','budzik'],
+                  fusy: ['rozblysk','palma','rozblysk','rozblysk','palma','walizka'] },
+  },
+  reactions: {
+    uni: [ 'Oho! Nawet dla mnie to niespodzianka!', 'Gwiazdy potwierdzają. Dwukrotnie.', 'Takiej wróżby to nawet sobie zazdroszczę.',
+           'Proszę bardzo. I to bez faktury!', 'Nie mnie dziękuj. Dziękuj kosmosowi.', 'O matko, ale Ci się trafiło!',
+           'Normalnie za takie wróżby biorę więcej.', 'Reklamacje przyjmuje Merkury.', 'Chwileczkę… Tak, dobrze widzę!',
+           'Wszechświat ma dziś wyjątkowo dobry humor.', 'Zapisz sobie. Ja jutro mogę już nie pamiętać.', 'Gdyby ktoś pytał, mam dar od urodzenia.' ],
+    kula:  [ 'Kula nie kłamie. Czasami tylko koloryzuje.', 'Kula mówi, że należy Ci się jeszcze deser.', 'Kula dawno tak nie świeciła.' ],
+    karta: [ 'Ta karta rzadko wychodzi. Chyba Cię lubi.', 'Dobra ręka! Do kart i do życia.', 'Talia jest dziś wyjątkowo hojna.' ],
+    wosk:  [ 'Wosk się nie myli. Najwyżej trochę kapie.', 'Taki kształt to rzadkość. Szczegóły objęte tajemnicą wróżbiarską.', 'Wosk zastygł z zachwytu.' ],
+    fusy:  [ 'Fusy mówią jasno. Jak na fusy.', 'Całe szczęście, że ktoś nie dopił tej kawy.', 'Fusy rzadko są tak optymistyczne.' ],
+  },
+  final: {
+    ornament: '✦ ✧ ✦',
+    title: 'Twoje wróżby',
+    titleNY: 'Twoje wróżby na {rok}',
+    signature: 'Wróży dla Ciebie: {Nadawca} 🔮',
+    closing: 'Wróżby wykonano z najwyższą starannością i minimalną znajomością przyszłości.',
+    small: 'Wróżby są dla zabawy. Postać wygenerowana z pomocą AI.',
+  },
+  buttons: { next: 'Dalej ▶', toCard: 'Moja kartka ✦', revenge: 'Teraz Ty mi wywróż!', save: 'Zapisz kartkę', share: 'Wyślij własną wróżbę' },
+  progress: '{n} z 4',
+  rotate: 'Obróć telefon poziomo 🔄',
+  fileName: 'wrozba-od-{Nadawca}.png',
+};
+
+/* =====================================================================================
+   USTAWIENIA – postać wróżki i adresy (do podmiany przy podpięciu generatora)
+   ===================================================================================== */
+const CONFIG = {
+  // poza wróżki z generatora; gdy pliku nie ma, gra bierze zastępstwo z assets/
+  characterSrc: card => card && card.senderCard ? '../cards/' + card.senderCard + '/wrozba/fortune_idle.png' : null,
+  fallbackSrc: 'assets/fortune_idle.png',
+  // ZASTĘPSTWO: poza wróżki Marty wygenerowana w Magnific według zamówienia fortune_idle (README)
+  fallbackCrop: { x: 0, y: 0, w: 1, h: 1 },
+  realCrop: { x: 0, y: 0, w: 1, h: 1 },
+  // portret na start i kartkę: wycinek z gotowej postaci (ułamki szerokości/wysokości)
+  portraitCrop: { x: .245, y: .01, w: .51, h: .5 },   // y < 0 = kadr nad obrazkiem (górna krawędź pozy znika łagodnie)
+  // postać na scenie: wysokość w px (ekran 1280×720), środek x, górna krawędź y
+  charH: 462, charX: 640, charY: -11,   // czubek chusty ok. y 18; dół przedramion (dół pozy) chowa się za tylną krawędzią blatu (y ≈ 440)
+  // „Teraz Ty mi wywróż!” – nowa kartka, w której dotychczasowy nadawca jest odbiorcą
+  revengeUrl: (sender) => '/?game=wrozba&recipient=' + encodeURIComponent(sender),
+  // „Wyślij własną wróżbę” – nowa kartka dla kogokolwiek
+  ownUrl: () => '/?game=wrozba',
+  music: 'assets/music.mp3',
+};
+
+/* ---------------- dane kartki ---------------- */
+const QS = new URLSearchParams(location.search);
+const PREVIEW = QS.has('preview');
+if (PREVIEW) document.documentElement.classList.add('preview');
+const CARD = window.CARD && window.CARD.game === 'wrozba' ? window.CARD : null;
+const VERSION = (CARD ? CARD.version : QS.get('v')) === 'nowy-rok' ? 'nowy-rok' : 'ogolna';
+const NY = VERSION === 'nowy-rok';
+const YEAR = (CARD && +CARD.year) || +QS.get('year') || (() => { const d = new Date(); return d.getFullYear() + (d.getMonth() >= 9 ? 1 : 0); })();
+const SENDER = (CARD && CARD.sender) || 'Marta';
+const RECIPIENT = (CARD && CARD.recipient) || 'Kasia';
+const rnd = n => Math.floor(Math.random() * n);
+const pickOf = a => a[rnd(a.length)];
+let MESSAGE = CARD ? (CARD.message || '') : pickOf(TEXT.messageHints);
+const FORT = TEXT.fortunes[VERSION];
+function validPicks(p){ return Array.isArray(p) && p.length === 4 && p.every((v, i) => Number.isInteger(v) && v >= 0 && v < FORT[i].length); }
+let PICKS = CARD && validPicks(CARD.picks) ? CARD.picks.slice() : FORT.map(l => rnd(l.length));
+const fill = s => String(s).replace(/\{Nadawca\}/g, SENDER).replace(/\{Imię\}/g, RECIPIENT).replace(/\{rok\}/g, YEAR);
+const fortuneText = k => fill(FORT[k][PICKS[k]]);
+const shapeOf = k => k === 2 ? TEXT.shapes[VERSION].wosk[PICKS[2]] : k === 3 ? TEXT.shapes[VERSION].fusy[PICKS[3]] : null;
+
+/* ---------------- canvas, skalowanie ---------------- */
+const W = 1280, H = 720;
+const stage = document.getElementById('stage'), cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let Q = 1;
+function fit(){
+  const vw = document.documentElement.clientWidth || innerWidth, vh = (window.visualViewport ? visualViewport.height : 0) || innerHeight;
+  const s = PREVIEW ? Math.max(vw / W, vh / H) : Math.min(vw / W, vh / H);
+  stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  const q = Math.min(2, Math.max(1, Math.round(s * (devicePixelRatio || 1) * 4) / 4));
+  if (q !== Q || cv.width !== W * q){ Q = q; cv.width = W * q; cv.height = H * q; }
+}
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit(); setTimeout(fit, 300);
+
+/* ---------------- pomocnicze ---------------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeO = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeIO = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function star(c, x, y, r1, r2, n, rot = 0){ c.beginPath(); for (let i = 0; i < n * 2; i++){ const r = i % 2 ? r2 : r1, a = rot + i * Math.PI / n - Math.PI / 2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); }
+function wrap(c, text, maxW){
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words){ const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line); return lines;
+}
+function loadImg(src){ return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+
+/* =====================================================================================
+   KSZTAŁTY WOSKU I FUSÓW (zastępcze rysunki; docelowo PNG z generatora)
+   rysowane w kwadracie -1..1, kolor główny c, detal c2
+   ===================================================================================== */
+const SHAPES = {
+  kanapa(c, f, d){ c.fillStyle = f; rr(c, -.8, -.55, 1.6, .65, .2); c.fill(); rr(c, -1, -.1, 2, .5, .18); c.fill();
+    rr(c, -1.05, -.3, .32, .75, .14); c.fill(); rr(c, .73, -.3, .32, .75, .14); c.fill(); c.fillRect(-.85, .38, .14, .25); c.fillRect(.71, .38, .14, .25);
+    c.strokeStyle = d; c.lineWidth = .06; c.beginPath(); c.moveTo(0, -.5); c.lineTo(0, .05); c.stroke(); },
+  budzik(c, f, d){ c.fillStyle = f; c.beginPath(); c.arc(0, .12, .68, 0, 7); c.fill(); c.beginPath(); c.arc(-.55, -.62, .26, 0, 7); c.fill(); c.beginPath(); c.arc(.55, -.62, .26, 0, 7); c.fill();
+    c.fillRect(-.6, .65, .16, .3); c.fillRect(.44, .65, .16, .3); c.fillStyle = d; c.beginPath(); c.arc(0, .12, .5, 0, 7); c.fill();
+    c.strokeStyle = f; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, .12); c.lineTo(0, -.24); c.moveTo(0, .12); c.lineTo(.26, .24); c.stroke(); },
+  filizanka(c, f, d){ c.fillStyle = f; c.beginPath(); c.moveTo(-.75, -.35); c.lineTo(.6, -.35); c.quadraticCurveTo(.55, .55, -.07, .55); c.quadraticCurveTo(-.7, .55, -.75, -.35); c.fill();
+    c.strokeStyle = f; c.lineWidth = .16; c.beginPath(); c.arc(.68, -.02, .24, -1.4, 1.4); c.stroke(); c.beginPath(); c.ellipse(-.07, .66, .95, .16, 0, 0, 7); c.fill();
+    c.strokeStyle = f; c.lineWidth = .08; c.lineCap = 'round'; for (const x of [-.35, 0, .3]){ c.beginPath(); c.moveTo(x, -.55); c.quadraticCurveTo(x + .15, -.75, x, -.95); c.stroke(); } },
+  nuta(c, f){ c.fillStyle = f; c.save(); c.translate(-.28, .58); c.rotate(-.45); c.beginPath(); c.ellipse(0, 0, .38, .27, 0, 0, 7); c.fill(); c.restore();
+    c.fillRect(.02, -.9, .14, 1.48); c.beginPath(); c.moveTo(.16, -.9); c.quadraticCurveTo(.75, -.6, .55, -.05); c.quadraticCurveTo(.6, -.45, .16, -.55); c.fill(); },
+  walizka(c, f, d){ c.fillStyle = f; rr(c, -.9, -.35, 1.8, 1.15, .18); c.fill(); c.strokeStyle = f; c.lineWidth = .14; rr(c, -.3, -.68, .6, .4, .12); c.stroke();
+    c.fillStyle = d; c.fillRect(-.55, -.3, .12, 1.05); c.fillRect(.43, -.3, .12, 1.05); },
+  pinezka(c, f, d){ c.fillStyle = f; c.beginPath(); c.arc(0, -.3, .6, Math.PI * .82, Math.PI * .18); c.lineTo(0, .98); c.closePath(); c.fill(); c.fillStyle = d; c.beginPath(); c.arc(0, -.3, .24, 0, 7); c.fill(); },
+  pizza(c, f, d){ c.fillStyle = f; c.beginPath(); c.moveTo(0, .95); c.lineTo(-.85, -.5); c.quadraticCurveTo(0, -.95, .85, -.5); c.closePath(); c.fill();
+    c.fillStyle = d; for (const [x, y] of [[-.3, -.35], [.3, -.3], [0, .1], [-.05, .5], [.38, .05]]){ c.beginPath(); c.arc(x, y, .12, 0, 7); c.fill(); }
+    c.strokeStyle = d; c.lineWidth = .07; c.beginPath(); c.moveTo(-.72, -.44); c.quadraticCurveTo(0, -.8, .72, -.44); c.stroke(); },
+  kot(c, f){ c.fillStyle = f; c.beginPath(); c.ellipse(0, .4, .55, .55, 0, 0, 7); c.fill(); c.beginPath(); c.arc(0, -.35, .4, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-.38, -.5); c.lineTo(-.32, -.95); c.lineTo(-.05, -.7); c.fill(); c.beginPath(); c.moveTo(.38, -.5); c.lineTo(.32, -.95); c.lineTo(.05, -.7); c.fill();
+    c.strokeStyle = f; c.lineWidth = .17; c.lineCap = 'round'; c.beginPath(); c.moveTo(.45, .75); c.quadraticCurveTo(1.05, .7, .85, .05); c.stroke(); },
+  palma(c, f){ c.strokeStyle = f; c.lineCap = 'round'; c.lineWidth = .2; c.beginPath(); c.moveTo(-.1, 1); c.quadraticCurveTo(-.05, .2, .15, -.45); c.stroke(); c.fillStyle = f;
+    for (const a of [-2.7, -2.1, -1.5, -.9, -.35]){ c.save(); c.translate(.15, -.5); c.rotate(a); c.beginPath(); c.ellipse(.42, 0, .45, .13, 0, 0, 7); c.fill(); c.restore(); }
+    c.beginPath(); c.arc(.05, -.35, .1, 0, 7); c.arc(.25, -.32, .1, 0, 7); c.fill(); },
+  rozblysk(c, f){ c.fillStyle = f; star(c, 0, 0, 1, .32, 8); c.fill(); star(c, .68, -.68, .25, .08, 4); c.fill(); star(c, -.7, .6, .2, .07, 4); c.fill(); },
+};
+function drawShape(c, name, x, y, s, f, d, a = 1){
+  const set = ART.wosk && (f === '#fff0b8' ? ART.wosk : ART.fusy), im = set && set[name];
+  if (im){ const k = 2.1 * s / Math.max(im.width, im.height); c.save(); c.globalAlpha *= a; c.drawImage(im, x - im.width * k / 2, y - im.height * k / 2, im.width * k, im.height * k); c.restore(); return; }
+  if (!SHAPES[name]) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(s, s); SHAPES[name](c, f, d); c.restore(); }
+
+/* =====================================================================================
+   POSTAĆ: wczytanie, wycięcie zieleni, kadr od pasa w górę, zastępczy strój wróżki
+   ===================================================================================== */
+let CHAR = null, PORTRAIT = null;
+function keyGreen(img){
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  try {
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4){
+      const r = p[i], g = p[i + 1], b = p[i + 2], m = Math.max(r, b), ex = g - m;
+      if (g > 40 && g > m * 1.7) p[i + 3] = 0;                     // także ciemna zieleń (cień)
+      else if (ex > 12){ p[i + 3] = Math.round(p[i + 3] * clamp(1 - (ex - 12) / 55)); p[i + 1] = m; }   // zieleń -> przezroczystość, brzegi bez zielonej poświaty
+    }
+    x.putImageData(d, 0, 0);
+  } catch (e) {}
+  return c;
+}
+async function buildCharacter(){
+  let real = true, img = await loadImg(CONFIG.characterSrc(CARD));
+  if (!img){ real = false; img = await loadImg(CONFIG.fallbackSrc); }
+  if (!img) return;
+  const keyed = keyGreen(img), cr = real ? CONFIG.realCrop : CONFIG.fallbackCrop;
+  const sx = cr.x * keyed.width, sy = cr.y * keyed.height, sw = cr.w * keyed.width, sh = cr.h * keyed.height;
+  const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh); const x = c.getContext('2d');
+  x.drawImage(keyed, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  CHAR = c;
+  const pc = CONFIG.portraitCrop, p = document.createElement('canvas'), ps = 360; p.width = p.height = ps; const px = p.getContext('2d');
+  const g = px.createRadialGradient(ps / 2, ps * .45, 10, ps / 2, ps / 2, ps * .7); g.addColorStop(0, '#7a4bb0'); g.addColorStop(1, '#2c1550');
+  px.fillStyle = g; px.fillRect(0, 0, ps, ps);
+  const cw = pc.w * c.width, ch = pc.h * c.height, side = Math.max(cw, ch), k = ps / side;
+  // postać na osobnej warstwie: gdy kadr zaczyna się nad obrazkiem (y < 0), górna krawędź pozy łagodnie znika
+  const q = document.createElement('canvas'); q.width = q.height = ps; const qx = q.getContext('2d');
+  qx.drawImage(c, -(pc.x * c.width + (cw - side) / 2) * k, -pc.y * c.height * k, c.width * k, c.height * k);
+  const ty = -pc.y * c.height * k;
+  if (ty > 0){ const fg = qx.createLinearGradient(0, ty, 0, ty + 26); fg.addColorStop(0, 'rgba(0,0,0,1)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+    qx.globalCompositeOperation = 'destination-out'; qx.fillStyle = fg; qx.fillRect(0, 0, ps, ty + 26); }
+  px.drawImage(q, 0, 0);
+  PORTRAIT = p;
+}
+
+/* =====================================================================================
+   GRAFIKI (assets/): tła JPG + arkusze na zielonym tle, cięte i kluczowane w grze.
+   Brak pliku = rysunek zastępczy z kodu.
+   ===================================================================================== */
+const ART_FILES = { bg: 'assets/bg.jpg', bgNY: 'assets/bg_ny.jpg', table: 'assets/table.jpg', props: 'assets/props.jpg', cards: 'assets/cards.jpg',
+                    shapes: 'assets/shapes.jpg', icons: 'assets/icons.jpg', cardV: 'assets/card_v.jpg', cardH: 'assets/card_h.jpg', glasses: 'assets/glasses.png' };
+const SHAPE_ORDER = ['kanapa', 'budzik', 'filizanka', 'nuta', 'walizka', 'pinezka', 'pizza', 'kot', 'palma', 'rozblysk'];   // arkusz shapes.jpg: 5×2
+const ART = {};
+function trim(src, x0, y0, x1, y1, data, W){      // wycina z kluczowanego arkusza prostokąt i obcina przezroczyste brzegi
+  let mx = x1, my = y1, Mx = x0, My = y0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (data[(y * W + x) * 4 + 3] > 70){ if (x < mx) mx = x; if (x > Mx) Mx = x; if (y < my) my = y; if (y > My) My = y; }
+  if (Mx < mx) return null; mx = Math.max(x0, mx - 2); my = Math.max(y0, my - 2); Mx = Math.min(x1 - 1, Mx + 2); My = Math.min(y1 - 1, My + 2);
+  const [c, x] = mkCanvas(Mx - mx + 1, My - my + 1); x.drawImage(src, mx, my, c.width, c.height, 0, 0, c.width, c.height); return c;
+}
+function splitSheet(img, cols, rows, top = 0){
+  const k = keyGreen(img), W2 = k.width, H2 = k.height, d = k.getContext('2d').getImageData(0, 0, W2, H2).data, out = [];
+  const y0 = Math.round(top * H2), ch = (H2 - y0) / rows, cw = W2 / cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push(trim(k, Math.round(c * cw), Math.round(y0 + r * ch), Math.round((c + 1) * cw), Math.round(y0 + (r + 1) * ch), d, W2));
+  return out;
+}
+function tint(src, col){ const [c, x] = mkCanvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); return c; }
+async function loadArt(){
+  const imgs = {}; await Promise.all(Object.entries(ART_FILES).map(async ([k, s]) => { imgs[k] = await loadImg(s); }));
+  try {
+    ART.bg = NY ? (imgs.bgNY || imgs.bg) : imgs.bg; ART.cardV = imgs.cardV; ART.cardH = imgs.cardH;
+    if (imgs.table) ART.table = splitSheet(imgs.table, 1, 1, .34)[0];
+    if (imgs.glasses) ART.glasses = imgs.glasses;
+    if (imgs.props){ const p = splitSheet(imgs.props, 2, 2); ART.ball = p[0]; ART.candle = p[1]; ART.bowl = p[2]; ART.cup = p[3]; }
+    if (imgs.cards){ const p = splitSheet(imgs.cards, 2, 1); ART.cardBack = p[0]; ART.cardFace = p[1]; }
+    if (imgs.shapes){ const p = splitSheet(imgs.shapes, 5, 2); ART.wosk = {}; ART.fusy = {};
+      SHAPE_ORDER.forEach((n, i) => { if (p[i]){ ART.wosk[n] = p[i]; ART.fusy[n] = tint(p[i], '#8a5530'); } }); }
+    if (ART.table){ PROPS[0].y = 444; Object.assign(PROPS[1], { x: 290, y: 432 }); PROPS[2].y = 470; Object.assign(PROPS[3], { x: 1118, y: 468 }); }   // rekwizyty na blacie (dalej od widza)
+    if (imgs.icons){ ART.icons = splitSheet(imgs.icons, 2, 2); ART.iconUrls = ART.icons.map(c => c ? c.toDataURL('image/png') : null); }
+  } catch (e) { console.warn('grafiki', e); }
+}
+function fitDraw(c, img, cx, bottom, h, w){ w = w || h * img.width / img.height; h = h || w * img.height / img.width; c.drawImage(img, cx - w / 2, bottom - h, w, h); return { w, h }; }
+
+/* =====================================================================================
+   SCENA: tło salonu (statyczne – raz do bufora), kotara, stolik, rekwizyty
+   ===================================================================================== */
+function mkCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+let BG = null, CURT = null;
+function buildBG(){
+  const [c, x] = mkCanvas(W, H);
+  if (ART.bg){ x.drawImage(ART.bg, 0, 0, W, H); } else {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1342'); g.addColorStop(1, '#4a1f4f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // tapeta w gwiazdki
+  x.fillStyle = 'rgba(255,214,120,.09)'; for (let yy = 20; yy < 470; yy += 52) for (let xx = (yy / 52 % 2) * 40; xx < W; xx += 80){ star(x, xx, yy, 9, 3.5, 4); x.fill(); }
+  // okno z nocnym niebem (z lewej i z prawej)
+  for (const wx of [150, 1010]){
+    x.save(); rr(x, wx - 100, 70, 200, 290, 100); x.clip();
+    const sk = x.createLinearGradient(0, 70, 0, 360); sk.addColorStop(0, '#0d1a46'); sk.addColorStop(1, '#2c3f8a'); x.fillStyle = sk; x.fillRect(wx - 100, 70, 200, 290);
+    x.fillStyle = '#fff'; for (let i = 0; i < 26; i++){ x.globalAlpha = .4 + Math.random() * .6; x.beginPath(); x.arc(wx - 95 + Math.random() * 190, 80 + Math.random() * 260, Math.random() * 1.8 + .5, 0, 7); x.fill(); }
+    x.globalAlpha = 1; if (wx < 640){ x.fillStyle = '#FFF2B8'; x.beginPath(); x.arc(wx + 35, 140, 30, 0, 7); x.fill(); x.fillStyle = '#16255a'; x.beginPath(); x.arc(wx + 50, 132, 27, 0, 7); x.fill(); }
+    x.restore();
+    x.strokeStyle = '#7a4a2a'; x.lineWidth = 14; rr(x, wx - 100, 70, 200, 290, 100); x.stroke(); x.lineWidth = 7; x.beginPath(); x.moveTo(wx, 75); x.lineTo(wx, 360); x.moveTo(wx - 100, 215); x.lineTo(wx + 100, 215); x.stroke();
+    x.fillStyle = '#6a3d22'; rr(x, wx - 115, 358, 230, 16, 6); x.fill();
+  }
+  // poświata za wróżką
+  const gl = x.createRadialGradient(640, 250, 20, 640, 260, 340); gl.addColorStop(0, 'rgba(255,190,110,.45)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = gl; x.fillRect(0, 0, W, H);
+  // boczne draperie
+  for (const side of [0, 1]){ x.save(); if (side){ x.translate(W, 0); x.scale(-1, 1); }
+    const dg = x.createLinearGradient(0, 0, 90, 0); dg.addColorStop(0, '#5a0f1e'); dg.addColorStop(.5, '#9b1f33'); dg.addColorStop(1, '#6d1424');
+    x.fillStyle = dg; x.beginPath(); x.moveTo(0, 0); x.lineTo(130, 0); x.quadraticCurveTo(40, 230, 60, 470); x.lineTo(0, 480); x.fill();
+    x.fillStyle = '#E5B84A'; rr(x, 30, 250, 40, 16, 8); x.fill(); x.restore(); }
+  // girlanda lampek
+  x.strokeStyle = '#3a2a1a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 18); for (let i = 0; i <= 8; i++) x.quadraticCurveTo(i * 160 + 80, 58, i * 160 + 160, 18); x.stroke();
+  // stolik: blat + obrus
+  const tc = x.createLinearGradient(0, 470, 0, H); tc.addColorStop(0, '#7d1f5e'); tc.addColorStop(1, '#4c0f3a'); x.fillStyle = tc;
+  x.beginPath(); x.moveTo(-20, 520); x.quadraticCurveTo(640, 400, 1300, 520); x.lineTo(1300, H); x.lineTo(-20, H); x.fill();
+  const top = x.createLinearGradient(0, 440, 0, 560); top.addColorStop(0, '#a3337c'); top.addColorStop(1, '#7d1f5e'); x.fillStyle = top;
+  x.beginPath(); x.ellipse(640, 528, 700, 82, 0, Math.PI, 0); x.fill();
+  x.strokeStyle = '#E5B84A'; x.lineWidth = 4; x.beginPath(); x.ellipse(640, 528, 700, 82, 0, Math.PI * 1.02, -Math.PI * .02); x.stroke();
+  x.fillStyle = 'rgba(255,214,120,.22)'; for (let i = 0; i < 14; i++){ star(x, 60 + i * 90, 640 + (i % 2) * 30, 12, 4.5, 5, i); x.fill(); }
+  x.fillStyle = '#E5B84A'; for (let i = 0; i < 64; i++){ x.beginPath(); x.moveTo(i * 20, H - 10); x.lineTo(i * 20 + 10, H); x.lineTo(i * 20 + 20, H - 10); x.fill(); } x.fillRect(0, H - 14, W, 5);
+  }
+  BG = c;
+  // kotara (dwie połowy)
+  const [k, kx] = mkCanvas(680, H);
+  const kg = kx.createLinearGradient(0, 0, 680, 0); for (let i = 0; i <= 12; i++){ kg.addColorStop(i / 12, i % 2 ? '#7d1322' : '#b52a3c'); }
+  kx.fillStyle = kg; kx.fillRect(0, 0, 680, H);
+  const sh = kx.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.35)'); sh.addColorStop(.25, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)'); kx.fillStyle = sh; kx.fillRect(0, 0, 680, H);
+  kx.fillStyle = '#E5B84A'; kx.fillRect(0, H - 26, 680, 10); for (let i = 0; i < 34; i++){ kx.beginPath(); kx.arc(i * 20 + 10, H - 12, 7, 0, Math.PI); kx.fill(); }
+  kx.fillStyle = 'rgba(255,214,120,.3)'; for (let yy = 80; yy < H - 60; yy += 120) for (let xx = 40; xx < 680; xx += 110){ star(kx, xx + (yy / 120 % 2) * 55, yy, 14, 5, 5); kx.fill(); }
+  CURT = k;
+}
+
+/* ---------------- stan gry ---------------- */
+const S = { phase: 'load', t: 0, k: 0, card: 1, cardHi: 1, curtain: 0, done: [false, false, false, false], used: new Set() };
+const PROPS = [ { x: 640, y: 432 }, { x: 300, y: 560 }, { x: 905, y: 560 }, { x: 1120, y: 585 } ];
+const CARD_X = [-92, 0, 92];
+const REVEAL = 1.9;
+const cam = { x: 640, y: 360, z: 1 };
+let parts = [], T = 0;
+
+function spark(x, y, n, col, sp = 160, life = 1.2, size = 4){
+  for (let i = 0; i < n; i++){ const a = Math.random() * 6.283, v = sp * (.3 + Math.random() * .7);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: life * (.6 + Math.random() * .4), L: life, col, s: size * (.5 + Math.random()), star: Math.random() < .5 }); }
+}
+
+/* ---------------- rysowanie rekwizytów ---------------- */
+function glowAt(x, y, r, col, a){ const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function hintGlow(k){ return S.phase === 'ask' && S.k === k ? .5 + .5 * Math.sin(T * 5) : 0; }
+function revealT(k){ return S.phase === 'reveal' && S.k === k ? S.t / REVEAL : (S.done[k] ? 1 : 0); }
+
+function drawBall(){
+  const { x, y } = PROPS[0], r = ART.ball ? 48 : 74, h = hintGlow(0), rv = revealT(0), act = S.phase === 'reveal' && S.k === 0;
+  // podstawka
+  if (ART.ball) fitDraw(ctx, ART.ball, x, y + 112, 160); else {
+  ctx.fillStyle = '#6b3b1f'; ctx.beginPath(); ctx.moveTo(x - 62, y + 92); ctx.lineTo(x + 62, y + 92); ctx.lineTo(x + 40, y + 58); ctx.lineTo(x - 40, y + 58); ctx.fill();
+  ctx.fillStyle = '#E5B84A'; rr(ctx, x - 66, y + 86, 132, 14, 7); ctx.fill(); rr(ctx, x - 44, y + 54, 88, 10, 5); ctx.fill(); }
+  if (h || rv) glowAt(x, y, r * 2.2, 'rgba(255,170,230,A)', .25 * h + .6 * rv);
+  // kula
+  const g = ctx.createRadialGradient(x - 22, y - 26, 6, x, y, r); g.addColorStop(0, 'rgba(240,230,255,.95)'); g.addColorStop(.45, 'rgba(150,130,230,.75)'); g.addColorStop(1, 'rgba(60,40,140,.9)');
+  if (!ART.ball){ ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 3, 0, 7); ctx.clip();
+  if (ART.ball){ const mg = ctx.createRadialGradient(x, y + 10, 4, x, y, r); mg.addColorStop(0, `rgba(255,190,240,${.35 + .45 * rv})`); mg.addColorStop(.6, `rgba(170,120,240,${.28 + .3 * rv})`); mg.addColorStop(1, 'rgba(90,50,180,.35)');
+    ctx.fillStyle = mg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    for (let i = 0; i < 6; i++){ const a = T * (.8 + i * .13) + i * 1.7, d = r * (.25 + .12 * i); ctx.fillStyle = `rgba(255,255,255,${.5 + .3 * Math.sin(T * 3 + i)})`; star(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * .6, 4, 1.5, 4); ctx.fill(); } }
+  const spd = 1 + (act ? 6 * rv : 0);
+  for (let i = 0; i < 4; i++){ ctx.strokeStyle = `rgba(255,${200 + i * 10},255,${.18 + .35 * rv})`; ctx.lineWidth = 7 - i; ctx.beginPath();
+    ctx.arc(x + Math.cos(T * spd * .7 + i * 2) * 14, y + Math.sin(T * spd * .9 + i) * 10, 22 + i * 11, T * spd + i, T * spd + i + 2.4); ctx.stroke(); }
+  if (rv > 0){ const hv = act ? seg(rv, .45, .9) : 1; ctx.globalAlpha = hv; ctx.fillStyle = '#ff5c8a'; ctx.save(); ctx.translate(x, y + 4); const s = 22 + 4 * Math.sin(T * 4);
+    ctx.beginPath(); ctx.moveTo(0, s * .9); ctx.bezierCurveTo(-s * 1.4, -s * .1, -s * .7, -s * 1.2, 0, -s * .45); ctx.bezierCurveTo(s * .7, -s * 1.2, s * 1.4, -s * .1, 0, s * .9); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (act){ const f = Math.max(0, 1 - Math.abs(rv - .5) * 6); if (f > 0) glowAt(x, y, 220, 'rgba(255,255,255,A)', f * .9); }
+  if (!ART.ball){ ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - 28, y - 34, 18, 10, -.6, 0, 7); ctx.fill(); }
+}
+function cardShape(x, y, w, h, face, hi){
+  const im = face ? ART.cardFace : ART.cardBack;
+  if (im){ ctx.drawImage(im, x - w / 2, y - h / 2, w, h); if (hi){ ctx.shadowBlur = 0; ctx.strokeStyle = '#FFE27A'; ctx.lineWidth = 4; rr(ctx, x - w / 2 - 3, y - h / 2 - 3, w + 6, h + 6, 10); ctx.stroke(); } return; }
+  rr(ctx, x - w / 2, y - h / 2, w, h, 10);
+  if (!face){ const g = ctx.createLinearGradient(x, y - h / 2, x, y + h / 2); g.addColorStop(0, '#3b4fa6'); g.addColorStop(1, '#26397E'); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = hi ? '#FFE27A' : '#E5B84A'; ctx.lineWidth = hi ? 5 : 3; ctx.stroke();
+    ctx.fillStyle = '#E5B84A'; star(ctx, x, y, 22, 9, 5); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - h / 2 + 18, 5, 0, 7); ctx.arc(x, y + h / 2 - 18, 5, 0, 7); ctx.fill(); }
+  else { const g = ctx.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2); g.addColorStop(0, '#fff1a8'); g.addColorStop(.5, '#FFC800'); g.addColorStop(1, '#d99a00'); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = '800 44px Kartki'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#9b5d00'; ctx.font = '800 34px Kartki'; ctx.fillText('zł', x, y + 4);
+    ctx.fillStyle = '#fff'; star(ctx, x - w / 2 + 16, y - h / 2 + 16, 8, 3, 4); ctx.fill(); star(ctx, x + w / 2 - 16, y + h / 2 - 16, 8, 3, 4); ctx.fill(); }
+}
+function drawCards(){
+  const { x, y } = PROPS[1], h = hintGlow(1), rv = revealT(1), act = S.phase === 'reveal' && S.k === 1;
+  for (let i = 0; i < 3; i++){
+    const chosen = (S.done[1] || act) && i === S.card;
+    let cx = x + CARD_X[i], cy = y, rot = (i - 1) * .14, a = 1, sc = 1;
+    if (rv > 0 && !chosen){ a = 1 - .6 * easeO(seg(rv, 0, .4)); cy += 10 * easeO(seg(rv, 0, .4)); }
+    if (chosen){ const u = easeO(seg(rv, 0, .3)); cy -= (ART.cardBack ? 18 : 70) * u; cx = lerp(cx, x, u); rot *= 1 - u; sc = 1 + .25 * u; }
+    if (S.phase === 'ask' && S.k === 1){ const hi = i === S.cardHi; cy -= hi ? 10 + 6 * Math.sin(T * 5) : 0; }
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.rotate(rot);
+    let face = false;
+    if (chosen){ const u = seg(rv, .3, .75); const sx = Math.abs(Math.cos(u * Math.PI)); face = u > .5; ctx.scale(sc * Math.max(.02, sx), sc);
+      if (face) { ctx.shadowColor = '#FFC800'; ctx.shadowBlur = 30; } }
+    if (h && i === S.cardHi){ ctx.shadowColor = '#FFE27A'; ctx.shadowBlur = 24 * h; }
+    cardShape(0, 0, ART.cardBack ? 76 : 84, ART.cardBack ? 107 : 124, face, S.phase === 'ask' && S.k === 1 && i === S.cardHi);
+    ctx.restore();
+  }
+}
+function drawCandle(){
+  const { x, y } = PROPS[2], h = hintGlow(2), rv = revealT(2), act = S.phase === 'reveal' && S.k === 2;
+  const bx = x + 70; let by = y + 32;
+  if (ART.bowl){ const bh = 150 * ART.bowl.height / ART.bowl.width; by = y + 62 - .72 * bh; }
+  // miska z wodą
+  if (ART.bowl) fitDraw(ctx, ART.bowl, bx, y + 62, 0, 150); else {
+  ctx.fillStyle = '#c9d6e8'; ctx.beginPath(); ctx.ellipse(bx, by, 78, 24, 0, 0, Math.PI); ctx.lineTo(bx - 78, by); ctx.fill();
+  ctx.fillStyle = '#9fb3cf'; ctx.beginPath(); ctx.moveTo(bx - 78, by); ctx.quadraticCurveTo(bx - 70, by + 48, bx, by + 50); ctx.quadraticCurveTo(bx + 70, by + 48, bx + 78, by); ctx.fill();
+  ctx.fillStyle = '#4d79b8'; ctx.beginPath(); ctx.ellipse(bx, by, 70, 19, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#e7eef8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(bx, by, 78, 24, 0, 0, 7); ctx.stroke(); }
+  // świeca (przechyla się nad miską)
+  const tilt = act ? .75 * Math.sin(Math.PI * seg(rv, 0, .7)) : 0;
+  ctx.save(); ctx.translate(x - 10, y + 40); ctx.rotate(tilt);
+  const fl = 1 + .12 * Math.sin(T * 17) + .08 * Math.sin(T * 7.3);
+  if (ART.candle){ const d = fitDraw(ctx, ART.candle, 16, 8, 150); glowAt(-d.w / 2 + d.w * .41, -d.h + 8 + d.h * .07, 60 + 30 * h, 'rgba(255,190,90,A)', (.35 + .3 * h) * fl); ctx.restore(); }
+  else {
+  ctx.fillStyle = '#E5B84A'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 10, 0, 0, 7); ctx.fill();
+  const cg = ctx.createLinearGradient(-16, 0, 16, 0); cg.addColorStop(0, '#f1e2c0'); cg.addColorStop(.5, '#fff8e6'); cg.addColorStop(1, '#e2cfa4'); ctx.fillStyle = cg; rr(ctx, -16, -112, 32, 112, 6); ctx.fill();
+  ctx.fillStyle = '#f7ecd2'; ctx.beginPath(); ctx.ellipse(-8, -100, 5, 14, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -112); ctx.lineTo(0, -120); ctx.stroke();
+  glowAt(0, -132, 70 + 30 * h, 'rgba(255,190,90,A)', .45 + .3 * h);
+  ctx.fillStyle = '#FFC800'; ctx.beginPath(); ctx.moveTo(0, -120 - 34 * fl); ctx.quadraticCurveTo(12, -128, 0, -116); ctx.quadraticCurveTo(-12, -128, 0, -120 - 34 * fl); ctx.fill();
+  ctx.fillStyle = '#fff6d6'; ctx.beginPath(); ctx.ellipse(0, -125, 4, 8 * fl, 0, 0, 7); ctx.fill();
+  ctx.restore(); }
+  // krople wosku
+  if (act){ const u = seg(rv, .2, .7); for (let i = 0; i < 5; i++){ const p = clamp(u * 1.6 - i * .15); if (p <= 0 || p >= 1) continue;
+      const sx0 = x + 30, sy0 = y - 40, px = lerp(sx0, bx, p), py = lerp(sy0, by - 6, p) - Math.sin(p * Math.PI) * 30;
+      ctx.fillStyle = '#ffe7a8'; ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill(); }
+    const rp = seg(rv, .55, 1); if (rp > 0 && rp < 1){ ctx.strokeStyle = `rgba(255,255,255,${1 - rp})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(bx, by, 70 * rp, 19 * rp, 0, 0, 7); ctx.stroke(); } }
+  // zastygły wosk pływa w misce: dół kształtu na tafli wody
+  if (rv > .55){ const a = act ? seg(rv, .55, .95) : 1, n = shapeOf(2), im = ART.wosk && ART.wosk[n], s = 30 + 6 * a;
+    const hh = im ? 2.1 * s * im.height / Math.max(im.width, im.height) : 2 * s, cy = by + 8 - hh / 2 + 1.5 * Math.sin(T * 2);
+    glowAt(bx, cy, 70, 'rgba(255,230,150,A)', .45 * a);
+    drawShape(ctx, n, bx + 6, cy, s, '#fff0b8', '#c9a24a', a); }
+}
+function drawCup(){
+  const { x, y } = PROPS[3], h = hintGlow(3), rv = revealT(3), act = S.phase === 'reveal' && S.k === 3;
+  const wob = act ? Math.sin(rv * 30) * .06 * (1 - rv) : 0;
+  if (h) glowAt(x, y - 10, 120, 'rgba(255,210,140,A)', .35 * h);
+  ctx.save(); ctx.translate(x, y + 30); ctx.rotate(wob);
+  if (ART.cup) fitDraw(ctx, ART.cup, 0, 16, 0, 150); else {
+  ctx.fillStyle = '#f3efe6'; ctx.beginPath(); ctx.ellipse(0, 4, 82, 20, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#E5B84A'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.moveTo(-52, -62); ctx.quadraticCurveTo(-50, 0, 0, 0); ctx.quadraticCurveTo(50, 0, 52, -62); ctx.fill();
+  ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(56, -38, 17, -1.4, 1.5); ctx.stroke();
+  ctx.fillStyle = '#D8342B'; for (let i = 0; i < 5; i++){ ctx.beginPath(); ctx.arc(-34 + i * 17, -32 + Math.abs(i - 2) * -3, 4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#E5B84A'; ctx.beginPath(); ctx.ellipse(0, -62, 52, 13, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4a2a14'; ctx.beginPath(); ctx.ellipse(0, -62, 47, 10, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+  // para
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++){ const ph = T * 1.5 + i * 2; ctx.beginPath(); for (let s = 0; s < 1; s += .1){ const yy = y - 40 - s * (60 + 60 * (act ? rv : 0)); const xx = x - 20 + i * 20 + Math.sin(ph + s * 6) * 8; s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
+  if (act){ const u = seg(rv, .2, .7); for (let i = 0; i < 14; i++){ const a = i / 14 * 6.283 + T, d = 90 * (1 - u); if (u <= 0 || u >= 1) break;
+      ctx.fillStyle = 'rgba(90,50,20,.7)'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y - 70 + Math.sin(a) * d * .5, 4, 0, 7); ctx.fill(); } }
+  if (rv > .55){ const a = act ? seg(rv, .55, .95) : 1; glowAt(x, y - 88, 90, 'rgba(255,220,160,A)', .55 * a);
+    drawShape(ctx, shapeOf(3), x, y - 88 - 5 * Math.sin(T * 2 + 1), 42 + 10 * a, '#5a3418', '#e8c9a0', a); }
+}
+function drawNY(){       // wersja noworoczna: fajerwerki w oknach, serpentyny, kieliszki
+  for (const wx of [150, 1010]){ ctx.save(); rr(ctx, wx - 93, 77, 186, 276, 93); ctx.clip();
+    for (let i = 0; i < 2; i++){ const p = (T * .45 + i * .5 + (wx > 640 ? .25 : 0)) % 1, fx = wx - 40 + i * 70, fy = 140 + i * 50, cols = ['#FFC800', '#ff6a9a', '#7fe0ff'];
+      ctx.strokeStyle = cols[(i + (wx > 640)) % 3]; ctx.globalAlpha = 1 - p; ctx.lineWidth = 3;
+      for (let j = 0; j < 12; j++){ const a = j / 12 * 6.283, r = 10 + p * 55; ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * r * .6, fy + Math.sin(a) * r * .6); ctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r); ctx.stroke(); } }
+    ctx.restore(); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  const cols = ['#FFC800', '#ff6a9a', '#7fe0ff', '#9be07a', '#D8342B'];
+  for (let i = 0; i < 9; i++){ ctx.strokeStyle = cols[i % 5]; const sx = 40 + i * 150; ctx.beginPath(); ctx.moveTo(sx, 0);
+    for (let s = 0; s <= 1; s += .05) ctx.lineTo(sx + Math.sin(s * 12 + i + T) * 10, s * (90 + (i % 3) * 30)); ctx.stroke(); }
+}
+function drawGlasses(){      // kieliszki szampana (wersja noworoczna)
+  if (ART.glasses){ const h = 118, w = h * ART.glasses.naturalWidth / ART.glasses.naturalHeight; ctx.drawImage(ART.glasses, 495 - w / 2, 562 - h, w, h); return; }   // 3D (Pixar) zamiast rysunku
+  for (const [gx, gy] of [[478, 548], [512, 556]]){ ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(255,215,110,.75)';
+    ctx.beginPath(); ctx.moveTo(gx - 13, gy - 62); ctx.lineTo(gx - 9, gy - 28); ctx.quadraticCurveTo(gx, gy - 22, gx + 9, gy - 28); ctx.lineTo(gx + 13, gy - 62); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, gy - 24); ctx.lineTo(gx, gy); ctx.moveTo(gx - 12, gy); ctx.lineTo(gx + 12, gy); ctx.stroke();
+    ctx.fillStyle = '#fff'; for (let b = 0; b < 3; b++){ ctx.beginPath(); ctx.arc(gx - 4 + b * 4, gy - 30 - ((T * 30 + b * 13) % 28), 1.6, 0, 7); ctx.fill(); } }
+}
+function propShadows(){      // cienie pod rekwizytami: stoją na blacie
+  const sh = (x, y, rx, ry, a = .5) => { ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); glowAt(0, 0, rx, 'rgba(35,0,30,A)', a); ctx.restore(); };
+  const [b, c, d, e] = PROPS; sh(b.x, b.y + 110, 62, 11); CARD_X.forEach(dx => sh(c.x + dx, c.y + 54, 46, 8, .4)); sh(d.x + 2, d.y + 50, 44, 9); sh(d.x + 70, d.y + 60, 84, 14); sh(e.x, e.y + 14, 84, 14);
+}
+function drawHint(){
+  if (S.phase !== 'ask' || PREVIEW) return;
+  const k = S.k, p = PROPS[k], txt = TEXT.spheres[k].hint + ' 👆', yy = [p.y + 128, p.y - 108, p.y - 172, p.y - 132][k] + Math.sin(T * 4) * 5;
+  ctx.font = '800 26px Kartki'; const w = ctx.measureText(txt).width + 40, xx = clamp(p.x, w / 2 + 10, W - w / 2 - 10);
+  ctx.fillStyle = 'rgba(255,246,214,.96)'; rr(ctx, xx - w / 2, yy - 24, w, 48, 24); ctx.fill(); ctx.strokeStyle = '#FFC800'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#D8342B'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, xx, yy + 3);
+}
+
+/* ---------------- główna pętla ---------------- */
+function draw(){
+  ctx.setTransform(Q, 0, 0, Q, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!BG) return;
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
+  ctx.drawImage(BG, 0, 0);
+  // girlanda – świecące żarówki
+  if (!ART.bg) for (let i = 0; i < 17; i++){ const bx = i * 80 + 40, by = 18 + 22 * Math.sin((i % 2 ? .5 : 1) * Math.PI) * (i % 2 ? 1 : 1.3); const on = .6 + .4 * Math.sin(T * 3 + i);
+    glowAt(bx, by + 8, 22, 'rgba(255,200,90,A)', .5 * on); ctx.fillStyle = ['#FFC800', '#ff8a5c', '#fff1a8'][i % 3]; ctx.beginPath(); ctx.ellipse(bx, by + 8, 5, 7, 0, 0, 7); ctx.fill(); }
+  if (NY && !ART.bg) drawNY();
+  // wróżka: kołysanie + oddech + poświata
+  if (CHAR){
+    const h = CONFIG.charH, w = h * CHAR.width / CHAR.height, sway = Math.sin(T * 1.1) * .018, breathe = 1 + Math.sin(T * 2.2) * .008;
+    const mag = S.phase === 'reveal' ? Math.sin(Math.PI * clamp(S.t / REVEAL)) : 0;
+    glowAt(CONFIG.charX, CONFIG.charY + h * .35, 280, 'rgba(190,130,255,A)', .25 + .35 * mag);
+    ctx.save(); ctx.translate(CONFIG.charX, CONFIG.charY + h); ctx.rotate(sway); ctx.scale(breathe, breathe);
+    ctx.drawImage(CHAR, -w / 2, -h, w, h); ctx.restore();
+    // przednia krawędź blatu zasłania pas
+    if (!ART.table){ ctx.save(); ctx.beginPath(); ctx.ellipse(640, 528, 700, 82, 0, Math.PI, 0); ctx.clip(); ctx.drawImage(BG, 0, 440, W, 100, 0, 440, W, 100); ctx.restore(); }
+  }
+  if (ART.table){ const tw = 1400, tx = (W - tw) / 2, sh = ART.table.height, a = sh * .26;   // stolik: blat (rozciągnięty) + obrus (ściśnięty)
+    ctx.drawImage(ART.table, 0, 0, ART.table.width, a, tx, 438, tw, 160); ctx.drawImage(ART.table, 0, a, ART.table.width, sh - a, tx, 597, tw, 150); }
+  if (CHAR && !ART.table){ ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(640, 500, 210, 26, 0, 0, 7); ctx.fill(); }
+  if (NY) drawGlasses();
+  if (ART.table) propShadows();
+  drawCards(); drawCandle(); drawCup(); drawBall();
+  // iskry
+  for (const p of parts){ const a = clamp(p.l / p.L); ctx.globalAlpha = a; ctx.fillStyle = p.col; if (p.star){ star(ctx, p.x, p.y, p.s * 1.6, p.s * .6, 4, T); ctx.fill(); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * .7, 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = 1;
+  drawHint();
+  ctx.restore();
+  // kotara (poza kamerą)
+  if (S.curtain < 1){ const o = easeIO(S.curtain) * 700; ctx.drawImage(CURT, -o - 40, 0); ctx.save(); ctx.translate(W + o + 40, 0); ctx.scale(-1, 1); ctx.drawImage(CURT, 0, 0); ctx.restore();
+    ctx.fillStyle = '#5a0f1e'; ctx.fillRect(0, 0, W, 34); ctx.fillStyle = '#E5B84A'; ctx.fillRect(0, 30, W, 6); }
+}
+function update(dt){
+  T += dt; S.t += dt;
+  for (const p of parts){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.vx *= .98; p.l -= dt; } parts = parts.filter(p => p.l > 0);
+  // kamera
+  let tz = 1, tx = 640, ty = 360;
+  if (S.phase === 'reveal' && !PREVIEW){ const p = PROPS[S.k]; const u = Math.sin(Math.PI * clamp(S.t / REVEAL * .9)); tz = 1 + .2 * u; tx = lerp(640, p.x, .75 * u); ty = lerp(360, 305, u); }   // przybliżenie bez ucinania głowy wróżki
+  const r = 1 - Math.exp(-dt * 4); cam.z += (tz - cam.z) * r; cam.x += (tx - cam.x) * r; cam.y += (ty - cam.y) * r;
+  const hw = W / 2 / cam.z, hh = H / 2 / cam.z; cam.x = clamp(cam.x, hw, W - hw); cam.y = clamp(cam.y, hh, H - hh);
+  if (S.phase === 'curtain'){ S.curtain = clamp(S.t / 1.5); if (S.t > 1.6) beginAsk(0, true); }
+  if (S.phase === 'reveal'){
+    const k = S.k, p = PROPS[k];
+    if (!S.burst && S.t > REVEAL * .55){ S.burst = true; const pt = [p, { x: p.x, y: p.y - 70 }, { x: p.x + 70, y: p.y - 30 }, { x: p.x, y: p.y - 74 }][k];
+      if (!PREVIEW) spark(pt.x, pt.y, 40, k === 1 ? '#FFC800' : k === 0 ? '#ffb3d9' : '#FFE27A', 220); sfx('reveal'); }
+    if (S.t >= REVEAL) showFortune();
+  }
+  if (PREVIEW) autoplay(dt);
+}
+let last = 0;
+function loop(now){ const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; update(dt); draw(); requestAnimationFrame(loop); }
+
+/* ---------------- przebieg seansu ---------------- */
+const $ = id => document.getElementById(id);
+const bubble = $('bubble'), panel = $('panel');
+function say(text){ bubble.classList.add('hide'); if (!text) return; setTimeout(() => { bubble.textContent = text; bubble.classList.remove('hide'); }, 120); }
+function setProg(){
+  const p = $('prog'); p.classList.remove('off'); p.textContent = '';
+  const tx = document.createElement('span'); tx.textContent = fill(TEXT.progress.replace('{n}', S.k + 1)); p.appendChild(tx);
+  for (let i = 0; i < 4; i++){ const d = document.createElement('i'); if (S.done[i]) d.className = 'done'; else if (i === S.k) d.className = 'on'; p.appendChild(d); }
+}
+function beginAsk(k, first){
+  S.phase = 'ask'; S.t = 0; S.k = k; S.curtain = 1; S.cardHi = 1; panel.classList.add('hide'); setProg();
+  if (first) say(MESSAGE); else bubble.classList.add('hide');
+}
+function tap(x, y){
+  if (S.phase !== 'ask') return;
+  if (S.k === 1){ // wybór karty: dotknięta karta albo podświetlona
+    let best = S.cardHi; if (x != null){ let bd = 1e9; CARD_X.forEach((dx, i) => { const d = Math.abs(PROPS[1].x + dx - x) + Math.abs(PROPS[1].y - y) * .3; if (d < bd){ bd = d; best = i; } }); if (bd > 160) best = S.cardHi; }
+    S.card = best;
+  }
+  S.phase = 'reveal'; S.t = 0; S.burst = false; bubble.classList.add('hide'); sfx(TEXT.spheres[S.k].prop);
+}
+function reaction(k){
+  const prop = TEXT.spheres[k].prop, pool = [...TEXT.reactions.uni.map(t => 'u' + t), ...TEXT.reactions[prop].map(t => 'p' + t)].filter(t => !S.used.has(t));
+  const r = pickOf(pool.length ? pool : TEXT.reactions.uni.map(t => 'u' + t)); S.used.add(r); return fill(r.slice(1));
+}
+function setIcon(el, k){ el.textContent = ''; const u = ART.iconUrls && ART.iconUrls[k]; if (u){ const im = new Image(); im.src = u; im.alt = ''; el.appendChild(im); } else el.textContent = TEXT.spheres[k].icon; }
+function showFortune(){
+  const k = S.k; S.done[k] = true; S.phase = 'shown'; S.t = 0; setProg();
+  const sp = TEXT.spheres[k]; setIcon(panel.querySelector('.ic'), k); panel.querySelector('.nm').textContent = sp.name;
+  panel.querySelector('.tx').textContent = fortuneText(k);
+  const ic = $('shapeIc'), sh = shapeOf(k); ic.style.display = sh ? '' : 'none';
+  if (sh){ const c = ic.getContext('2d'); c.clearRect(0, 0, 192, 192); const g = c.createRadialGradient(96, 96, 10, 96, 96, 96); g.addColorStop(0, k === 2 ? '#4d79b8' : '#fbf0d8'); g.addColorStop(1, k === 2 ? '#2c4f86' : '#e2c99a');
+    c.fillStyle = g; c.beginPath(); c.arc(96, 96, 92, 0, 7); c.fill(); c.strokeStyle = '#E5B84A'; c.lineWidth = 8; c.stroke();
+    drawShape(c, sh, 96, 96, 56, k === 2 ? '#fff0b8' : '#e8c9a0', k === 2 ? '#c9a24a' : '#5a3418'); }
+  $('nextBtn').textContent = k < 3 ? TEXT.buttons.next : TEXT.buttons.toCard;
+  panel.classList.remove('hide');
+  setTimeout(() => { if (S.phase === 'shown' && S.k === k) say(reaction(k)); }, 650);
+}
+function next(){
+  if (S.phase !== 'shown') return; sfx('click');
+  if (S.k < 3) beginAsk(S.k + 1); else showFinal();
+}
+function showFinal(){
+  S.phase = 'final'; panel.classList.add('hide'); bubble.classList.add('hide'); $('prog').classList.add('off');
+  document.querySelector('.fcard').classList.toggle('art', !!ART.cardH);
+  $('fPor').src = PORTRAIT ? PORTRAIT.toDataURL('image/png') : '';
+  $('fSig').textContent = fill(TEXT.final.signature); $('fMsg').textContent = MESSAGE ? '„' + MESSAGE + '”' : ''; $('fMsg').style.display = MESSAGE ? '' : 'none';
+  $('fOrn').textContent = TEXT.final.ornament; $('fTitle').textContent = fill(NY ? TEXT.final.titleNY : TEXT.final.title);
+  const grid = $('fGrid'); grid.textContent = '';
+  TEXT.spheres.forEach((sp, k) => { const t = document.createElement('div'); t.className = 'ftile';
+    const h = document.createElement('div'); h.className = 'h'; const i = document.createElement('span'); setIcon(i, k); h.append(i, sp.name);
+    const p = document.createElement('div'); p.className = 't'; p.textContent = fortuneText(k); t.append(h, p); grid.appendChild(t); });
+  $('fClose').textContent = TEXT.final.closing; $('fSmall').textContent = TEXT.final.small;
+  // dopasuj czcionkę wróżb, żeby najdłuższe się zmieściły
+  let fs = 24; const tiles = [...grid.querySelectorAll('.t')]; tiles.forEach(t => t.style.fontSize = fs + 'px');
+  $('final').classList.remove('off');
+  const over = () => [...grid.children].some(t => t.scrollHeight > t.clientHeight + 1) || $('fMsg').scrollHeight > 300;
+  while (over() && fs > 14){ fs -= .5; tiles.forEach(t => t.style.fontSize = fs + 'px'); }
+  spark(640, 300, 60, '#FFC800', 300, 1.6, 5); sfx('final');
+}
+function resetShow(){
+  S.phase = 'curtain'; S.t = 0; S.k = 0; S.curtain = 0; S.done = [false, false, false, false]; S.used.clear(); parts = [];
+  panel.classList.add('hide'); bubble.classList.add('hide'); $('final').classList.add('off'); $('prog').classList.add('off');
+}
+
+/* ---------------- podgląd ?preview=1: sam się odtwarza ---------------- */
+const AUTO = { t: 0 };
+function autoplay(dt){
+  AUTO.t += dt;
+  // podgląd w kafelku spokojny: bez przybliżeń i iskier, każda wróżba wisi dłużej
+  if (S.phase === 'ask' && S.t > (S.k === 0 && MESSAGE ? 3.5 : 2.2)){ if (S.k === 1) S.cardHi = rnd(3); tap(null, null); }
+  if (S.phase === 'shown' && S.t > 6) next();
+  if (S.phase === 'final' && S.t > 7){ PICKS = CARD && validPicks(CARD.picks) ? PICKS : FORT.map(l => rnd(l.length)); resetShow(); }
+}
+
+/* ---------------- sterowanie ---------------- */
+cv.addEventListener('pointerdown', e => {
+  if (PREVIEW) return; const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  // współrzędne ekranu -> świat (kamera)
+  const wx = (x - W / 2) / cam.z + cam.x, wy = (y - H / 2) / cam.z + cam.y;
+  audioOn(); tap(wx, wy);
+});
+addEventListener('keydown', e => {
+  if (PREVIEW) return;
+  if (e.code === 'KeyM'){ toggleMute(); return; }
+  if (S.phase === 'ask' && S.k === 1 && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')){ S.cardHi = clamp(S.cardHi + (e.code === 'ArrowLeft' ? -1 : 1), 0, 2); e.preventDefault(); return; }
+  if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON' && S.phase !== 'ask' && S.phase !== 'shown') return;   // przyciski obsłuży przeglądarka
+  e.preventDefault();
+  if (S.phase === 'start') enter(); else if (S.phase === 'ask') tap(null, null); else if (S.phase === 'shown') next();
+});
+$('nextBtn').addEventListener('click', e => { e.stopPropagation(); next(); });
+$('startBtn').addEventListener('click', enter);
+function enter(){ if (S.phase !== 'start') return; audioOn(); goFull(); $('start').classList.add('off'); resetShow(); sfx('curtain'); }
+$('revengeBtn').addEventListener('click', () => { const ev = new CustomEvent('wrozba:rewanz', { cancelable: true, detail: { recipient: SENDER, card: CARD } });
+  if (dispatchEvent(ev)) location.href = CONFIG.revengeUrl(SENDER); });
+$('shareBtn').addEventListener('click', () => { const ev = new CustomEvent('wrozba:wlasna', { cancelable: true, detail: { card: CARD } });
+  if (dispatchEvent(ev)) location.href = CONFIG.ownUrl(); });
+$('saveBtn').addEventListener('click', savePNG);
+/* telefon: pełny ekran i poziomo po pierwszym dotknięciu */
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+function goFull(){
+  if (!TOUCH || PREVIEW || document.fullscreenElement) return; const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (!rq) return;
+  try { const r = rq.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+}
+document.addEventListener('fullscreenchange', () => setTimeout(fit, 100));
+
+/* ---------------- dźwięk: muzyka + efekty (WebAudio) ---------------- */
+const MUSIC = new Audio(CONFIG.music); MUSIC.loop = true; MUSIC.volume = .45;
+let muted = false, AC = null;
+try { muted = localStorage.getItem('wrozbaMute') === '1'; } catch (e) {}
+function audioOn(){ if (PREVIEW) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
+  if (!muted && MUSIC.paused) MUSIC.play().catch(() => {}); }
+function toggleMute(){ muted = !muted; try { localStorage.setItem('wrozbaMute', muted ? '1' : '0'); } catch (e) {} $('mute').textContent = muted ? '🔇' : '🔊'; muted ? MUSIC.pause() : audioOn(); }
+$('mute').textContent = muted ? '🔇' : '🔊';
+$('mute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
+function tone(f, len, vol, type = 'sine', at = 0, to){ const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + len + .05); }
+function noise(len, f, vol, at = 0){ const n = AC.sampleRate * len, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = .8; g.gain.value = vol; s.buffer = b; s.connect(fl).connect(g).connect(AC.destination); s.start(AC.currentTime + at); }
+function sfx(n){
+  if (PREVIEW || muted || !AC) return;
+  try {
+    if (n === 'curtain') noise(1.3, 700, .5);
+    else if (n === 'kula') [660, 880, 990, 1320].forEach((f, i) => tone(f, .6, .08, 'sine', i * .12));
+    else if (n === 'karta'){ noise(.12, 2500, .5); noise(.12, 2200, .4, .5); }
+    else if (n === 'wosk') [0, .25, .45, .62].forEach((a, i) => tone(500 - i * 40, .15, .12, 'sine', .4 + a, 900));
+    else if (n === 'fusy'){ noise(.6, 400, .25); tone(300, .6, .05, 'triangle', .3, 600); }
+    else if (n === 'reveal') [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .9, .07, 'sine', i * .07));
+    else if (n === 'click') tone(880, .08, .06, 'triangle');
+    else if (n === 'final') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 1, .08, 'triangle', i * .1));
+  } catch (e) {}
+}
+
+/* =====================================================================================
+   ZAPIS KARTKI: PNG w pionie 1080×1920 (osobny canvas)
+   ===================================================================================== */
+function drawVertical(){
+  const VW = 1080, VH = 1920, [c, x] = mkCanvas(VW, VH);
+  const bg = x.createLinearGradient(0, 0, 0, VH); bg.addColorStop(0, '#2a1342'); bg.addColorStop(.6, '#3c2160'); bg.addColorStop(1, '#26397E'); x.fillStyle = bg; x.fillRect(0, 0, VW, VH);
+  let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#fff'; for (let i = 0; i < 120; i++){ x.globalAlpha = .3 + R() * .7; x.beginPath(); x.arc(R() * VW, R() * VH, R() * 2.4 + .6, 0, 7); x.fill(); }
+  x.globalAlpha = 1; x.fillStyle = '#FFE27A'; for (let i = 0; i < 16; i++){ star(x, R() * VW, R() * VH, 10 + R() * 10, 4, 4); x.fill(); }
+  const M = 54, cx0 = M, cy0 = M, cw = VW - 2 * M, ch = VH - 2 * M;
+  x.save(); x.shadowColor = 'rgba(0,0,30,.5)'; x.shadowBlur = 50; x.shadowOffsetY = 20; x.fillStyle = '#FFF6D6'; rr(x, cx0, cy0, cw, ch, 44); x.fill(); x.restore();
+  const AV = !!ART.cardV; if (AV){ x.save(); rr(x, cx0, cy0, cw, ch, 44); x.clip(); x.drawImage(ART.cardV, cx0 - cw * .02, cy0 - ch * .015, cw * 1.04, ch * 1.03); x.restore(); } else {
+  const wg = x.createRadialGradient(cx0 + 120, cy0 + 120, 0, cx0 + 120, cy0 + 120, 500); wg.addColorStop(0, 'rgba(255,200,0,.18)'); wg.addColorStop(1, 'rgba(255,200,0,0)'); x.fillStyle = wg; x.fillRect(cx0, cy0, cw, ch);
+  x.strokeStyle = '#E5B84A'; x.lineWidth = 5; rr(x, cx0 + 16, cy0 + 16, cw - 32, ch - 32, 32); x.stroke(); x.lineWidth = 2; rr(x, cx0 + 26, cy0 + 26, cw - 52, ch - 52, 26); x.stroke(); }
+  const CX = VW / 2, IW = cw - (AV ? 190 : 130), TOP = AV ? 70 : 0;
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  // treść liczona tak, żeby wszystko się zmieściło (zmniejszamy czcionkę wróżb w razie potrzeby)
+  const fortunes = TEXT.spheres.map((sp, k) => ({ sp, t: fortuneText(k) }));
+  const layout = fs => { x.font = `600 ${fs}px Kartki`; let hgt = 0; const ls = fortunes.map(f => { const l = wrap(x, f.t, IW - 60); hgt += 58 + l.length * fs * 1.28 + 34; return l; }); return { ls, hgt }; };
+  x.font = 'italic 600 38px Kartki'; const msgL = MESSAGE ? wrap(x, '„' + MESSAGE + '”', IW - 40) : [];
+  const fixedH = TOP * 2 + 120 + 92 + 300 + 70 + (msgL.length ? msgL.length * 48 + 30 : 0) + 210;
+  let fs = 46, L = layout(fs); while (fixedH + L.hgt > ch - 40 && fs > 26){ fs -= 1; L = layout(fs); }
+  let y = cy0 + 70 + TOP + Math.max(0, (ch - 40 - fixedH - L.hgt) / 3);
+  x.fillStyle = '#E5B84A'; x.font = '600 40px Kartki'; x.fillText(TEXT.final.ornament, CX, y + 20); y += 92;
+  x.fillStyle = '#D8342B'; x.font = '800 88px Kartki'; x.fillText(fill(NY ? TEXT.final.titleNY : TEXT.final.title), CX, y); y += 40;
+  // portret
+  const pr = 130, py = y + pr + 10;
+  const gl = x.createRadialGradient(CX, py, pr * .6, CX, py, pr * 1.6); gl.addColorStop(0, 'rgba(255,200,0,.55)'); gl.addColorStop(1, 'rgba(255,200,0,0)'); x.fillStyle = gl; x.beginPath(); x.arc(CX, py, pr * 1.6, 0, 7); x.fill();
+  x.save(); x.beginPath(); x.arc(CX, py, pr, 0, 7); x.clip(); if (PORTRAIT) x.drawImage(PORTRAIT, CX - pr, py - pr, pr * 2, pr * 2); x.restore();
+  x.lineWidth = 12; x.strokeStyle = '#fff'; x.beginPath(); x.arc(CX, py, pr + 10, 0, 7); x.stroke(); x.lineWidth = 9; x.strokeStyle = '#FFC800'; x.beginPath(); x.arc(CX, py, pr + 2, 0, 7); x.stroke();
+  y = py + pr + 76;
+  x.fillStyle = '#26397E'; x.font = '800 48px Kartki'; x.fillText(fill(TEXT.final.signature), CX, y); y += 30;
+  if (msgL.length){ y += 30; x.font = 'italic 600 38px Kartki'; x.fillStyle = '#5a3d8a'; for (const l of msgL){ y += 48; x.fillText(l, CX, y); } }
+  y += 40;
+  // 4 wróżby
+  fortunes.forEach((f, k) => {
+    const lines = L.ls[k], bh = 58 + lines.length * fs * 1.28 + 14;
+    x.fillStyle = '#fff'; x.save(); x.shadowColor = '#ead9a6'; x.shadowOffsetY = 5; rr(x, CX - IW / 2, y, IW, bh, 26); x.fill(); x.restore();
+    x.textAlign = 'left'; x.fillStyle = '#D8342B'; x.font = '800 34px Kartki'; const ic = ART.icons && ART.icons[k];
+    if (ic){ x.drawImage(ic, CX - IW / 2 + 26, y + 14, 46, 46); x.fillText(f.sp.name, CX - IW / 2 + 84, y + 50); } else x.fillText(f.sp.icon + '  ' + f.sp.name, CX - IW / 2 + 30, y + 50);
+    x.fillStyle = '#26397E'; x.font = `600 ${fs}px Kartki`; lines.forEach((l, i) => x.fillText(l, CX - IW / 2 + 30, y + 50 + (i + 1) * fs * 1.28));
+    x.textAlign = 'center'; y += bh + 20;
+  });
+  // stopka
+  y += 30; x.fillStyle = '#26397E'; x.font = '800 32px Kartki'; for (const l of wrap(x, TEXT.final.closing, IW)){ x.fillText(l, CX, y); y += 40; }
+  x.font = '600 24px Kartki'; x.globalAlpha = .7; x.fillText(TEXT.final.small, CX, AV ? Math.min(y + 14, cy0 + ch - 110) : cy0 + ch - 48); x.globalAlpha = 1;
+  return c;
+}
+async function savePNG(){
+  sfx('click'); try { await document.fonts.load('800 40px Kartki'); } catch (e) {}
+  const c = drawVertical(), name = fill(TEXT.fileName).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9.-]+/g, '-');
+  c.toBlob(async blob => {
+    if (!blob) return; const file = new File([blob], name, { type: 'image/png' });
+    if (TOUCH && navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
+
+/* ---------------- start ---------------- */
+(async () => {
+  if (location.protocol === 'file:') return;   // bez serwera zostaje wskazówka z ekranu ładowania
+  $('rotate').textContent = TEXT.rotate;
+  $('startBtn').textContent = TEXT.startBtn; $('startP').textContent = TEXT.subtitle;
+  $('startH').textContent = fill(pickOf(NY ? TEXT.headersNY : TEXT.headers));
+  $('revengeBtn').textContent = TEXT.buttons.revenge; $('saveBtn').textContent = TEXT.buttons.save; $('shareBtn').textContent = TEXT.buttons.share;
+  try { await Promise.race([document.fonts.load('800 30px Kartki'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  await loadArt(); buildBG(); await buildCharacter();
+  if (PORTRAIT) $('startPor').src = PORTRAIT.toDataURL('image/png');
+  $('loading').classList.add('off');
+  if (PREVIEW) resetShow(); else { S.phase = 'start'; $('start').classList.remove('off'); }
+  requestAnimationFrame(loop);
+})();
+window.WROZBA = { TEXT, CONFIG, get picks(){ return PICKS.slice(); }, drawVertical };   // do testów i dla strony (np. losowanie picks przy tworzeniu)
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

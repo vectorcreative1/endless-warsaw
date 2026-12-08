@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14284F">
+<title>Bombki z twarzami</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:Kartki,system-ui,sans-serif;color:#26397E;background:#10204a;
+            -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,24,60,.5);z-index:5;padding:16px}
+  .ov.off{display:none}
+  .box{background:#FFF6D6;border-radius:28px;padding:22px 24px 20px;text-align:center;max-width:500px;width:100%;box-shadow:0 24px 60px rgba(0,0,30,.45);max-height:calc(100vh - 32px);overflow:auto}
+  .box h1{margin:0 0 4px;font-size:clamp(30px,7vw,44px);line-height:1;color:#D8342B}
+  .box p{margin:6px 0;font-size:17px;font-weight:600;line-height:1.35}
+  .ladder{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin:12px 0 6px;flex-wrap:wrap}
+  .ladder i{font-style:normal;font-size:16px;opacity:.5;align-self:center}
+  .btn{display:inline-block;margin-top:12px;border:0;border-radius:999px;padding:15px 42px 11px;font:800 24px/1 Kartki,system-ui,sans-serif;color:#fff;cursor:pointer;
+       background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 8px 0 #9d2219,0 14px 24px rgba(0,0,0,.25)}
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #9d2219}
+  .big{font-size:56px;font-weight:800;color:#D8342B;line-height:1;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ov" id="start"><div class="box">
+  <h1>Bombki z twarzami</h1>
+  <p id="who"></p>
+  <p>Dwie <b>takie same</b> bombki – ta sama osoba i ten sam rozmiar – łączą się w większą. Z dwóch największych powstaje <b>Gwiazdka</b>! ⭐</p>
+  <div class="ladder" id="ladder"></div>
+  <p style="font-size:15px;opacity:.8">Celuj palcem albo myszką i puść. Bombki nie mogą sięgnąć złotego łańcucha na choince.</p>
+  <button class="btn" id="go" type="button">Gramy! ✨</button>
+</div></div>
+<div class="ov off" id="end"><div class="box">
+  <h1 id="endTitle">Choinka pełna!</h1>
+  <div class="big" id="endScore">0</div>
+  <p id="endBest"></p>
+  <p id="endTop"></p>
+  <button class="btn" id="again" type="button">Jeszcze raz</button>
+</div></div>
+<script>{ const c = new URLSearchParams(location.search).get('card');
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* Bombki z twarzami: bombki spadają pod wielką choinkę. Dwie bombki tej samej osoby i tego samego rozmiaru łączą się
+   w większą bombkę tej osoby (mała Marta + mała Marta = większa Marta). Dwie największe = Gwiazdka (premia, znikają).
+   Bombki: szkło rysowane warstwami (cieniowanie kuli, nadruk twarzy, odbicia, metalowa zawieszka), przygotowane raz do pamięci. */
+const QS = new URLSearchParams(location.search), PREVIEW = QS.has('preview');
+const $ = id => document.getElementById(id);
+const load = s => { const i = new Image(); i.src = s; return i; };
+const CARD = window.CARD && window.CARD.bombki ? window.CARD : null;
+const DEMO = [['Marta', 'marta-7572'], ['Tomek', 'tomek-1fdb'], ['Franek', 'franek-5a60']];
+let PEOPLE = CARD ? CARD.bombki.map(p => ({ name: p.name, head: '../' + (p.head || p.face.replace('face256', 'head256')) }))
+                  : DEMO.map(([n, h]) => ({ name: n, head: `../cards/${h}/head256.png` }));
+for (const [n, h] of [['Mikołaj', 'mikolaj'], ['Mikołajka', 'mikolajka']]) if (PEOPLE.length < 3) PEOPLE.push({ name: n, head: `../cards/${h}/head256.png` });
+PEOPLE = PEOPLE.slice(0, 6);
+// każda osoba ma swój kolor szkła
+const GLASS = [[200, 30, 38], [24, 78, 190], [22, 130, 72], [214, 150, 20], [120, 40, 170], [210, 60, 120]];
+PEOPLE.forEach((p, i) => { p.col = GLASS[i % GLASS.length]; p.img = load(p.head); p.img.onload = () => { CACHE.clear(); paintLadder(); }; });
+
+const R = [25, 32, 40, 49, 59, 70, 82, 95];            // rozmiary bombek; dwie największe dają Gwiazdkę
+const TOP = R.length - 1;
+
+/* ---- plansza: choinka jak lejek (szersza na dole), podłoga = obrus pod choinką ---- */
+const BW = 560, BH = 820, HEAD = 230, LINE = 150, CX = BW / 2;
+const halfW = y => (620 - (BH - y) * .4627) / 2;      // połowa szerokości choinki na wysokości y
+const WALLS = [[CX - halfW(-260), -260, CX - halfW(BH), BH], [CX + halfW(-260), -260, CX + halfW(BH), BH]];
+const WN = WALLS.map(([x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); let nx = dy / l, ny = -dx / l;
+  if ((CX - x0) * nx + (BH / 2 - y0) * ny < 0){ nx = -nx; ny = -ny; } return { x: x0, y: y0, nx, ny }; });
+const cv = $('c'); let g = cv.getContext('2d');
+let S = 1, OX = 0, OY = 0, DPR = 1, wide = false;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR;
+  wide = innerWidth / innerHeight > 1.05;
+  const needW = BW + 140 + (wide ? 300 : 0), needH = BH + HEAD + 150;
+  S = Math.min(innerWidth / needW, innerHeight / needH);
+  OX = (innerWidth / S - BW) / 2 - (wide ? 120 : 0); OY = (innerHeight / S - BH - HEAD - 110) / 2 + HEAD;
+  CACHE.clear();
+}
+const CACHE = new Map();
+addEventListener('resize', resize);
+
+/* ---- tło: wielka choinka (z obrazka miasteczka) – przeskalowana tak, żeby stała za planszą ---- */
+const BG = load('../walka/assets/L_far.jpg');
+const TREE = { x: 688, top: 52, base: 482 };              // choinka na obrazku (px)
+function drawBG(){
+  const vw = innerWidth / S, vh = innerHeight / S;
+  const top = BH - TREE.base * (BH + HEAD - 10) / (TREE.base - TREE.top), sky = g.createLinearGradient(0, -OY, 0, Math.max(-OY + 1, top)); sky.addColorStop(0, '#0e2f74'); sky.addColorStop(1, 'rgb(24,78,161)');
+  g.fillStyle = sky; g.fillRect(-OX, -OY, vw, vh);
+  if (BG.complete && BG.naturalWidth){
+    const k = (BH + HEAD - 10) / (TREE.base - TREE.top);
+    g.drawImage(BG, CX - TREE.x * k, BH - TREE.base * k, BG.naturalWidth * k, BG.naturalHeight * k);
+  }
+  const v = g.createRadialGradient(CX, BH * .45, 200, CX, BH * .45, Math.max(vw, vh) * .8);
+  v.addColorStop(0, 'rgba(10,20,60,0)'); v.addColorStop(1, 'rgba(5,10,35,.55)'); g.fillStyle = v; g.fillRect(-OX, -OY, vw, vh);
+  // obrus pod choinką: czerwony aksamit z białym futerkiem
+  g.save(); g.shadowColor = 'rgba(0,0,30,.5)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
+  const sk = g.createRadialGradient(CX, BH + 10, 40, CX, BH + 10, 420); sk.addColorStop(0, '#c4232b'); sk.addColorStop(1, '#6e0c14');
+  g.fillStyle = sk; g.beginPath(); g.ellipse(CX, BH + 22, 400, 62, 0, 0, 7); g.fill(); g.restore();
+  g.fillStyle = '#f6f3ee'; g.beginPath(); g.ellipse(CX, BH + 30, 404, 64, 0, 0, Math.PI); g.ellipse(CX, BH + 30, 384, 46, 0, Math.PI, 0, true); g.fill();
+  for (let i = 0; i < 26; i++){ const a = Math.PI * (i + .5) / 26, x = CX + Math.cos(a) * 394, y = BH + 30 + Math.sin(a) * 55;
+    g.fillStyle = 'rgba(220,215,205,.9)'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
+}
+// lampki wzdłuż brzegów choinki (pokazują, gdzie bombki się odbijają)
+function lights(){
+  for (const [x0, y0, x1, y1] of WALLS){
+    for (let i = 0; i <= 22; i++){ const t = i / 22, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (y < LINE - 40) continue;
+      const tw = .55 + .45 * Math.sin(T * 2.4 + i * 1.7), c = ['255,214,120', '255,120,110', '140,200,255', '255,240,200'][i % 4];
+      const gl = g.createRadialGradient(x, y, 0, x, y, 18); gl.addColorStop(0, `rgba(${c},${.9 * tw})`); gl.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); g.fillStyle = `rgba(255,255,240,${tw})`; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); }
+  }
+}
+// złoty łańcuch = granica
+function garland(){
+  const x0 = CX - halfW(LINE), x1 = CX + halfW(LINE), danger = over > .2;
+  for (let i = 0; i <= 34; i++){ const t = i / 34, x = x0 + (x1 - x0) * t, y = LINE + Math.sin(t * Math.PI) * 26;
+    const r = 5.5, gr = g.createRadialGradient(x - 2, y - 2, 0, x, y, r);
+    gr.addColorStop(0, danger && Math.sin(T * 14) > 0 ? '#ffd0c0' : '#fff6c8'); gr.addColorStop(.5, danger ? '#ff5a3c' : '#e8b33a'); gr.addColorStop(1, danger ? '#8a1a10' : '#8a5c08');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+}
+const lineY = x => { const x0 = CX - halfW(LINE), x1 = CX + halfW(LINE), t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); return LINE + Math.sin(t * Math.PI) * 26; };
+
+/* ---- bombka: szkło, nadruk twarzy, odbicia, metalowa zawieszka ---- */
+const mix = (c, t, k) => `rgb(${c.map((v, i) => Math.round(v + (t[i] - v) * k)).join(',')})`;
+function renderBauble(p, t){
+  const r = R[t], sc = S * DPR * 1.0, pad = r * .5, size = Math.ceil((r * 2 + pad * 2) * sc), cvs = document.createElement('canvas');
+  cvs.width = cvs.height = size; const k = cvs.getContext('2d'); k.scale(sc, sc); k.translate(r + pad, r + pad + r * .12);
+  const c = p.col, W = [255, 255, 255], B = [0, 0, 0];
+  // cień kontaktowy
+  k.fillStyle = 'rgba(0,0,20,.28)'; k.beginPath(); k.ellipse(r * .08, r * .95, r * .7, r * .16, 0, 0, 7); k.fill();
+  // kula
+  const body = k.createRadialGradient(-r * .35, -r * .42, r * .05, 0, 0, r * 1.02);
+  body.addColorStop(0, mix(c, W, .55)); body.addColorStop(.35, mix(c, W, .12)); body.addColorStop(.75, mix(c, B, .35)); body.addColorStop(1, mix(c, B, .72));
+  k.fillStyle = body; k.beginPath(); k.arc(0, 0, r, 0, 7); k.fill();
+  k.save(); k.beginPath(); k.arc(0, 0, r, 0, 7); k.clip();
+  // nadruk twarzy na szkle (w kółku z cienkim złotym obrysem)
+  const fr = r * .74, im = p.img;
+  k.save(); k.beginPath(); k.arc(0, r * .02, fr, 0, 7); k.clip();
+  const fb = k.createRadialGradient(-fr * .3, -fr * .3, 0, 0, 0, fr); fb.addColorStop(0, mix(c, W, .78)); fb.addColorStop(1, mix(c, W, .45));
+  k.fillStyle = fb; k.fillRect(-fr, -fr, fr * 2, fr * 2);
+  if (im.complete && im.naturalWidth){ const s = fr * 2.05 / Math.max(im.naturalWidth, im.naturalHeight); const w = im.naturalWidth * s, h = im.naturalHeight * s;
+    k.drawImage(im, -w / 2, -h / 2 + fr * .1, w, h); }
+  k.restore();
+  k.strokeStyle = 'rgba(255,215,120,.9)'; k.lineWidth = r * .045; k.beginPath(); k.arc(0, r * .02, fr, 0, 7); k.stroke();
+  // krzywizna: brzegi kuli ciemnieją także na nadruku
+  const sh = k.createRadialGradient(-r * .3, -r * .35, r * .3, 0, 0, r);
+  sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.7, 'rgba(0,0,0,.08)'); sh.addColorStop(1, mix(c, B, .6).replace('rgb', 'rgba').replace(')', ',.75)'));
+  k.fillStyle = sh; k.fillRect(-r, -r, r * 2, r * 2);
+  // odbicie światła od dołu (kolorowy blask szkła)
+  const rim = k.createRadialGradient(r * .35, r * .75, 0, r * .35, r * .75, r * .7); rim.addColorStop(0, mix(c, W, .5).replace('rgb', 'rgba').replace(')', ',.55)')); rim.addColorStop(1, 'rgba(255,255,255,0)');
+  k.fillStyle = rim; k.fillRect(-r, -r, r * 2, r * 2);
+  // odbicie okna (miękka plama) + ostry błysk
+  k.save(); k.translate(-r * .42, -r * .46); k.rotate(-.6);
+  const win = k.createRadialGradient(0, 0, 0, 0, 0, r * .42); win.addColorStop(0, 'rgba(255,255,255,.75)'); win.addColorStop(.6, 'rgba(255,255,255,.18)'); win.addColorStop(1, 'rgba(255,255,255,0)');
+  k.scale(1, .55); k.fillStyle = win; k.beginPath(); k.arc(0, 0, r * .42, 0, 7); k.fill(); k.restore();
+  k.fillStyle = 'rgba(255,255,255,.95)'; k.beginPath(); k.ellipse(-r * .44, -r * .5, r * .085, r * .05, -.6, 0, 7); k.fill();
+  k.fillStyle = 'rgba(255,255,255,.7)'; k.beginPath(); k.arc(r * .5, -r * .32, r * .03, 0, 7); k.fill();
+  k.restore();
+  k.strokeStyle = 'rgba(0,0,0,.25)'; k.lineWidth = r * .02; k.beginPath(); k.arc(0, 0, r, 0, 7); k.stroke();
+  // zawieszka: złota, prążkowana, z ząbkami
+  const cw = r * .38, ch = r * .2, cy = -r * 1.04;
+  const metal = k.createLinearGradient(-cw / 2, 0, cw / 2, 0);
+  [['#7a5a12', 0], ['#f7e29a', .22], ['#b88a1e', .45], ['#fff3c0', .62], ['#9a7216', .85], ['#5e430c', 1]].forEach(([cc, o]) => metal.addColorStop(o, cc));
+  k.fillStyle = metal; k.beginPath(); k.roundRect(-cw / 2, cy - ch / 2, cw, ch, r * .03); k.fill();
+  k.beginPath(); for (let i = 0; i <= 6; i++){ const x = -cw / 2 + cw * i / 6; k.lineTo(x, cy + ch / 2 + (i % 2 ? r * .05 : 0)); } k.lineTo(cw / 2, cy + ch / 2 - 1); k.lineTo(-cw / 2, cy + ch / 2 - 1); k.fill();
+  k.strokeStyle = 'rgba(80,55,10,.5)'; k.lineWidth = r * .012; for (let i = 1; i < 5; i++){ const x = -cw / 2 + cw * i / 5; k.beginPath(); k.moveTo(x, cy - ch / 2); k.lineTo(x, cy + ch / 2); k.stroke(); }
+  k.strokeStyle = '#c9a23a'; k.lineWidth = r * .035; k.beginPath(); k.arc(0, cy - ch / 2 - r * .07, r * .08, Math.PI * .9, Math.PI * 2.1); k.stroke();
+  return { cvs, off: r + pad, offY: r + pad + r * .12, sc };
+}
+function bauble(x, y, r, p, t, ang = 0, sq = 0, alpha = 1){
+  const key = PEOPLE.indexOf(p) + '|' + t; let b = CACHE.get(key); if (!b){ b = renderBauble(p, t); CACHE.set(key, b); }
+  const k = r / R[t];
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(ang); g.scale((1 + sq * .5) * k, (1 - sq * .7) * k);
+  g.drawImage(b.cvs, -b.off, -b.offY, b.cvs.width / b.sc, b.cvs.height / b.sc); g.restore();
+}
+function star(x, y, r, f){ g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fillStyle = f; g.fill(); }
+
+/* ---- dźwięk: dzwoneczki ---- */
+let AC = null;
+function audio(){ if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); }
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+function bell(f, vol = .25, len = 1.2){
+  if (!AC || PREVIEW) return; const t = AC.currentTime;
+  for (const [m, v] of [[1, 1], [2.76, .35], [5.4, .12]]){ const o = AC.createOscillator(), a = AC.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol * v, t + .005); a.gain.exponentialRampToValueAtTime(.0001, t + len / m ** .3); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + len); }
+}
+function clink(r){ if (!AC || PREVIEW) return; const t = AC.currentTime, o = AC.createOscillator(), a = AC.createGain();      // szkło stuka o szkło
+  o.type = 'sine'; o.frequency.value = 2400 - r * 12; a.gain.setValueAtTime(.05, t); a.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + .2); }
+
+/* ---- stan ---- */
+let balls = [], parts = [], texts = [], mode = 'title', score = 0, best = 0, aimX = CX, cur = null, nxt = null, cool = 0, over = 0, T = 0, stars = 0, topT = 0;
+try { best = +localStorage.getItem('bombkiBest' + (CARD ? CARD.id : '')) || 0; } catch (e) {}
+function pick(){            // nowa bombka: mały rozmiar; często osoba, która już leży na dole (żeby było co łączyć)
+  const r = Math.random(), t = r < .45 ? 0 : r < .8 ? 1 : 2;
+  const pool = balls.filter(b => b.t <= 2);
+  const p = pool.length && Math.random() < .5 ? pool[Math.floor(Math.random() * pool.length)].p : PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+  return { p, t };
+}
+function startGame(){
+  mode = 'play'; balls = []; parts = []; texts = []; score = 0; over = 0; stars = 0; topT = 0; cur = pick(); nxt = pick(); cool = .3;
+  $('start').classList.add('off'); $('end').classList.add('off'); audio();
+}
+function endGame(){
+  mode = 'over';
+  if (PREVIEW){ setTimeout(startGame, 900); return; }
+  const rec = score > best; if (rec){ best = score; try { localStorage.setItem('bombkiBest' + (CARD ? CARD.id : ''), best); } catch (e) {} }
+  const big = balls.reduce((m, b) => b.t > (m ? m.t : -1) ? b : m, null);
+  $('endTitle').textContent = stars ? 'Gwiazdka! ⭐' : 'Choinka pełna!';
+  $('endScore').textContent = score + ' pkt';
+  $('endBest').textContent = rec ? 'Nowy rekord! 🏆' : 'Rekord: ' + best + ' pkt';
+  $('endTop').textContent = stars ? `Gwiazdki: ${stars}. Brawo!` : big ? `Największa bombka: ${big.p.name} (${big.t + 1}. z ${R.length})` : '';
+  setTimeout(() => $('end').classList.remove('off'), 700);
+}
+const DROPY = -70;
+function clampX(x, r){ const h = halfW(DROPY) - r - 2; return Math.max(CX - h, Math.min(CX + h, x)); }
+function drop(){
+  if (mode !== 'play' || cool > 0) return;
+  const r = R[cur.t];
+  balls.push({ x: clampX(aimX, r), y: DROPY, vx: 0, vy: 200, r, t: cur.t, p: cur.p, a: 0, va: 0, born: T, sq: 0 });
+  cur = nxt; nxt = pick(); cool = .5;
+}
+
+/* ---- fizyka ---- */
+const GR = 1500;
+function step(dt){
+  for (const b of balls){
+    b.vy += GR * dt; b.vx *= .998; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.a += b.va * dt; b.va *= .98; b.va += -b.a * 8 * dt; b.a = Math.max(-.35, Math.min(.35, b.a));
+    for (const w of WN){                                                   // skośne brzegi choinki (prosta z normalną do środka)
+      const sd = (b.x - w.x) * w.nx + (b.y - w.y) * w.ny;
+      if (sd < b.r){ b.x += w.nx * (b.r - sd); b.y += w.ny * (b.r - sd); const vn = b.vx * w.nx + b.vy * w.ny; if (vn < 0){ b.vx -= 1.3 * vn * w.nx; b.vy -= 1.3 * vn * w.ny; } }
+    }
+    if (b.y > BH - b.r){ if (b.vy > 350) { clink(b.r); b.sq = .1; } b.y = BH - b.r; b.vy = -Math.abs(b.vy) * .15; b.vx *= .95; b.va += b.vx / b.r * .02; }
+  }
+  for (let it = 0; it < 3; it++) for (let i = 0; i < balls.length; i++){
+    const A = balls[i]; if (A.dead) continue;
+    for (let j = i + 1; j < balls.length; j++){
+      const B = balls[j]; if (B.dead) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy, rr = A.r + B.r;
+      if (d2 >= rr * rr) continue;
+      if (A.t === B.t && A.p === B.p && A.grow == null && B.grow == null){ merge(A, B); break; }
+      const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d;
+      const ma = A.r * A.r, mb = B.r * B.r, ov = rr - d, ka = mb / (ma + mb), kb = ma / (ma + mb);
+      A.x -= nx * ov * ka; A.y -= ny * ov * ka; B.x += nx * ov * kb; B.y += ny * ov * kb;
+      const rv = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+      if (rv < 0){ if (rv < -400 && it === 0) clink(Math.min(A.r, B.r)); const imp = -1.12 * rv; A.vx -= nx * imp * ka; A.vy -= ny * imp * ka; B.vx += nx * imp * kb; B.vy += ny * imp * kb;
+        const tv = (B.vx - A.vx) * -ny + (B.vy - A.vy) * nx; A.va += tv / A.r * .005; B.va -= tv / B.r * .005; }
+    }
+  }
+  balls = balls.filter(b => !b.dead);
+}
+function merge(A, B){
+  A.dead = B.dead = true;
+  const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, t = A.t + 1, p = A.p;
+  burst(x, y, p, t > TOP ? 70 : 16);
+  bell(SCALE[Math.min(SCALE.length - 1, A.t + 1)], .22 + A.t * .02);
+  if (t > TOP){ score += 1000; stars++; texts.push({ x, y: y - 40, s: 'Gwiazdka! +1000', t: 0, big: 1 }); bell(1047, .3, 2.2); bell(1319, .25, 2.2); bell(1568, .2, 2.2); return; }
+  const pts = (t + 1) * (t + 2); score += pts; texts.push({ x, y: y - R[t] * .7, s: '+' + pts, t: 0 });
+  topT = Math.max(topT, t);
+  balls.push({ x, y, vx: (A.vx + B.vx) / 2, vy: Math.min(0, (A.vy + B.vy) / 2) - 80, r: R[t], t, p, a: 0, va: 0, born: T, sq: .2, grow: 0 });
+}
+function burst(x, y, p, n){
+  for (let i = 0; i < n; i++){ const a = Math.random() * 6.28, v = 120 + Math.random() * 360;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: 0, life: .6 + Math.random() * .7, c: Math.random() < .5 ? '#fff3b0' : mix(p.col, [255, 255, 255], .4), s: 2.5 + Math.random() * 4, star: Math.random() < .4 }); }
+}
+
+/* ---- rysowanie ---- */
+function draw(){
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+  g.setTransform(DPR * S, 0, 0, DPR * S, DPR * S * OX, DPR * S * OY);
+  drawBG(); lights();
+  if (mode === 'play' || mode === 'title'){
+    const r = R[cur.t], x = clampX(aimX, r);
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 3; g.setLineDash([6, 10]); g.beginPath(); g.moveTo(x, DROPY + r); g.lineTo(x, BH); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#d8b45a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, -HEAD + 70); g.lineTo(x, DROPY - r * 1.2); g.stroke();
+    bauble(x, DROPY, r, cur.p, cur.t, Math.sin(T * 2.2) * .07, 0, cool > 0 ? .45 : 1);
+  }
+  for (const b of balls) bauble(b.x, b.y, b.r * (b.grow != null ? Math.min(1, .7 + b.grow * 3) : 1), b.p, b.t, b.a, b.sq);
+  garland();
+  for (const q of parts){ g.globalAlpha = Math.max(0, 1 - q.t / q.life); if (q.star) star(q.x, q.y, q.s * 1.7, q.c); else { g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s, 0, 7); g.fill(); } }
+  g.globalAlpha = 1; g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const t of texts){ g.globalAlpha = Math.max(0, 1 - t.t / 1.2); g.font = `800 ${t.big ? 52 : 32}px Kartki, system-ui`;
+    g.strokeStyle = '#26397E'; g.lineWidth = 7; g.strokeText(t.s, t.x, t.y - t.t * 70); g.fillStyle = t.big ? '#FFD23F' : '#fff'; g.fillText(t.s, t.x, t.y - t.t * 70); }
+  g.globalAlpha = 1;
+  g.font = '800 48px Kartki, system-ui'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(20,40,90,.75)'; g.lineWidth = 8;
+  g.strokeText(score, CX, -HEAD + 34); g.fillText(score, CX, -HEAD + 34);
+  g.font = '700 19px Kartki, system-ui'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('rekord ' + Math.max(best, score), CX, -HEAD + 58);
+  g.textAlign = 'right'; g.fillText('następna', BW - 40, -HEAD + 26);
+  if (nxt) bauble(BW - 6, -HEAD + 26, 24, nxt.p, nxt.t, 0, 0, 1);
+  if (wide){                                        // drabinka: jak rośnie bombka jednej osoby
+    const x0 = BW + 150, p = PEOPLE[0]; g.textAlign = 'center'; g.font = '700 18px Kartki, system-ui'; g.fillStyle = 'rgba(255,255,255,.9)';
+    g.fillText('2 takie same', x0, 30); g.fillText('= większa', x0, 52);
+    let y = 90; for (let t = 0; t <= TOP; t++){ const r = 14 + t * 3.2; y += r + 8; bauble(x0, y, r, p, t, 0, 0, t <= topT ? 1 : .55); y += r + 6; }
+    star(x0, y + 22, 24, '#FFD23F'); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText('Gwiazdka!', x0, y + 70);
+  }
+}
+
+/* ---- pętla ---- */
+let last = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; T += dt;
+  if (mode === 'play'){
+    cool -= dt;
+    for (let i = 0; i < 4; i++) step(dt / 4);
+    for (const b of balls){ b.sq *= .85; if (b.grow != null){ b.grow += dt; if (b.grow > .2) b.grow = null; } }
+    const out = balls.some(b => T - b.born > 1.2 && b.y - b.r < lineY(b.x) && Math.abs(b.vy) < 120);
+    over = out ? over + dt : Math.max(0, over - dt * 2);
+    if (over > 2.2) endGame();
+    if (PREVIEW){ aimX += (Math.sin(T * 1.3) * 140 + CX - aimX) * .1; if (cool < -.2) drop(); }
+  }
+  for (const q of parts){ q.t += dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } parts = parts.filter(q => q.t < q.life);
+  for (const t of texts) t.t += dt; texts = texts.filter(t => t.t < 1.2);
+  draw(); requestAnimationFrame(frame);
+}
+
+/* ---- sterowanie ---- */
+const toX = e => e.clientX / S - OX;
+let down = false;
+cv.addEventListener('pointerdown', e => { if (mode !== 'play') return; down = true; aimX = toX(e); });
+cv.addEventListener('pointermove', e => { if (mode !== 'play') return; if (down || e.pointerType === 'mouse') aimX = toX(e); });
+cv.addEventListener('pointerup', e => { if (!down) return; down = false; aimX = toX(e); drop(); });
+cv.addEventListener('pointercancel', () => down = false);
+addEventListener('keydown', e => { if (mode !== 'play') return;
+  if (e.key === 'ArrowLeft' || e.key === 'a') aimX -= 30; else if (e.key === 'ArrowRight' || e.key === 'd') aimX += 30;
+  else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown'){ e.preventDefault(); drop(); } });
+
+/* ---- ekran startowy ---- */
+function paintLadder(){
+  const L = $('ladder'); L.innerHTML = ''; const p = PEOPLE[0];
+  for (let t = 0; t <= TOP; t += 1){ const s = 16 + t * 3.4, c = document.createElement('canvas'); c.width = c.height = s * 2.6 * 2; c.style.width = c.style.height = s * 2.6 + 'px';
+    L.append(c); const i = document.createElement('i'); i.textContent = '›'; L.append(i);
+    const k = c.getContext('2d'), sv = [g, S, DPR]; g = k; S = 1; DPR = 1; CACHE.clear(); k.setTransform(2, 0, 0, 2, 0, 0); bauble(s * 1.3, s * 1.38, s, p, t); [g, S, DPR] = sv; }
+  const st = document.createElement('span'); st.textContent = '⭐'; st.style.fontSize = '34px'; L.append(st);
+  CACHE.clear();
+}
+{ const names = PEOPLE.map(p => p.name);
+  $('who').textContent = 'Pod choinkę spadają bombki: ' + names.slice(0, -1).join(', ') + (names.length > 1 ? ' i ' : '') + names[names.length - 1] + '.'; }
+resize(); cur = pick(); nxt = pick(); paintLadder();
+requestAnimationFrame(frame);
+$('go').onclick = startGame; $('again').onclick = startGame;
+if (PREVIEW){ $('start').classList.add('off'); startGame(); }
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

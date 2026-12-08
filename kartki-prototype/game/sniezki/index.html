@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3A6E">
+<title>Bitwa na śnieżki</title>
+<link rel="icon" type="image/png" href="../ui/favicon.png?v=3">
+<style>
+  @font-face{font-family:Kartki;src:url(../fonts/BalooBhaijaan2.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#14284F;font-family:Kartki,system-ui,sans-serif;color:#26397E;
+            -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:56.25vw;max-width:100vw;max-height:100vh;display:block;cursor:crosshair}
+  .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,24,60,.45);z-index:5;padding:16px}
+  .ov.off{display:none}
+  .box{background:#FFF6D6;border-radius:28px;padding:22px 26px 20px;text-align:center;max-width:520px;width:100%;box-shadow:0 24px 60px rgba(0,0,30,.45)}
+  .box h1{margin:0 0 4px;font-size:clamp(30px,6vw,46px);line-height:1;color:#D8342B}
+  .box p{margin:6px 0;font-size:17px;font-weight:600;line-height:1.35}
+  .faces{display:flex;justify-content:center;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
+  .faces img{width:52px;height:52px;border-radius:50%;background:#FFE38A;object-fit:cover;box-shadow:0 3px 8px rgba(38,57,126,.25)}
+  .btn{display:inline-block;margin-top:12px;border:0;border-radius:999px;padding:15px 42px 11px;font:800 24px/1 Kartki,system-ui,sans-serif;color:#fff;cursor:pointer;
+       background:linear-gradient(180deg,#ff6a4d,#e0392c 60%,#cc2f25);box-shadow:0 8px 0 #9d2219,0 14px 24px rgba(0,0,0,.25)}
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #9d2219}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:10px 0}
+  .stats div{background:#fff;border-radius:14px;padding:6px 8px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .stats img{width:34px;height:34px;border-radius:50%;background:#FFE38A}
+  .btn.light{background:#fff;color:#26397E;box-shadow:0 4px 12px rgba(38,57,126,.2);font-size:17px;padding:11px 20px 8px;margin-top:10px}
+  .small{font-size:14px!important;opacity:.8;word-break:break-all}
+  .big{font-size:52px;font-weight:800;color:#D8342B;line-height:1}
+  #walk{display:none;position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));gap:12px;z-index:4}
+  #walk button{width:64px;height:64px;border-radius:50%;border:0;background:rgba(255,255,255,.75);color:#26397E;font-size:26px;box-shadow:0 6px 16px rgba(0,0,0,.25);touch-action:none}
+  body.playing #walk{display:flex}
+  @media (pointer:fine){body.playing #walk{display:none}}
+  #rotate{display:none}
+  @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex;position:fixed;inset:0;z-index:9;align-items:center;justify-content:center;background:#14284F;color:#fff;font-size:24px;font-weight:700;text-align:center;padding:30px}}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="ov" id="start"><div class="box">
+  <h1>Bitwa na śnieżki!</h1>
+  <div class="faces" id="faces"></div>
+  <p id="who">Chowają się za zaspami, w oknach i na dachach.</p>
+  <p>Chodź w lewo i w prawo: strzałki ← → (albo A / D), myszką przy brzegu ekranu, na telefonie przyciskami ◀ ▶.</p>
+  <p>Trafiaj ich śnieżką, zanim się schowają! Uważaj – oni też rzucają. Lecącą śnieżkę możesz zbić. Tylko nie w Mikołaja z prezentem! 🎅</p>
+  <button class="btn" id="go" type="button">Rzucamy! ❄️</button>
+</div></div>
+<div class="ov off" id="end"><div class="box">
+  <h1 id="endTitle">Koniec bitwy!</h1>
+  <div class="big" id="endScore">0</div>
+  <p id="endBest"></p>
+  <div class="stats" id="stats"></div>
+  <button class="btn" id="again" type="button">Jeszcze raz</button>
+</div></div>
+<div id="walk"><button id="walkL" type="button" aria-label="W lewo">◀</button><button id="walkR" type="button" aria-label="W prawo">▶</button></div>
+<div id="rotate">Obróć telefon poziomo 🔄</div>
+<script>{ const c = new URLSearchParams(location.search).get('card');      // gra z kreatora: ?card=<id> -> kto się chowa
+  if (c && /^[a-z0-9-]{2,60}$/.test(c)) document.write('<script src="../cards/' + c + '/card.js"><\/script>'); }</script>
+<script>
+/* Bitwa na śnieżki: osoby wychylają się zza zasp, z okien i zza dachów; gracz rzuca śnieżką z własnej ręki (widok z oczu gracza).
+   Czasem one rzucają w ekran – trafienie: ekran się trzęsie i na chwilę traci ostrość. */
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 1280, H = 720;
+const QS = new URLSearchParams(location.search), PREVIEW = QS.has('preview');
+const load = s => { const i = new Image(); i.src = s; return i; };
+// warstwy (paralaksa): daleko niebo z miasteczkiem, blisko domy z choinką i placem (zza dachów wychylają się ludzie), ramy okien
+const FAR = load('assets/far.jpg'), GROUND = load('assets/ground.webp'), TREE = load('assets/tree.webp'), FAR_PAR = .45, HOUSES = {};   // domy: osobne rysunki z przezroczystymi szybami
+const SLEIGH = load('assets/sleigh.webp'), SLEDKID = load('assets/sledkid.webp');
+// scena szersza niż ekran: chodzimy w lewo / w prawo (kamera camX), zaspy z przodu przesuwają się szybciej (głębia)
+let WW = 2000, camX = (WW - W) / 2, walkDir = 0, edgeDir = 0;
+const par = s => s.par || 1, ox = s => -camX * par(s);
+// moja ręka ze śnieżką (widok z oczu gracza): trzyma / zamach / rzut – rysunki przyklejone do prawego dolnego rogu ekranu
+// cała ręka od barku (prawy dolny róg rysunku, poza ekranem): trzyma śnieżkę / otwarta dłoń – ten sam kąt i rękaw
+const HAND = { hold: load('assets/arm_hold.webp'), open: load('assets/arm_open.webp') }, AL = 776, REL = .34, BALL = [.303, .364];
+const SHOULDER = [W + 40, H + 330];                                     // bark: daleko za prawym dolnym rogiem
+let handT = 9, handAim = 800, handAimY = 360, handLow = 0;
+// zaspy: ocieplone raz na starcie (scena ma złote światło), potem rysowane jak zwykłe obrazki
+const MOUND = [0, 1, 2, 3, 4].map(i => { const c = document.createElement('canvas'), im = load(`assets/mound${i}.png`); c.complete = false;
+  im.onload = () => { c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,196,120,.22)'; x.fillRect(0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data; c.top = new Float32Array(c.width);          // górna krawędź zaspy w każdej kolumnie (ułamek wysokości, 2 = brak)
+    for (let i = 0; i < c.width; i++){ let y = 0; while (y < c.height && d[(y * c.width + i) * 4 + 3] < 140) y++; c.top[i] = y < c.height ? y / c.height : 2; }
+    c.complete = true; }; return c; });
+// osoby: z kartki (?card=…) albo przykładowa ekipa
+const DEMO = [['Marta', 'marta-sanki'], ['Tomek', 'tomek-1fdb'], ['Franek', 'franek-sanki'], ['Kasia', 'kasia-e1a5'], ['Żenia', 'zenia-f0d3'], ['Władimir', 'wladimir-4531']];
+const CARD = window.CARD && window.CARD.sniezki ? window.CARD : null;
+// trzy pozy w jednej skali (jeden arkusz): wychyla się ze śnieżką / rzuca w nas / oberwał; ball = gdzie w pozie „rzut” jest śnieżka
+const PEOPLE = (CARD ? CARD.sniezki.map(p => ({ name: p.name, peek: '../' + p.peek, throw: '../' + (p.throw || p.peek), hit: '../' + p.hit, ball: p.ball, face: null }))
+                     : DEMO.map(([n, h]) => ({ name: n, peek: `people/${h}_peek.png`, throw: `people/${h}_throw.png`, hit: `people/${h}_hit.png`, json: `people/${h}.json`, face: `../cards/${h}/life_icon.png` })))
+  .map(p => Object.assign(p, { P: load(p.peek), Th: load(p.throw), Hh: load(p.hit), ball: p.ball || [.15, .3], hits: 0 }));
+PEOPLE.forEach(p => { if (p.json) fetch(p.json).then(r => r.json()).then(j => { p.ball = j.ball; }).catch(() => {}); });
+// Mikołaj z prezentem: w niego NIE trafiamy (odbiera punkty, prezent wypada mu z rąk)
+const SANTA = { name: 'Mikołaj', santa: true, P: load('people/santa_peek.png'), Hh: load('people/santa_hit.png'), hits: 0 }, GIFT = load('people/gift.png');
+SANTA.Th = SANTA.P; SANTA.ball = [.5, .4];
+const gifts = [];
+if (CARD) CARD.sniezki.forEach((p, i) => { PEOPLE[i].face = p.face ? '../' + p.face : null; });
+
+/* ---- miejsca, z których się wychylają (współrzędne tła 1280×720) ---- */
+let SCENE = null;
+const SPOTS = [];
+fetch('assets/scene.json').then(r => r.json()).then(s => {
+  SCENE = s; WW = s.W; camX = (WW - W) / 2;
+  for (const gp of s.groups){ const h = HOUSES[gp.img] = { im: load(`assets/${gp.img}.webp`), glass: load(`assets/${gp.img}_glass.webp`) }; alphaOf(h.im, gp, h); }
+  alphaOf(TREE, s.tree, TREEA);
+  // skala jak u prawdziwego człowieka względem okien i drzwi
+  s.windows.forEach(([x0, y0, x1, y1]) => SPOTS.push({ k: 'win', x: (x0 + x1) / 2, clip: [x0 - 2, y0 - 2, x1 + 2, y1 + 1], base: y1 + 4, rise: (y1 - y0) * .66, sc: .16 * (y1 - y0) / 57, pts: 20 }));
+  s.roofs.forEach(r => SPOTS.push({ k: 'roof', x: r.x, clip: null, base: r.top + 4, rise: 30, sc: .15, pts: 25, roofTop: r.top }));   // zza dachu
+  for (const d of DRIFTS) if (!d.deco) SPOTS.push({ k: d.row ? 'front' : 'mid', x: d.x, par: d.par, clip: null, base: d.y - d.h * .5, rise: d.row ? 280 : 95, sc: d.row ? .95 : .36, pts: d.row ? 8 : 12, drift: d });   // schowany tuż pod szczytem zaspy
+});
+// zaspy: tylny rząd (mniejsze) i przedni (duże, tuż przed graczem)
+const DRIFTS = [{ x: 250, y: 655, w: 250, h: 105, m: 1, row: 0 }, { x: 600, y: 650, w: 220, h: 95, m: 4, row: 0 }, { x: 860, y: 655, w: 240, h: 100, m: 2, row: 0 },
+                { x: 1180, y: 650, w: 220, h: 95, m: 1, row: 0 }, { x: 1440, y: 655, w: 250, h: 105, m: 4, row: 0 }, { x: 1760, y: 650, w: 230, h: 100, m: 2, row: 0 },
+                { x: -470, y: 815, w: 480, h: 190, m: 3, row: 1 }, { x: 50, y: 815, w: 480, h: 190, m: 1, row: 1 }, { x: 570, y: 780, w: 520, h: 235, m: 3, row: 1 },
+                { x: 1090, y: 815, w: 480, h: 190, m: 1, row: 1 }, { x: 1610, y: 780, w: 520, h: 235, m: 4, row: 1 }, { x: 2130, y: 815, w: 480, h: 190, m: 3, row: 1 },
+                { x: 2650, y: 780, w: 520, h: 235, m: 1, row: 1 },
+                // małe zaspy między dużymi (tylko ozdoba)
+                { x: -210, y: 760, w: 300, h: 110, m: 2, row: 1, deco: 1 }, { x: 310, y: 765, w: 320, h: 115, m: 0, row: 1, deco: 1 }, { x: 830, y: 760, w: 300, h: 110, m: 2, row: 1, deco: 1 },
+                { x: 1350, y: 765, w: 320, h: 115, m: 0, row: 1, deco: 1 }, { x: 1870, y: 760, w: 300, h: 110, m: 2, row: 1, deco: 1 }, { x: 2390, y: 765, w: 320, h: 115, m: 0, row: 1, deco: 1 }];
+DRIFTS.forEach(d => d.par = d.row ? 1.25 : 1);
+
+/* ---- stan gry ---- */
+let mode = 'title', T = 0, score = 0, lives = 3, timeLeft = 60, best = 0, spawnT = 0, last = 0, shake = 0, blur = 0, combo = 0, comboT = 0;
+try { best = +localStorage.getItem('sniezkiBest') || 0; } catch (e) {}
+const pops = [], balls = [], foes = [], parts = [], texts = [], splats = [], chunks = [];
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+
+function startGame(){
+  mode = 'play'; document.body.classList.add('playing'); score = 0; lives = 3; timeLeft = 60; T = 0; spawnT = .6; combo = 0;
+  pops.length = balls.length = foes.length = parts.length = texts.length = splats.length = gifts.length = chunks.length = gone.length = 0; PEOPLE.forEach(p => p.hits = 0);
+  document.getElementById('start').classList.add('off'); document.getElementById('end').classList.add('off');
+  audio(); if (!PREVIEW){ MUSIC.currentTime = 0; MUSIC.play().catch(() => {}); }
+}
+function endGame(){
+  mode = 'over'; document.body.classList.remove('playing'); walkDir = edgeDir = 0; MUSIC.pause();
+  if (PREVIEW){ setTimeout(startGame, 800); return; }
+  const rec = score > best; if (rec){ best = score; try { localStorage.setItem('sniezkiBest', best); } catch (e) {} }
+  document.getElementById('endTitle').textContent = lives <= 0 ? 'Zasypali Cię!' : 'Koniec bitwy!';
+  document.getElementById('endScore').textContent = score + ' pkt';
+  document.getElementById('endBest').textContent = rec ? 'Nowy rekord! 🏆' : 'Rekord: ' + best + ' pkt';
+  const st = document.getElementById('stats'); st.innerHTML = '';
+  for (const p of PEOPLE){ const d = document.createElement('div'); d.innerHTML = '<img alt=""><span></span>'; if (p.face) d.querySelector('img').src = p.face; else d.querySelector('img').remove();
+    d.querySelector('span').textContent = p.name + ' ×' + p.hits; st.append(d); }
+  document.getElementById('end').classList.remove('off');
+}
+
+/* ---- wychylanie się ---- */
+const ease = t => 1 - Math.pow(1 - t, 3);
+function spawn(){
+  if (!SPOTS.length) return;
+  const busy = new Set(pops.map(p => p.s)), free = SPOTS.filter(s => !busy.has(s) && s.x + ox(s) > 70 && s.x + ox(s) < W - 70);   // tylko tam, gdzie patrzymy if (!free.length) return;
+  const s = free[Math.floor(Math.random() * free.length)];
+  const inUse = new Set(pops.map(p => p.who)), cand = PEOPLE.filter(p => !inUse.has(p));
+  let who = (cand.length ? cand : PEOPLE)[Math.floor(Math.random() * (cand.length || PEOPLE.length))];
+  const lvl = Math.min(1, T / 50);
+  if (T > 4 && !inUse.has(SANTA) && s.k !== 'roof' && Math.random() < .14) who = SANTA;                // czasem Mikołaj z prezentem
+  pops.push({ s, who, t: 0, ph: 'up', stay: (who.santa ? 1.9 : 1.5 - .6 * lvl) + Math.random() * .4, hit: false,
+              throwAt: !who.santa && T > 6 && Math.random() < .1 + .25 * lvl ? .35 + Math.random() * .4 : -1,
+              side: who.santa ? 0 : Math.random() < .5 ? -1 : 1, age: 0,
+              anim: who.santa ? 'santa' : ['laugh', 'bob', 'bounce'][Math.floor(Math.random() * 3)] });   // chichocze / wynurza się / podskakuje             // rzucają dopiero po 6 s, potem coraz częściej
+}
+function popRect(p){                                                     // gdzie jest widoczna postać (do trafień)
+  const P0 = p.who.P, im = p.hit ? p.who.Hh : p.thr > 0 ? p.who.Th : P0; if (!im.complete || !im.naturalWidth || !P0.naturalWidth) return null;
+  const k = p.ph === 'up' ? ease(Math.min(1, p.t / .22)) : p.ph === 'down' ? 1 - ease(Math.min(1, p.t / .2)) : 1;
+  const s = p.s, sc = s.sc * 300 / P0.naturalHeight;                    // jedna skala dla wszystkich póz tej osoby
+  const up = s.rise + (p.who.santa && s.drift ? (s.drift.row ? 75 : 28) : 0);                  // Mikołaj wychyla się wyżej – widać prezent
+  const w = im.naturalWidth * sc, h = im.naturalHeight * sc, pw = P0.naturalWidth * sc, ph = P0.naturalHeight * sc;
+  let yb = s.base - up * k + ph;                                          // dół (pas) – wspólny dla wszystkich póz
+  if (s.drift) yb = Math.max(yb, s.drift.y - s.drift.h * .32 - (up - s.rise));   // pas zawsze głęboko w zaspie
+  const o = ox(s), cx = s.x + o + p.side * s.sc * 8;
+  const x0 = im === p.who.Th && im !== P0 ? (p.who.ball[0] < .5 ? cx + pw / 2 - w : cx - pw / 2) : cx - w / 2;  // rzut: ciało w tym samym miejscu, ręka wychodzi w bok
+  const y0 = yb - h, x1 = x0 + w, y1 = yb;
+  const clip = s.clip ? [s.clip[0] + o, s.clip[1], s.clip[2] + o, s.clip[3]] : null;
+  const vis = clip ? [Math.max(x0, clip[0]), Math.max(y0, clip[1]), Math.min(x1, clip[2]), Math.min(y1, clip[3])]
+                   : s.k === 'roof' ? [x0, y0, x1, Math.min(y1, s.roofTop + 2)] : [x0, y0, x1, Math.min(y1, s.drift.y - s.drift.h * .8)];
+  return { x0, y0, w, h, im, k, vis, clip };
+}
+function drawPop(p){
+  const r = popRect(p); if (!r || r.k <= 0) return;
+  g.save();
+  const c = r.clip; if (c){ g.beginPath(); g.rect(c[0], c[1], c[2] - c[0], c[3] - c[1]); g.clip(); }
+  const d = p.s.drift, M = d && MOUND[d.m];
+  if (M && M.top){                                                        // za zaspą: postać tylko nad górną krawędzią zaspy – nigdy nie widać jej „pod śniegiem”
+    const mx = d.x - camX * d.par - d.w / 2, my = d.y - d.h, n = M.top.length, ov = 14;
+    let i0 = 0, i1 = n - 1; while (i0 < n && M.top[i0] > 1) i0++; while (i1 > 0 && M.top[i1] > 1) i1--;
+    g.beginPath(); g.moveTo(mx + i0 / n * d.w, -50);
+    for (let i = i0; i <= i1; i += 3) g.lineTo(mx + i / n * d.w, my + M.top[i] * d.h + ov);
+    g.lineTo(mx + i1 / n * d.w, -50); g.closePath(); g.clip();
+  }
+  // ruch postaci: obrót i podskok wokół pasa (dół rysunku)
+  // ruch tylko w górę i w dół, płynnie (kosinus bez ostrych zwrotów)
+  const a = p.age || 0, H0 = r.h, wave = f => .5 - .5 * Math.cos(a * f); let rot = 0, dy = 0, sy = 1;
+  if (p.hit){ const q = p.hitT || 0; dy = H0 * .07 * Math.sin(Math.min(1, q / .35) * Math.PI) ; sy = 1 - .04 * Math.exp(-q * 6); }   // odskok w dół i z powrotem
+  else if (p.thr > 0){ const q = 1 - p.thr / .5; dy = q < .3 ? H0 * .05 * (q / .3) : -H0 * .06 * Math.sin(Math.PI * (q - .3) / .7); }   // przysiad i wyskok przy rzucie
+  else if (p.anim === 'laugh') dy = -wave(9) * H0 * .045;                     // chichocze
+  else if (p.anim === 'bob') dy = -wave(4.2) * H0 * .12;                      // wynurza się i chowa troszkę
+  else if (p.anim === 'bounce') dy = -wave(6.5) * H0 * .08;                   // podskakuje
+  else if (p.anim === 'santa') dy = -wave(5) * H0 * .03;                      // „ho ho ho”
+  const px = r.x0 + r.w / 2, py = r.y0 + r.h;
+  g.translate(px, py + dy); g.rotate(rot); g.scale(1 / Math.sqrt(sy), sy); g.translate(-px, -py);
+  g.drawImage(r.im, r.x0, r.y0, r.w, r.h);
+  if (p.flash > 0){ g.globalAlpha = p.flash; g.filter = 'brightness(3)'; g.drawImage(r.im, r.x0, r.y0, r.w, r.h); g.filter = 'none'; g.globalAlpha = 1; }
+  g.restore();
+}
+
+/* ---- rzut gracza: śnieżka z ręki (dół ekranu), łukiem w głąb, maleje ---- */
+let cool = 0;
+function aim(x, y){
+  if (mode !== 'play' || cool > 0) return;
+  cool = .5;
+  const mover = moverAt(x, y);                                             // celujemy w sanie / dziecko – śnieżka leci za nim
+  const foe = foes.find(f => !f.dead && Math.hypot(x - f.x, y - f.y) < f.r + 34 && f.t / f.dur > .12);   // celujemy w lecącą śnieżkę – nasza leci w nią
+  const d = mover ? { sleigh: .3, street: .3, square: .75 }[mover.k] : depthAt(x, y), far = 1 - Math.min(1, (d - .19) / .76);
+  const lock = pops.find(p => { if (p.hit || p.ph === 'down') return false; const r = popRect(p), pad = 6 + 16 * (1 - p.s.sc);
+    return r && x > r.vis[0] - pad && x < r.vis[2] + pad && y > r.vis[1] - pad && y < r.vis[3] + pad; });   // w kogo celowaliśmy w chwili rzutu
+  if (lock){ lock.stay = Math.max(lock.stay, lock.t + .4); }             // nie chowa się, zanim śnieżka doleci
+  handT = 0; handAim = x; handAimY = y;                                                 // ręka: zamach w tył i wymach – śnieżka puszczona w chwili REL
+  balls.push({ mover: foe ? null : mover, foe, lock: foe || mover ? null : lock, sx: null, sy: null, tx: x, ty: y, t: -REL, dur: foe ? .24 : .28 + far * .16, arc: 90 + far * 130, r0: 38, r1: Math.max(3.5, 40 * Math.pow(d, 1.3)) });   // blisko = duża, daleko = malutka
+}
+// jak daleko jest punkt na ekranie (skala człowieka w tym miejscu): przednie zaspy ~.95, tylne ~.36, domy ~.2
+function depthAt(x, y){
+  let best = 0;
+  for (const p of pops){ const r = popRect(p); if (r && r.k > .3 && x > r.vis[0] - 8 && x < r.vis[2] + 8 && y > r.vis[1] - 8 && y < r.vis[3] + 8) best = Math.max(best, p.s.sc); }
+  if (best) return best;
+  for (const d of DRIFTS) if (Math.abs(x - (d.x - camX * d.par)) < d.w * .5 && y > d.y - d.h * .95) best = Math.max(best, d.row ? .95 : .36);
+  if (best) return best;
+  return y < 560 ? .2 : .2 + (y - 560) / 160 * .5;                       // domy w głębi, plac bliżej
+}
+// czy w tym miejscu ekranu jest coś bliskiego (dom, choinka, plac) – inaczej śnieżka odlatuje w dal (niebo, dalekie miasteczko)
+const TREEA = {};
+function alphaOf(im, r, out){ const go = () => { try { const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0, r.w, r.h); out.a = x.getImageData(0, 0, r.w, r.h).data; out.w = r.w; } catch (e) {} };
+  if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go); }
+function solidAt(x, y){
+  if (!SCENE) return true;
+  if (y >= SCENE.groundY + 8) return true;                                 // plac
+  const wx = x + camX, hit = (r, o) => { const ix = Math.round(wx - r.x), iy = Math.round(y - r.y);
+    return o.a && ix >= 0 && iy >= 0 && ix < r.w && iy < r.h && o.a[(iy * o.w + ix) * 4 + 3] > 90; };
+  for (const gp of SCENE.groups) if (hit(gp, HOUSES[gp.img])) return true;
+  return hit(SCENE.tree, TREEA);
+}
+const gone = [];                                                           // śnieżki odlatujące w dal
+function landBall(b){
+  if (b.mover && !b.mover.hit){ hitMover(b.mover, b); return; }
+  const order = pops.slice().sort((a, c) => (c.s.sc - a.s.sc));          // najpierw bliżsi (przed dalszymi)
+  if (b.lock && pops.includes(b.lock)){ order.splice(order.indexOf(b.lock), 1); order.unshift(b.lock); }
+  for (const p of order){
+    if (p.hit || (p.ph === 'down' && p !== b.lock)) continue;
+    const r = popRect(p); if (!r || (r.k < .35 && p !== b.lock)) continue;
+    const v = r.vis, pad = 6 + 16 * (1 - p.s.sc);                      // małe (dalekie) postacie: łaskawiej
+    if (p === b.lock || (b.tx > v[0] - pad && b.tx < v[2] + pad && b.ty > v[1] - pad && b.ty < v[3] + pad)){
+      p.hit = true; p.ph = 'stay'; p.t = 0; p.stay = .55; p.throwAt = -1; p.thr = 0; p.flash = .5;
+      if (p.who.santa){                                                  // trafiony Mikołaj: minus punkty, prezent leci w dół
+        score = Math.max(0, score - 25); combo = 0; comboT = 0; add('Mikołaj! −25', b.tx, v[1] - 10); burst(b.tx, b.ty, b.r1 * 1.6, 22); sfx('oops');
+        const sc = r.w / p.who.P.naturalWidth;
+        gifts.push({ x: r.x0 + r.w / 2, y: r.y0 + r.h * .66, vx: (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 60), vy: -260, a: 0, va: (Math.random() - .5) * 9,
+                     w: GIFT.naturalWidth * sc * 1.15, h: GIFT.naturalHeight * sc * 1.15, t: 0 });
+        return;
+      }
+      p.who.hits++;
+      combo = comboT > 0 ? combo + 1 : 1; comboT = 1.6; const pts = p.s.pts + (combo > 1 ? (combo - 1) * 5 : 0); score += pts;
+      add((combo > 1 ? 'Seria ×' + combo + '! ' : '') + '+' + pts, b.tx, v[1] - 10); burst(b.tx, b.ty, b.r1 * 1.6, 22); sfx('hit'); return;
+    }
+  }
+  if (!solidAt(b.tx, b.ty)){ gone.push({ x: b.tx, y: b.ty, r: b.r1, vx: (b.tx - b.sx) * .25, vy: (b.ty - b.sy) * .12, t: 0 }); return; }   // w niebo / dalekie miasteczko – leci dalej i znika
+  burst(b.tx, b.ty, b.r1, 12); sfx('miss');
+}
+function burst(x, y, r, n){ for (let i = 0; i < n; i++){ const a = Math.random() * 7, v = (60 + Math.random() * 220) * r / 14; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, r: 1.5 + Math.random() * r / 5, t: 0 }); } }
+function add(s, x, y){ texts.push({ s, x, y, t: 0 }); }
+
+/* ---- oni rzucają w ekran ---- */
+function foeThrow(p){
+  const r = popRect(p); if (!r) return;
+  const hx = r.x0 + r.w * p.who.ball[0], hy = r.y0 + r.h * p.who.ball[1];   // z ręki (pozycja śnieżki na rysunku „rzut”)
+  foes.push({ x: hx, y: hy, sx: hx, sy: hy, tx: W * (.3 + Math.random() * .4), ty: H * (.35 + Math.random() * .3), t: 0, dur: 1.35 - .4 * Math.min(1, T / 50), r: 4, arc: 110 + Math.random() * 70, s0: Math.max(4, 14 * p.s.sc) });
+  sfx('whiz');
+}
+function foeLand(){
+  if (PREVIEW) return;
+  lives--; shake = .5; blur = 1; sfx('splat'); combo = 0;
+  const cx = W * (.3 + Math.random() * .4), cy = H * (.3 + Math.random() * .35);
+  for (let i = 0; i < 34; i++){ const a = Math.random() * 6.283, v = 350 + Math.random() * 900;          // kawałki śniegu na wszystkie strony
+    chunks.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, r: 4 + Math.random() * 13, t: 0, life: .5 + Math.random() * .4 }); }
+  for (let i = 0; i < 4; i++) splats.push({ x: cx + (Math.random() - .5) * 260, y: cy + (Math.random() - .5) * 160, r: 60 + Math.random() * 70, t: 0, seed: Math.random() * 99 });
+  if (lives <= 0) setTimeout(endGame, 700);
+}
+
+/* ---- pętla ---- */
+function update(dt){
+  if (mode !== 'play') return;
+  const dir = walkDir || edgeDir;                                          // chodzenie: klawisze, brzeg ekranu myszką, przyciski na telefonie
+  if (dir && !PREVIEW) camX = Math.max(0, Math.min(WW - W, camX + dir * 420 * dt));
+  T += dt; timeLeft -= dt; cool -= dt; comboT -= dt; if (timeLeft <= 0){ timeLeft = 0; endGame(); return; }
+  spawnT -= dt;
+  const lvl = Math.min(1, T / 50), maxUp = 2 + Math.round(2 * lvl);
+  if (spawnT <= 0 && pops.length < maxUp){ spawn(); spawnT = 1.05 - .5 * lvl + Math.random() * .35; }
+  for (let i = pops.length - 1; i >= 0; i--){
+    const p = pops[i]; p.t += dt; p.age = (p.age || 0) + dt; if (p.hit) p.hitT = (p.hitT || 0) + dt; p.flash = Math.max(0, (p.flash || 0) - dt * 2);
+    if (p.ph === 'up' && p.t >= .22){ p.ph = 'stay'; p.t = 0; }
+    else if (p.ph === 'stay'){
+      if (p.throwAt >= 0 && p.t >= p.throwAt){ p.throwAt = -1; p.thr = .5; p.stay = Math.max(p.stay, p.t + .6); }      // zamach…
+      if (p.thr > 0){ const was = p.thr; p.thr -= dt; if (was > .38 && p.thr <= .38 && !p.hit) foeThrow(p); }          // …i śnieżka leci w nas
+      if (p.t >= p.stay){ p.ph = 'down'; p.t = 0; } }
+    else if (p.ph === 'down' && p.t >= .2) pops.splice(i, 1);
+  }
+  if (PREVIEW) bot(dt);
+}
+let botT = .6;
+function bot(dt){                                                         // podgląd na stronie głównej: rzuca sam
+  botT -= dt; if (botT > 0) return; botT = .45 + Math.random() * .5;
+  const f = foes.find(f => f.t / f.dur > .35); if (f && Math.random() < .7) return aim(f.x, f.y);
+  const p = pops.find(p => !p.hit && p.ph === 'stay' && !p.who.santa); if (p){ const r = popRect(p); if (r) aim((r.vis[0] + r.vis[2]) / 2, r.vis[1] + (r.vis[3] - r.vis[1]) * .35); }
+}
+function draw(dt){
+  const sh = shake > 0 ? shake * 26 : 0; shake = Math.max(0, shake - dt);
+  g.save(); g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
+  g.fillStyle = '#F2D8A2'; g.fillRect(-30, -30, W + 60, H + 60);
+  if (FAR.complete){ const fw = FAR.naturalWidth * H / FAR.naturalHeight; g.drawImage(FAR, W / 2 - fw / 2 - (camX - (WW - W) / 2) * FAR_PAR, 0, fw, H); }
+  drawMovers(dt, 'sky');
+  if (GROUND.complete) g.drawImage(GROUND, -camX, SCENE ? SCENE.groundY : 505, WW, H - (SCENE ? SCENE.groundY : 505));
+  if (SCENE){
+    for (const gp of SCENE.groups){ const h = HOUSES[gp.img]; if (h.glass.complete) g.drawImage(h.glass, gp.x - camX, gp.y, gp.w, gp.h); }   // szyby (za ludźmi w oknach)
+    for (const p of pops) if (p.s.k === 'win') drawPop(p);
+    for (const p of pops) if (p.s.k === 'roof') drawPop(p);
+    for (const gp of SCENE.groups){ const h = HOUSES[gp.img]; if (h.im.complete) g.drawImage(h.im, gp.x - camX, gp.y, gp.w, gp.h); }       // domy: ramy okien i dachy na ludziach
+    const t = SCENE.tree; if (TREE.complete) g.drawImage(TREE, t.x - camX, t.y, t.w, t.h);
+    drawMovers(dt, 'street');                                               // dziecko na sankach przed domami (małe)
+  }
+  for (const row of [0, 1]){
+    if (row === 1) drawMovers(dt, 'square');
+    for (const p of pops) if (p.s.drift && p.s.drift.row === row) drawPop(p);
+    for (const d of DRIFTS) if (d.row === row){ const m = MOUND[d.m]; if (m.complete) g.drawImage(m, d.x - camX * d.par - d.w / 2, d.y - d.h, d.w, d.h); }
+  }
+  // moje śnieżki: z ręki u dołu, łuk w głąb sceny, maleją
+  for (let i = balls.length - 1; i >= 0; i--){
+    const b = balls[i]; b.t += dt; if (b.t < 0) continue;
+    if (b.sx == null){ [b.sx, b.sy] = handPoint(BALL[0], BALL[1]); sfx('throw'); }   // dźwięk rzutu, gdy dłoń się otwiera              // wylatuje z rękawicy w chwili wymachu
+    const k = Math.min(1, b.t / b.dur), e = 1 - Math.pow(1 - k, 1.6);
+    if (b.foe && !b.foe.dead){ b.tx = b.foe.x; b.ty = b.foe.y; b.r1 = Math.max(8, b.foe.r * .7); }      // leci prosto w śnieżkę przeciwnika
+    if (b.mover && !b.mover.hit && b.mover.r){ b.tx = b.mover.r[0] + b.mover.r[2] / 2; b.ty = b.mover.r[1] + b.mover.r[3] * .45; }   // goni sanie / dziecko
+    const x = b.sx + (b.tx - b.sx) * e, y = b.sy + (b.ty - b.sy) * e - Math.sin(k * Math.PI) * (b.foe ? b.arc * .3 : b.arc), r = b.r0 * Math.pow(b.r1 / b.r0, Math.pow(k, .8));   // płynnie maleje – widać, jak leci w dal
+    const hitF = foes.find(f => !f.dead && f.t / f.dur > .1 && Math.hypot(x - f.x, y - f.y) < r + f.r * .85);
+    if (hitF){                                                            // zderzenie w powietrzu: obie śnieżki rozpadają się
+      hitF.dead = true; balls.splice(i, 1); const mx = (x + hitF.x) / 2, my = (y + hitF.y) / 2;
+      burst(mx, my, Math.max(14, (r + hitF.r) / 2), 30); add('Zbita! +5', mx, my - 20); score += 5; sfx('pop'); continue;
+    }
+    ball(x, y, r, 0);
+    if (k >= 1){ balls.splice(i, 1); if (!(b.foe && !b.foe.dead)) landBall(b); else burst(x, y, r, 10); }
+  }
+  for (let i = gone.length - 1; i >= 0; i--){ const q = gone[i]; q.t += dt; if (q.t > .45){ gone.splice(i, 1); continue; }
+    const k = q.t / .45; ball(q.x + q.vx * k, q.y + q.vy * k - 20 * k, Math.max(.6, q.r * (1 - k)), 0); }
+  drawFlakes(dt);
+  drawHand(dt);                                                           // ręka NAD moją śnieżką, pod śnieżkami przeciwników
+  // lecące w ekran śnieżki przeciwników: rosną, aż uderzą
+  for (let i = foes.length - 1; i >= 0; i--){
+    const f = foes[i]; f.t += mode === 'play' ? dt : 0; const k = Math.min(1, f.t / f.dur);
+    if (f.dead){ foes.splice(i, 1); continue; }
+    f.x = f.sx + (f.tx - f.sx) * k; f.y = f.sy + (f.ty - f.sy) * k - 4 * f.arc * k * (1 - k); f.r = f.s0 + Math.pow(k, 3) * 260;   // parabola: w górę i na nas
+    ball(f.x, f.y, f.r, 1);
+    if (k >= 1){ foes.splice(i, 1); foeLand(); }
+  }
+  for (let i = gifts.length - 1; i >= 0; i--){ const q = gifts[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 1500 * dt; q.a += q.va * dt;   // prezent wypada z rąk
+    if (q.y > H + 150){ gifts.splice(i, 1); continue; }
+    if (GIFT.complete){ g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.drawImage(GIFT, -q.w / 2, -q.h / 2, q.w, q.h); g.restore(); } }
+  for (let i = parts.length - 1; i >= 0; i--){ const q = parts[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 700 * dt;
+    if (q.t > .6){ parts.splice(i, 1); continue; } g.globalAlpha = 1 - q.t / .6; g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  g.restore();
+  // śnieg na „szybie” po trafieniu
+  for (let i = splats.length - 1; i >= 0; i--){ const s = splats[i]; s.t += dt; if (s.t > 1.6){ splats.splice(i, 1); continue; }
+    const a = s.t < 1 ? .92 : .92 * (1 - (s.t - 1) / .6); g.globalAlpha = a; g.fillStyle = '#F4F8FF';
+    for (let j = 0; j < 9; j++){ const an = j * .7 + s.seed, rr = s.r * (j ? .28 + .25 * Math.sin(s.seed * j) ** 2 : .62);
+      g.beginPath(); g.arc(s.x + (j ? Math.cos(an) * s.r * .6 : 0), s.y + (j ? Math.sin(an) * s.r * .55 + s.t * 30 : s.t * 20), rr, 0, 7); g.fill(); } }
+  g.globalAlpha = 1;
+  for (let i = chunks.length - 1; i >= 0; i--){ const q = chunks[i]; q.t += dt; if (q.t > q.life){ chunks.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 1400 * dt; q.vx *= 1 - dt * 1.5;
+    g.globalAlpha = 1 - q.t / q.life; ball(q.x, q.y, q.r * (1 - .4 * q.t / q.life), 1); }
+  g.globalAlpha = 1;
+  blur = Math.max(0, blur - dt); cv.style.filter = blur > 0 ? `blur(${(blur * 7).toFixed(1)}px)` : '';    // utrata ostrości na sekundę
+  hud(dt);
+}
+// macierze 2D: [a, b, c, d, e, f] jak w canvas.transform
+const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+const tr = (x, y) => [1, 0, 0, 1, x, y], rot = a => [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0], scl = k => [k, 0, 0, k, 0, 0];
+const app = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+// ręka jeździ w lewo / w prawo za kursorem (bez obracania); rzut: zamach w górę i w prawo ze śnieżką, krótkie zatrzymanie,
+// potem puszcza (otwarta dłoń oddala się w głąb, lekko w górę – śnieżka leci łukiem)
+function handPose(t){
+  let im = HAND.hold, k = 1, dx = 0, dy = Math.sin(T * 1.7) * 5, rt = 0, q;
+  if (t < .2){ q = ease(t / .2); k = 1 + .45 * q; dx = 30 * q; dy = 130 * q; rt = .8 * q; }                           // zamach: zgodnie z zegarem, ręka rośnie (bliżej)
+  else if (t < REL){ q = (t - .2) / (REL - .2); q = q * q; k = 1.45 - .55 * q; dx = 30 - 10 * q; dy = 130 - 220 * q; rt = .8 - .86 * q; }   // wymach ze śnieżką: przeciwnie do zegara, maleje
+  else if (t < .5){ q = ease((t - REL) / (.5 - REL)); im = HAND.open; k = .9 - .18 * q; dx = 20 - 10 * q; dy = -90 - 40 * q; rt = -.06 - .08 * q; }   // dłoń się otwiera, śnieżka leci
+  else if (t < .64){ q = (t - .5) / .14; im = HAND.open; k = .72; dx = 10; dy = -130 + ease(q) * 640; rt = -.14; }   // opada
+  else if (t < .89){ q = (t - .64) / .25; dy = (1 - ease(q)) * 420; }                                           // nowa śnieżka od dołu
+  let m = mul(tr(SHOULDER[0] + handSh, SHOULDER[1] + handLow), mul(scl(AL), tr(-1, -1)));                               // rysunek 0..1 → ekran (bark pod ekranem)
+  if (k !== 1 || rt){ const h = app(m, .85, .85); m = mul(tr(h[0], h[1]), mul(rot(rt), mul(scl(k), mul(tr(-h[0], -h[1]), m)))); }   // wokół punktu przy barku (poza ekranem) – koniec rękawa nigdy nie wchodzi na ekran
+  return { im, m: mul(tr(dx, dy), m) };
+}
+function handPoint(fx, fy){ return app(handPose(handT).m, fx, fy); }
+let handSh = 0;
+// ruchome rzeczy w tle: sanie Mikołaja po niebie, dziecko na sankach przez plac, płatki śniegu
+const movers = []; let moverT = 5;
+// warstwy ruchomych: 'sky' (sanie), 'street' (dziecko przed domami – małe), 'square' (dziecko na pierwszym planie – duże)
+const MOVER_PTS = { sleigh: 40, street: 25, square: 15 };
+function drawMovers(dt, layer){
+  if (layer === 'sky'){
+    moverT -= dt;
+    if (moverT <= 0){ moverT = 7 + Math.random() * 8; const r = Math.random();
+      if (r < .4) movers.push({ k: 'sleigh', L: 'sky', im: SLEIGH, dir: Math.random() < .5 ? 1 : -1, y: 70 + Math.random() * 80, sc: .3 + Math.random() * .1, v: 150, par: .6, t: 0 });
+      else if (r < .7) movers.push({ k: 'street', L: 'street', im: SLEDKID, dir: 1, y: 512 + Math.random() * 8, sc: .36, v: 190, par: 1, t: 0 });   // przed choinką
+      else movers.push({ k: 'square', L: 'square', im: SLEDKID, dir: 1, y: 615 + Math.random() * 25, sc: .75, v: 380, par: 1.1, t: 0 }); }
+  }
+  for (let i = movers.length - 1; i >= 0; i--){ const m = movers[i]; if (m.L !== layer) continue;
+    m.t += dt; const w = m.im.naturalWidth * m.sc, h = m.im.naturalHeight * m.sc, span = WW + 2 * w + 400;
+    const wx = m.dir > 0 ? -w - 200 + m.t * m.v : WW + 200 - m.t * m.v;            // pozycja w świecie
+    if (m.t * m.v > span || (m.hit && m.hy > H + 300)){ movers.splice(i, 1); continue; }
+    if (!m.im.complete || !m.im.naturalWidth) continue;
+    let rot = m.k === 'sleigh' ? Math.sin(m.t * 2.2 + 1) * .04 : 0;
+    if (m.hit){ m.vy += 900 * dt; m.hy += m.vy * dt; m.ang += m.spin * dt; rot += m.ang; }             // trafiony: wylatuje i spada, kręcąc się
+    const x = wx - camX * m.par, y = m.y + (m.hit ? m.hy : m.k === 'sleigh' ? Math.sin(m.t * 2.2) * 10 : Math.sin(m.t * 9) * 1.5);
+    m.r = [x, y, w, h];                                                        // gdzie jest na ekranie (do trafień)
+    g.save(); g.translate(x + w / 2, y + h / 2); g.scale(m.dir, 1); g.rotate(rot); g.drawImage(m.im, -w / 2, -h / 2, w, h); g.restore(); }
+}
+function moverAt(x, y){ return movers.find(m => !m.hit && m.r && x > m.r[0] - 12 && x < m.r[0] + m.r[2] + 12 && y > m.r[1] - 12 && y < m.r[1] + m.r[3] + 12); }
+function hitMover(m, b){
+  m.hit = true; m.hy = 0; m.vy = -260; m.ang = 0; m.spin = (Math.random() < .5 ? -1 : 1) * (m.k === 'sleigh' ? 3 : 6); m.v *= .6;
+  const cx = m.r[0] + m.r[2] / 2, cy = m.r[1] + m.r[3] / 2, pts = MOVER_PTS[m.k]; score += pts;
+  burst(cx, cy, Math.max(10, b.r1 * 1.6), 26); sfx('hit'); add((m.k === 'sleigh' ? 'Sanie! +' : 'Bęc! +') + pts, cx, m.r[1] - 10);
+  if (m.k === 'sleigh') for (let i = 0; i < 3; i++)                        // z sań wypadają prezenty
+    gifts.push({ x: cx + (i - 1) * 30, y: cy, vx: (i - 1) * 90 + (Math.random() - .5) * 40, vy: -200 - Math.random() * 120, a: 0, va: (Math.random() - .5) * 9, w: GIFT.naturalWidth * .3, h: GIFT.naturalHeight * .3, t: 0 });
+}
+const flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, v: 20 + Math.random() * 40, ph: Math.random() * 6 }));
+function drawFlakes(dt){
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  for (const f of flakes){ f.y += f.v * dt; f.ph += dt; if (f.y > H + 5){ f.y = -5; f.x = Math.random() * W; }
+    const x = ((f.x + Math.sin(f.ph) * 12 - camX * f.r * .25) % W + W) % W; g.beginPath(); g.arc(x, f.y, f.r, 0, 7); g.fill(); }
+}
+function drawHand(dt){
+  if (mode !== 'play') return;
+  handT += dt;
+  const want = Math.max(-650, Math.min(380, (handAim - 800) * .85));         // ręka jeździ w lewo / w prawo za kursorem
+  handSh += (want - handSh) * Math.min(1, dt * 10);
+  handLow += (Math.max(0, Math.min(120, (handAimY - 400) * .5)) - handLow) * Math.min(1, dt * 10);   // celujemy nisko – ręka niżej, nie zasłania celu
+  const p = handPose(handT); if (!p.im.complete || !p.im.naturalWidth) return;
+  g.save(); g.transform(...p.m); g.drawImage(p.im, 0, 0, 1, 1); g.restore();
+}
+const SNOWBALL = load('assets/snowball.webp');
+// śnieżka: obraca się sama tekstura, a światło (u góry) i cień (na dole) zostają na miejscu
+const BALL_FLAT = load('assets/snowball_flat.webp'), BCV = document.createElement('canvas'); BCV.width = BCV.height = 128; const BCX = BCV.getContext('2d');
+const BSH = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const gl = x.createRadialGradient(46, 36, 4, 64, 64, 66); gl.addColorStop(0, 'rgba(255,236,215,.55)'); gl.addColorStop(.4, 'rgba(255,230,215,.12)');
+  gl.addColorStop(.72, 'rgba(120,140,195,.22)'); gl.addColorStop(1, 'rgba(70,90,150,.6)'); x.fillStyle = gl; x.fillRect(0, 0, 128, 128); return c; })();
+function snowball(x, y, r, ang){
+  if (!BALL_FLAT.complete || !BALL_FLAT.naturalWidth) return false;
+  BCX.globalCompositeOperation = 'source-over'; BCX.clearRect(0, 0, 128, 128);
+  BCX.save(); BCX.translate(64, 64); BCX.rotate(ang); BCX.drawImage(BALL_FLAT, -61, -61, 122, 122); BCX.restore();
+  BCX.globalCompositeOperation = 'source-atop'; BCX.drawImage(BSH, 0, 0);                  // stałe światło i cień – tylko na śnieżce
+  g.drawImage(BCV, x - r * 1.05, y - r * 1.05, r * 2.1, r * 2.1); return true;
+}
+                          // ręcznie ulepiona śnieżka (nieidealna, z teksturą)
+function ball(x, y, r, enemy){
+  if (r > 3 && snowball(x, y, r, (x + y) * .02)) return;
+  g.fillStyle = '#F2F6FC'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+function txt(s, x, y, size, fill = '#FFE27A', stroke = '#A8241E', align = 'center'){
+  g.font = `800 ${size}px Kartki, system-ui`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = size / 6; g.strokeStyle = stroke; g.fillStyle = fill;
+  g.strokeText(s, x, y); g.fillText(s, x, y);
+}
+function hud(dt){
+  for (let i = texts.length - 1; i >= 0; i--){ const t = texts[i]; t.t += dt; if (t.t > 1){ texts.splice(i, 1); continue; } g.globalAlpha = 1 - t.t; txt(t.s, t.x, t.y - t.t * 50, 34); }
+  g.globalAlpha = 1;
+  if (mode === 'title') return;
+  txt(score + ' pkt', 122, 62, 44, '#fff', '#1F3A6E', 'left');               // obok przycisków „domek” i „udostępnij”
+  txt(Math.ceil(timeLeft) + '', W / 2, 66, 50, '#fff', '#1F3A6E');
+  for (let i = 0; i < 3; i++) txt('❄', W - 40 - i * 52, 64, 46, i < lives ? '#fff' : 'rgba(255,255,255,.25)', i < lives ? '#2B5FA0' : 'rgba(0,0,0,0)', 'center');
+}
+function loop(now){
+  const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+  update(dt); draw(dt); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---- sterowanie: dotknij / kliknij = rzut ---- */
+function toCanvas(e){ const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+cv.addEventListener('pointermove', e => { const [x, y] = toCanvas(e); handAim = x; handAimY = y;
+  edgeDir = e.pointerType === 'mouse' && mode === 'play' ? (x < 70 ? -1 : x > W - 70 ? 1 : 0) : 0; });   // myszka przy brzegu = idziemy w tę stronę
+cv.addEventListener('pointerleave', () => edgeDir = 0);
+const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, held = new Set();
+addEventListener('keydown', e => { if (KEYS[e.code]){ held.add(e.code); walkDir = KEYS[e.code]; e.preventDefault(); } });
+addEventListener('keyup', e => { if (KEYS[e.code]){ held.delete(e.code); walkDir = held.size ? KEYS[[...held].pop()] : 0; } });
+for (const [id, d] of [['walkL', -1], ['walkR', 1]]){ const b = document.getElementById(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); walkDir = d; b.setPointerCapture(e.pointerId); });
+  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { walkDir = 0; }); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); goFull(); const [x, y] = toCanvas(e); aim(x, y); });
+document.getElementById('go').onclick = startGame;
+document.getElementById('again').onclick = startGame;
+addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode !== 'play'){ e.preventDefault(); startGame(); } });
+// twarze na ekranie startowym
+const fc = document.getElementById('faces'); PEOPLE.forEach(p => { if (!p.face) return; const i = document.createElement('img'); i.src = p.face; i.alt = p.name; i.title = p.name; fc.append(i); });
+document.getElementById('who').textContent = PEOPLE.map(p => p.name).join(', ') + ' chowają się za zaspami, w oknach i na dachach.';
+
+function fit(){
+  const vw = document.documentElement.clientWidth || innerWidth, vh = (window.visualViewport ? visualViewport.height : 0) || innerHeight;
+  const s = PREVIEW ? Math.max(vw / W, vh / H) : Math.min(vw / W, vh / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300)); document.addEventListener('fullscreenchange', () => setTimeout(fit, 100));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit(); setTimeout(fit, 300);
+function goFull(){
+  if (!TOUCH || PREVIEW || document.fullscreenElement) return;
+  const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (!rq) return;
+  try { const r = rq.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+}
+for (const b of ['go', 'again']) document.getElementById(b).addEventListener('pointerdown', goFull);
+
+/* ---- dźwięk ---- */
+const MUSIC = new Audio('assets/music.mp3'); MUSIC.loop = true; MUSIC.volume = .45;
+let AC = null;
+function audio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function noise(len, f, q, vol, type = 'bandpass'){
+  const n = AC.sampleRate * len, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = vol;
+  s.buffer = b; s.connect(fl).connect(gn).connect(AC.destination); s.start();
+}
+function tone(fr, len, vol, type = 'sine', at = 0, to){
+  const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(fr, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + len);
+}
+function sfx(k){
+  if (PREVIEW || !AC) return;
+  try {
+    if (k === 'throw') noise(.2, 1500, .6, .3);
+    if (k === 'hit'){ noise(.18, 700, .7, .8, 'lowpass'); tone(520, .12, .15, 'triangle', .02, 880); }
+    if (k === 'miss') noise(.12, 500, .6, .35, 'lowpass');
+    if (k === 'pop'){ noise(.1, 2200, 1, .4); tone(900, .1, .12, 'square'); }
+    if (k === 'whiz') tone(500, .9, .08, 'sine', 0, 1200);
+    if (k === 'oops'){ tone(600, .18, .2, 'square', 0, 300); tone(300, .35, .2, 'square', .16, 150); }
+    if (k === 'splat'){ noise(.45, 350, .5, 1, 'lowpass'); tone(140, .3, .3, 'triangle', 0, 60); }
+  } catch (e) {}
+}
+if (PREVIEW){ document.getElementById('start').classList.add('off'); document.getElementById('rotate').remove(); setTimeout(startGame, 400); }
+</script>
+<script src="../ui/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+.DS_Store
+studio/consents.jsonl
+studio/objections.jsonl
+__pycache__/
+*.pyc
+
+# --- Twarze prawdziwych osób i dane – NIE do gita (zostają na dysku i na serwerze) ---
+studio/work/
+game/cards/*
+!game/cards/q-*/
+!game/cards/demo-*/
+!game/cards/mikolaj/
+!game/cards/mikolajka/
+previews/
+concepts/
+h_*.png
+*.pdf
+*.docx
+# pliki pośrednie / podglądy z imionami osób
+*tomek*
+*zenia*
+*zenua*
+*marta*
+*marti-*
+*olga*
+*kasia*
+*piotr*
+*franek*
+*ievgen*
+*gosia*
+*karol*
+*jack*
+*kianu*
+*kubel*
+*wladimir*
+*bdbdjj*
+# klucze / sekrety
+*.key
+.env
+# miniatury i podglądy z postaciami prawdziwych osób (zostają na serwerze)
+game/ui/thumbs/*
+!game/ui/thumbs/*_q*
+!game/ui/thumbs/zestaw*
+game/assets/pv/sb_hero*
+*ekipa*

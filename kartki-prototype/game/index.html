@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Vectra – Łap prezenty</title>
+<!-- dodane do ekranu głównego: pełny ekran bez paska przeglądarki, tylko poziomo -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Łap prezenty">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="ui/favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/png" href="ui/favicon.png?v=3">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="fonts/BalooBhaijaan2.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+  /* Baloo Bhaijaan 2: okrągły, wszystkie polskie znaki tej samej grubości; plik lokalny */
+  @font-face{font-family:Kartki;font-weight:400 800;font-display:block;src:url(fonts/BalooBhaijaan2.ttf) format('truetype')}
+  html,body{margin:0;height:100%;background:#111;overflow:hidden;touch-action:none;user-select:none}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000}
+  /* telefon trzymany pionowo -> prosimy o obrót */
+  #rotate{display:none;position:fixed;inset:0;z-index:10;background:#FFC800;color:#26397E;
+          font:700 26px/1.25 Kartki,system-ui,sans-serif;text-align:center;
+          flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;box-sizing:border-box}
+  #rotate svg{width:120px;height:120px;animation:turn 2.4s ease-in-out infinite}
+  #rotate small{font-size:18px;font-weight:600;opacity:.8}
+  @keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+  /* telefon pionowo: klasę ustawia skrypt (pewniej niż samo pointer:coarse) */
+  html.portrait-phone #rotate{display:flex}
+  @media (prefers-reduced-motion:reduce){ #rotate svg{animation:none;transform:rotate(-90deg)} }
+  /* telefon: wyjście z pełnego ekranu (i powrót) – mały przycisk w prawym dolnym rogu, na drewnianej podłodze */
+  #fsBtn{position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));
+         width:42px;height:42px;padding:9px;border:0;border-radius:12px;background:rgba(38,57,126,.55);cursor:pointer;
+         touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #fsBtn[hidden]{display:none}
+  #fsBtn svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #fsBtn .in{display:none} #fsBtn.off .in{display:block} #fsBtn.off .out{display:none}
+  html.portrait-phone #fsBtn{display:none}
+  /* udostępnianie wyniku po przegranej */
+  /* koniec gry: dwa przyciski obok siebie (rząd .ui.o, pozycja jak reszta .ui) */
+  #share,#againBtn{border:0;cursor:pointer;font:800 1.15em/1 Kartki,system-ui,sans-serif;color:#fff;padding:.7em 1.3em .55em;border-radius:999px;
+         display:flex;align-items:center;gap:.5em;white-space:nowrap;transition:transform .15s,box-shadow .15s;touch-action:manipulation}
+  #share{background:linear-gradient(180deg,#3b82f6,#1877f2 55%,#1462cc);box-shadow:0 .35em .8em rgba(24,119,242,.45),inset 0 2px 0 rgba(255,255,255,.35)}
+  #againBtn{background:linear-gradient(180deg,#ff6b55,#e2382b 55%,#c0281e);box-shadow:0 .35em .8em rgba(170,30,20,.45),inset 0 2px 0 rgba(255,255,255,.4)}
+  #share:hover,#againBtn:hover{transform:translateY(-3px)}
+  #share:active,#againBtn:active{transform:translateY(1px)}
+  #share svg{width:1.3em;height:1.3em;flex:none;margin-top:-.15em}
+  html.over .ui.o{display:flex}
+  /* ekran startowy: przycisk Graj + rząd małych przycisków (pozycja liczona w fit() z data-y na płótnie 1920×1072) */
+  .ui{position:fixed;z-index:5;display:none;transform:translate(-50%,-50%);gap:.6em;white-space:nowrap}
+  html.title .ui.t{display:flex}
+  html:not(.title) .ui.t,html:not(.over) .ui.o{display:none!important}   /* Graj i rząd przycisków tylko na ekranie startowym */
+  html.portrait-phone .ui{display:none!important}
+  .ui button,.ui a,#playBtn{border:0;cursor:pointer;font:800 1em/1 Kartki,system-ui,sans-serif;border-radius:999px;text-decoration:none;
+                   display:flex;align-items:center;gap:.45em;touch-action:manipulation;transition:transform .15s,box-shadow .15s}
+  .ui button:hover,.ui a:hover{transform:translateY(-3px)}
+  .ui button:active,.ui a:active{transform:translateY(1px)}
+  #playBtn:hover{transform:translate(-50%,-50%) translateY(-3px)}
+  #playBtn:active{transform:translate(-50%,-50%) translateY(1px)}
+  #playBtn{font-size:calc(var(--u,26px) * 2.4);color:#fff;padding:.42em 1.6em .3em;letter-spacing:.02em;
+           background:linear-gradient(180deg,#ff6b55,#e2382b 55%,#c0281e);
+           box-shadow:0 .22em .5em rgba(170,30,20,.45),inset 0 .08em 0 rgba(255,255,255,.4);animation:breathe 2.4s ease-in-out infinite}
+  @keyframes breathe{50%{scale:1.05}}
+  @media (prefers-reduced-motion:reduce){ #playBtn{animation:none} }
+  #titleBar button,#titleBar a{color:#26397E;background:rgba(255,250,235,.95);padding:.6em 1.1em .45em;box-shadow:0 .2em .5em rgba(38,57,126,.18)}
+  #titleBar [hidden]{display:none}
+  #titleBar svg{width:1.25em;height:1.25em;margin-top:-.15em;flex:none}
+  #rankBox{position:fixed;inset:0;z-index:8;display:none;background:rgba(20,10,0,.6);align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  #rankBox.on{display:flex}
+  #rankBox .card{background:#FFF6D8;border-radius:32px;padding:20px 22px;width:min(92vw,460px);max-height:92vh;box-sizing:border-box;
+                 display:flex;flex-direction:column;gap:6px;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:Kartki,system-ui,sans-serif;color:#26397E}
+  #rankBox h2{margin:2px 0 8px;text-align:center;font-size:30px;font-weight:800}
+  #rankList{overflow:auto;display:flex;flex-direction:column;gap:2px}
+  #rankBox .r{display:flex;align-items:center;gap:12px;padding:5px 14px;border-radius:999px;font-weight:700;font-size:20px}
+  #rankBox .r.me{background:#ffd84a}
+  #rankBox .r b{width:1.6em;text-align:right;font-weight:800}
+  #rankBox .r img{height:42px;width:42px;object-fit:contain}
+  #rankBox .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rankBox .r i{font-style:normal;font-weight:800;color:#e2382b}
+  #rankBox .empty{text-align:center;padding:18px 6px;font-size:19px;font-weight:600}
+  #rankBox .close{align-self:center;margin-top:10px;border:0;cursor:pointer;font:800 20px/1 Kartki,system-ui,sans-serif;color:#fff;
+                  border-radius:999px;padding:14px 30px 10px;background:linear-gradient(180deg,#ff6b55,#e2382b 55%,#c0281e)}
+  #shareBox{position:fixed;inset:0;z-index:8;display:none;background:rgba(20,10,0,.6);align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  #shareBox.on{display:flex}
+  #shareBox .card{background:#FFF6D8;border-radius:32px;padding:20px;max-width:min(92vw,560px);max-height:94vh;box-sizing:border-box;
+                  display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  #shareBox img{width:100%;max-height:62vh;object-fit:contain;border-radius:20px;background:#ffc800}
+  #shareBox .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  #shareBox button{border:0;cursor:pointer;font:800 21px/1 Kartki,system-ui,sans-serif;border-radius:999px;padding:15px 24px 11px;
+                   display:flex;align-items:center;gap:10px;touch-action:manipulation}
+  #shareBox .fb{color:#fff;background:linear-gradient(180deg,#3b82f6,#1877f2 55%,#1462cc);box-shadow:0 8px 18px rgba(24,119,242,.4)}
+  #shareBox .fb svg{width:26px;height:26px;margin-top:-3px}
+  #shareBox .sec{color:#26397E;background:#fff;box-shadow:0 4px 12px rgba(38,57,126,.15)}
+  #shareBox button:hover{filter:brightness(1.06)}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1072"></canvas>
+<div id="rotate" role="alert">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect x="38" y="14" width="44" height="92" rx="9" fill="#26397E"/>
+    <rect x="43" y="24" width="34" height="68" rx="3" fill="#FFF3C4"/>
+    <circle cx="60" cy="99" r="3" fill="#FFF3C4"/>
+  </svg>
+  <div>Obróć telefon poziomo,<br>żeby zagrać</div>
+  <small>Gra działa tylko w poziomie</small>
+</div>
+<button id="fsBtn" type="button" aria-label="Wyjdź z pełnego ekranu" hidden>
+  <svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  <svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+</button>
+<button id="playBtn" class="ui t" data-y="800" type="button">Graj!</button>
+<div id="titleBar" class="ui t" data-y="975">
+  <button id="rankBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f0b429" d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A6 6 0 0 1 7.6 13 5 5 0 0 1 3 8V5h3zm0 4H5v1a3 3 0 0 0 1.4 2.5A6 6 0 0 1 6 9zm12 0v2a6 6 0 0 1-.4 1.5A3 3 0 0 0 19 8V7z"/></svg>Ranking</button>
+  <button id="linkBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#26397E" stroke-width="2.4" stroke-linecap="round" d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span>Udostępnij grę</span></button>
+  <a id="newBtn" href="/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#e2382b"/><path stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M12 7v10M7 12h10"/></svg>Zrób kolejną kartkę</a>
+</div>
+<div id="rankBox" role="dialog" aria-modal="true" aria-label="Ranking">
+  <div class="card"><h2>🏆 Ranking</h2><div id="rankList"></div><button class="close" id="rankClose" type="button">Zamknij</button></div>
+</div>
+<div id="overBar" class="ui o" data-y="640">
+  <button id="againBtn" type="button">Zagraj jeszcze raz</button>
+  <button id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877f2" d="M13.4 24v-8.4h2.8l.4-3.3h-3.2v-2.1c0-.9.3-1.6 1.6-1.6h1.7V5.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.2v3.3H10V24z"/></svg>Udostępnij wynik</button>
+</div>
+<div id="shareBox" role="dialog" aria-modal="true" aria-label="Udostępnij wynik">
+  <div class="card">
+    <img id="shareImg" alt="Mój wynik w grze Łap prezenty">
+    <div class="row">
+      <button class="fb" id="shareGo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877f2" d="M13.4 24v-8.4h2.8l.4-3.3h-3.2v-2.1c0-.9.3-1.6 1.6-1.6h1.7V5.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.2v3.3H10V24z"/></svg><span>Udostępnij</span></button>
+      <button class="sec" id="shareSave" type="button">Zapisz obrazek</button>
+      <button class="sec" id="shareClose" type="button">Zagraj jeszcze raz</button>
+    </div>
+  </div>
+</div>
+<script>
+/* =========================================================
+   VECTRA – ŁAP PREZENTY  (prototyp mechaniki, grafika pikselowa)
+   Logiczna rozdzielczość 1920x1072 (jak PSD). Wszystkie pozycje w tych jednostkach.
+   ========================================================= */
+const W = 1920, H = 1072, PX = 12;         // rozmiar jak w PSD; PX = "piksel" placeholderów
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function fit(){
+  const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W*s+'px'; cv.style.height = H*s+'px';
+  document.querySelectorAll('.ui').forEach(el => {
+    el.style.left = innerWidth/2 + 'px'; el.style.top = (innerHeight - H*s)/2 + (+el.dataset.y)*s + 'px';
+    el.style.setProperty('--u', Math.max(13, 26*s) + 'px');
+    if (el.id !== 'playBtn') el.style.fontSize = Math.max(13, 26*s) + 'px';
+  });
+}
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
+
+/* ---------- TELEFON: pełny ekran + tylko poziomo ---------- */
+// telefon/tablet: palec jako główny wskaźnik ALBO ekran dotykowy z krótkim bokiem ALBO mobilna przeglądarka
+const PHONE = matchMedia('(pointer: coarse)').matches
+  || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820)
+  || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+const TOUCH = PHONE;
+// „pionowo” = wyższe niż szersze; na telefonie wtedy nie da się grać (ekran „Obróć telefon”)
+const PORTRAIT = { get matches(){ return PHONE && innerHeight > innerWidth; }, fns: [],
+  addEventListener(_, f){ this.fns.push(f); } };
+let wasPortrait = null;
+function checkPortrait(){
+  const p = PORTRAIT.matches;
+  document.documentElement.classList.toggle('portrait-phone', p);
+  if (p !== wasPortrait){ wasPortrait = p; PORTRAIT.fns.forEach(f => f()); }
+}
+addEventListener('resize', checkPortrait); addEventListener('orientationchange', () => setTimeout(checkPortrait, 250));
+checkPortrait();
+function goFullscreen(){
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) return lockLandscape();
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;                                   // iPhone Safari: nie ma – zostaje "Dodaj do ekranu głównego"
+  try {
+    const p = req.call(el, { navigationUI: 'hide' });
+    if (p && p.then) p.then(lockLandscape, () => {}); else lockLandscape();
+  } catch (e) {}
+}
+function lockLandscape(){
+  try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+}
+// przeglądarka pozwala włączyć pełny ekran tylko z gestu – po puszczeniu palca
+// gracz sam wyszedł z pełnego ekranu -> nie wciągamy go z powrotem przy każdym dotknięciu (wraca przyciskiem)
+let fsOptOut = false;
+if (TOUCH) addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && !fsOptOut && !e.target.closest('#fsBtn')) goFullscreen(); });
+(() => {
+  const b = document.getElementById('fsBtn'), d = document, el = d.documentElement;
+  if (!TOUCH || !(el.requestFullscreen || el.webkitRequestFullscreen)) return;   // iPhone Safari: brak pełnego ekranu
+  const isFs = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+  const sync = () => { b.hidden = !isFs() && !fsOptOut; b.classList.toggle('off', !isFs());
+    b.setAttribute('aria-label', isFs() ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran'); };
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (isFs()){ fsOptOut = true; (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+    else { fsOptOut = false; goFullscreen(); }
+  });
+  d.addEventListener('fullscreenchange', sync); d.addEventListener('webkitfullscreenchange', sync); sync();
+})();
+
+/* ---------- USTAWIENIA GRY ---------- */
+const CFG = {
+  steps: 5,          // ile pozycji ma prezent na półce (jak w grach LCD)
+  startTick: 650,    // ms między krokami na starcie
+  minTick: 220,      // najszybciej
+  levelBase: 10,     // ile prezentów trzeba złapać na 1. poziomie (pasek się zapełnia)
+  levelGrow: 2,      // o ile więcej na każdym kolejnym poziomie
+  levelSpeed: .88,   // każdy poziom: krok trwa 88% poprzedniego (= ~12% szybciej)
+  pointsPer: 10,     // punkty za prezent × numer poziomu
+  lives: 3,          // życia na start
+  maxLives: 5,       // więcej się nie da (za poziom dostaje się +1 życie)
+  missPause: 1500,   // pauza po zgubieniu prezentu (ms) – widać upadek i okruchy
+};
+
+const STR = {
+  title: 'VECTRA · ŁAP PREZENTY',
+  start: 'SPACJA / dotknij ekranu – start',
+  keys:  'Strzałki ← ↑ → ↓ · dotyk: ćwiartki ekranu',
+  touch: 'Dotykaj ćwiartek ekranu, żeby łapać prezenty',
+  over:  'KONIEC GRY',
+  yours: 'Twój wynik',
+  pause: 'PAUZA',
+  best:  'REKORD',
+  level: 'POZIOM',
+  faster:'Szybciej!',
+};
+
+/* ---------- GEOMETRIA ----------
+   Tory: 0 = lewy górny, 1 = lewy dolny, 2 = prawy górny, 3 = prawy dolny
+   a = gdzie prezent się pojawia, b = ostatnia pozycja na krawędzi półki   */
+// Pozycje półek wzięte z game_gifts.psd; a/b = środek prezentu (dół lekko schowany za półką)
+const GIFT = 100;                                  // wysokość prezentu w px
+const TRACKS = [
+  { side:-1, a:[  90, 90], b:[ 596,337], edge: 744 },    // lewa górna   (edge = x końca deski)
+  { side:-1, a:[  90,370], b:[ 501,570], edge: 626 },    // lewa dolna
+  { side: 1, a:[1830,115], b:[1345,342], edge:1205 },    // prawa górna
+  { side: 1, a:[1830,417], b:[1438,590], edge:1319 },    // prawa dolna
+];
+// bag = punkt w worku danej pozy, gdzie prezent znika (bohater rysowany jest NA prezencie,
+// więc prezent chowa się za przednią krawędzią worka). Dobrane pod hero_*.png.
+// Nogi bohatera stoją we wszystkich pozach w jednym miejscu (x≈960), a półki są przesunięte tak,
+// by prezent z bezwładnością sam doleciał do worka (110–160 px za krawędzią półki).
+// bag = punkt ~60 px pod górą przedniego futra worka: tam prezent jest już schowany za workiem
+const BAGS = [[849,684],[707,870],[1102,690],[1242,877]];
+// Górna krawędź futra worka w każdej pozie (x rosnąco). Gdy dół prezentu jej dotknie,
+// prezent znika (iskierki) i od razu się liczy – nie widać, że wlatuje za worek.
+const LIPS = [
+  [[718,605],[742,599],[766,616],[790,614],[814,611],[838,625],[862,618],[886,572],[904,579]],
+  [[657,800],[681,794],[705,808],[729,802],[753,800],[777,805],[801,798],[825,783],[849,748]],
+  [[1034,618],[1058,631],[1082,630],[1106,628],[1130,624],[1154,614],[1178,607],[1202,585],[1226,590]],
+  [[1106,755],[1130,782],[1154,806],[1178,816],[1202,806],[1226,813],[1250,816],[1274,806],[1292,806]],
+];
+function lipYAt(i, x){
+  const lp = LIPS[i];
+  if (x < lp[0][0] - 25 || x > lp[lp.length-1][0] + 25) return Infinity;   // poza otworem worka
+  if (x <= lp[0][0]) return lp[0][1];
+  for (let j = 1; j < lp.length; j++) if (x <= lp[j][0]){
+    const [x0, y0] = lp[j-1], [x1, y1] = lp[j]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return lp[lp.length-1][1];
+}
+// Lot = fizyka: prezent dojeżdża z tą samą prędkością do samego końca deski (te kroków),
+// dopiero za krawędzią działa grawitacja FLY_G – widać, jak spadając przyspiesza (~10x).
+// Ostatnia pozycja na półce (b) jest dobrana tak, by cała droga do worka trwała dokładnie
+// FLY_STEPS kroków – wtedy na krawędzi nie ma szarpnięcia prędkości.
+const FLY_G = 650, FLY_STEPS = 2;
+const LAST = CFG.steps - 1 + FLY_STEPS;      // krok, w którym prezent jest w worku (albo go minął)
+function flyPos(t, tau){
+  if (tau <= t.te) return [t.b[0] + t.vx*tau, t.b[1] + t.vy*tau];
+  const u = tau - t.te; return [t.edge + t.vx*u, t.ey + t.vy*u + FLY_G*u*u/2];
+}
+function flyTimeToY(t, y){ return t.te + (-t.vy + Math.sqrt(t.vy*t.vy + 2*FLY_G*(y - t.ey))) / FLY_G; }
+TRACKS.forEach((t, i) => {
+  const n = CFG.steps - 1;
+  t.vx = (t.b[0] - t.a[0]) / n; t.vy = (t.b[1] - t.a[1]) / n;
+  t.te = (t.edge - t.b[0]) / t.vx; t.ey = t.b[1] + t.vy * t.te;
+  t.bag = BAGS[i];
+  t.T = flyTimeToY(t, t.bag[1]);
+});
+const GROUND = 950, HERO_X = 976;
+const SNOW_Y = 1000;       // linia śniegu dla zgubionego prezentu – co niżej, chowa się w zaspie
+const FALL_G = 3200;       // grawitacja okruchów (px/s²)
+
+// grafika półek: plik + pozycja lewego górnego rogu na płótnie 1920x1072
+const SHELF_POS = [[-16,64],[-30,346],[1203,98],[1317,401]];
+// Obrazki półek są ucięte przy krawędzi ekranu. Gdy półka jest przesunięta do środka, za nią
+// rysujemy jej kopię przesuniętą na zewnątrz wzdłuż nachylenia – deska wygląda na dłuższą.
+const SHELF_SLOPE = [.486, .485, -.469, -.441];
+// bohater: lewy górny róg każdej pozy. Skala po wielkości głowy (TL .85, BL .88, TR .765, BR .715),
+// buty we wszystkich pozach w tym samym miejscu na śniegu
+let HERO_POS = [[690,471],[645,472],[742,504],[847,503]];   // kartka (?card=) podmienia na własne
+
+/* ---------- GRAFIKA ----------
+   null = jeszcze brak pliku -> rysuje się placeholder pikselowy.
+   Bohater: najlepiej PNG 1920x1072 z przezroczystością (wtedy pozycja zgadza się sama).
+   Prezenty: małe PNG rysowane w punkcie. */
+const ASSETS = {
+  bg:     'assets/bg.jpg',
+  shelves:['assets/slider_left_up.png','assets/slider_left_down.png','assets/slider_right_up.png','assets/slider_right_down.png'],
+  // lewa góra, lewy dół, prawa góra, prawy dół (przeskalowane tak, by głowa była wszędzie tej samej wielkości)
+  hero:   ['assets/hero_top_left.png','assets/hero_bottom_left.png','assets/hero_top_right.png','assets/hero_bottom_right.png'],
+  // prezenty narysowane prosto, dla lewej strony – gra sama je nachyla, a po prawej odbija lustrzanie
+  // gift_4 pominięty – na razie to kopia gift_1. Można też przebarwić: {src:'...', hue:120}
+  gifts:  ['assets/gift_1.png','assets/gift_2.png','assets/gift_3.png','assets/gift_5.png','assets/gift_6.png'],
+};
+function tint(img, hue){
+  try { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.filter = `hue-rotate(${hue}deg)`; x.drawImage(img, 0, 0); return c; }
+  catch(e){ return null; }
+}
+function load(src){
+  const i = new Image(); i.ok = false;
+  const hue = src && src.hue; src = src && (src.src || src);
+  if (src){ i.onload = () => { if (hue) i.cv = tint(i, hue); i.ok = true; }; i.src = src; }
+  return i;
+}
+const IMG = {
+  bg: load(ASSETS.bg),
+  shelves: ASSETS.shelves.map(load),
+  hero: ASSETS.hero.map(load),
+  gifts: ASSETS.gifts.map(load),
+  icon: load('assets/gift_icon.png'),
+  life: load('assets/life_icon.png'),
+  logo: load('assets/logo_lap_prezenty.png'),
+};
+
+/* ---------- KARTKA: ?card=<id> -> bohater z twarzą osoby ----------
+   Pozy robi studio/make_card.py: cards/<id>/hero_*.png + card.js (window.CARD = {name, hero:[{src,x,y}], ai}).
+   <script> zamiast fetch – działa też z pliku (file://). Bez ?card= gra jest taka jak oryginał. */
+const CARD_ID = (new URLSearchParams(location.search).get('card') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+let CARD = null, cardReady = !CARD_ID;          // dopóki kartka się wczytuje, nie rysujemy oryginalnego bohatera
+if (CARD_ID){
+  const s = document.createElement('script');
+  s.src = `cards/${CARD_ID}/card.js`;
+  s.onload = () => {
+    const c = window.CARD;
+    if (c && Array.isArray(c.hero) && c.hero.length === 4){
+      CARD = c;
+      IMG.hero = c.hero.map(h => load(h.src));
+      if (c.logo) IMG.logo = load(c.logo.src);    // chmura z tą samą postacią zamiast maskotki
+      if (c.life) IMG.life = load(c.life);         // życia = główka tej postaci
+      if (c.life) document.querySelectorAll('link[rel~="icon"]').forEach(l => { l.href = c.life; l.type = 'image/png'; l.removeAttribute('sizes'); });   // ikona karty = główka bohatera
+      HERO_POS = c.hero.map(h => [h.x, h.y]);
+      // krawędź futra worka tej postaci (worek bywa trzymany wyżej/niżej niż u maskotki)
+      if (Array.isArray(c.lips) && c.lips.length === 4) c.lips.forEach((l, i) => { if (Array.isArray(l) && l.length > 1) LIPS[i] = l; });
+      if (c.name) document.title = `${c.name} łapie prezenty`;
+    }
+    cardReady = true;
+  };
+  s.onerror = () => { cardReady = true; };      // brak kartki -> zwykła gra
+  document.head.appendChild(s);
+}
+const BEST_KEY = 'vectraGiftBest' + (CARD_ID ? '_' + CARD_ID : '');
+
+/* ---------- DŹWIĘK ---------- */
+let AC = null, muted = false;
+function beep(f, d = .08, type = 'square', v = .05){
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch(e){}
+}
+
+/* ---------- MUZYKA ----------
+   "Jingle Bells" (melodia z XIX w., domena publiczna) jako chiptune z WebAudio – bez plików.
+   Melodia (square) + bas (triangle) + dzwoneczki (szum) co ósemkę. M = wycisz. */
+const NOTE = { C3:131, D3:147, F3:175, G3:196, C5:523, D5:587, E5:659, F5:698, G5:784 };
+const MELODY = ('E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,' +
+  'F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,' +
+  'E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,' +
+  'F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4')
+  .split(',').map(s => { const [n, d] = s.split(' '); return [NOTE[n], +d]; });
+const BASS = ['C3','C3','C3','C3','F3','C3','G3','G3','C3','C3','C3','C3','F3','C3','G3','C3'];   // 1 na takt
+// tempo rośnie z poziomem: +15% na poziom (140, 161, 182 … BPM), maks. 250 BPM
+const beatLen = () => 60 / Math.min(250, 140 * (1 + .15 * (level - 1)));
+const music = { on:false, out:null, noise:null, next:0, bells:0, i:0, beat:0 };
+function musicStart(){
+  if (music.on) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if (AC.state === 'suspended') AC.resume();
+  if (!music.out){
+    music.out = AC.createGain(); music.out.connect(AC.destination);
+    const len = AC.sampleRate * .1, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    music.noise = buf;
+  }
+  music.out.gain.cancelScheduledValues(AC.currentTime);
+  music.out.gain.value = muted ? 0 : 1;
+  music.on = true; music.i = 0; music.beat = 0; music.next = music.bells = AC.currentTime + .15;
+  music.timer = setInterval(musicSchedule, 50);
+}
+// koniec gry: muzyka cichnie, a potem smutne "wa-wa-wa-waaa" (opadający puzon)
+function musicStop(){
+  if (!music.on) return;
+  music.on = false; clearInterval(music.timer);
+  const t = AC.currentTime, g = music.out.gain;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .35);
+}
+function gameOverSound(){
+  if (muted || !AC) return;
+  const t0 = AC.currentTime + .4;
+  [[392, 0, .38], [370, .42, .38], [349, .84, .38], [330, 1.26, 1.3]].forEach(([f, at, d], i) => {
+    const o = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain(), t = t0 + at;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+    if (i === 3){                                         // ostatnia nuta: opada i drży
+      o.frequency.linearRampToValueAtTime(f * .94, t + d);
+      const lfo = AC.createOscillator(), lg = AC.createGain();
+      lfo.frequency.value = 6; lg.gain.value = 7; lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + d);
+    }
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.linearRampToValueAtTime(600, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .04);
+    g.gain.setValueAtTime(.09, t + d * .7); g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(lp).connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05);
+  });
+}
+function mNote(f, t, d, type, v){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(music.out); o.start(t); o.stop(t + d + .02);
+}
+function mBell(t, v){
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = music.noise; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
+  s.connect(f).connect(g).connect(music.out); s.start(t); s.stop(t + .08);
+}
+function musicSchedule(){
+  const horizon = AC.currentTime + .3;
+  while (music.next < horizon){
+    const [f, d] = MELODY[music.i];
+    const BEAT = beatLen();
+    mNote(f, music.next, d * BEAT * .85, 'square', .03);
+    if (music.beat % 2 === 0){                              // bas co pół taktu: pryma, potem kwinta
+      const root = NOTE[BASS[Math.floor(music.beat / 4) % BASS.length]];
+      mNote(music.beat % 4 === 0 ? root : root * 1.5, music.next, 2 * BEAT * .8, 'triangle', .09);
+    }
+    music.next += d * BEAT; music.beat += d;
+    if (++music.i >= MELODY.length){ music.i = 0; music.beat = 0; }
+  }
+  while (music.bells < horizon){ mBell(music.bells, .025); music.bells += beatLen() / 2; }
+}
+
+/* ---------- ŚNIEG ----------
+   Pikselowe płatki w dwóch warstwach: dalsze (małe, wolne) za półkami, bliższe (większe) przed bohaterem. */
+const newFlake = anyY => {
+  const front = Math.random() < .3;
+  return { x: Math.random() * W, y: anyY ? Math.random() * H : -20, front,
+           s: front ? 3.5 + Math.random() * 3 : 1.8 + Math.random() * 1.7,   // promień płatka
+           v: front ? 90 + Math.random() * 70 : 35 + Math.random() * 40, ph: Math.random() * 6.3, sw: 10 + Math.random() * 20 };
+};
+const FLAKES = Array.from({ length: 220 }, () => newFlake(true));
+function updateSnow(dt){
+  for (const f of FLAKES){ f.y += f.v * dt / 1000; f.ph += dt / 900; if (f.y > H) Object.assign(f, newFlake(false)); }
+}
+function drawSnow(front){
+  ctx.fillStyle = '#fff'; ctx.globalAlpha = front ? .9 : .65;
+  ctx.beginPath();
+  for (const f of FLAKES) if (f.front === front){
+    const x = f.x + Math.sin(f.ph) * f.sw;
+    ctx.moveTo(x + f.s, f.y); ctx.arc(x, f.y, f.s, 0, Math.PI * 2);   // okrągłe płatki
+  }
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- STAN ---------- */
+let state = 'title';        // title | play | pause | over
+let gifts = [], score = 0, lives = CFG.lives, tickMs = CFG.startTick;
+let lifeFx = null;                    // animacja nowego życia: { t0, slot }
+// +1 życie (z animacją: głowa wylatuje ze środka ekranu do swojego miejsca) – start po "delay" ms
+function gainLife(now, delay = 0){
+  if (lives >= CFG.maxLives) return;
+  lives++; lifeFx = { t0: now + delay, slot: lives - 1 };
+  [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .18, 'triangle', .07), delay + LIFE_FLY * 1000 + i * 70));
+}
+const LIFE_FLY = .7, LIFE_ANIM = 1.2;   // s: lot do miejsca, cała animacja
+let caught = 0, level = 1, lvlCaught = 0, levelFx = -1e9, barShown = 0;   // poziomy i pasek postępu
+const levelNeed = () => CFG.levelBase + (level - 1) * CFG.levelGrow;
+const levelTick = () => Math.max(CFG.minTick, Math.round(CFG.startTick * Math.pow(CFG.levelSpeed, level - 1)));
+let prog = 0, freezeUntil = 0, tickParity = 0;   // prog: 0..1 postęp między krokami (płynny ruch)
+let pose = { side:-1, level:0 };
+let breakFx = null, catchFx = 0, catchAt = [0, 0];
+let best = 0; try { best = +localStorage.getItem(BEST_KEY) || 0; } catch(e){}
+const GIFT_COLORS = ['#38a6c9','#38a6c9','#38a6c9','#38a6c9','#38a6c9','#3d9a3d'];
+
+const poseTrack = () => (pose.side < 0 ? 0 : 2) + pose.level;
+
+function startGame(now){
+  logoAnim = state === 'title' ? now : -1e9;   // logo jedzie do góry tylko przy pierwszym starcie
+  RANK = null;
+  gifts = []; score = 0; lives = CFG.lives; lifeFx = null; caught = 0; level = 1; lvlCaught = 0; barShown = 0; levelFx = -1e9;
+  tickMs = levelTick();
+  breakFx = null; state = 'play'; prog = -1; freezeUntil = 0; playStart = now;
+  musicStart();                       // przeglądarka pozwala na dźwięk dopiero po kliknięciu / klawiszu
+}
+
+function tick(now){
+  tickParity ^= 1; beep(tickParity ? 880 : 660, .03, 'square', .02);
+  gifts.forEach(g => g.step++);
+  const done = gifts.filter(g => g.step >= LAST + 1);
+  gifts = gifts.filter(g => g.step < LAST + 1);
+  for (const g of done) resolve(g, now);
+  if (state !== 'play') return;
+
+  // max 1 nowy prezent na krok => do worka trafia max 1 prezent na krok (zawsze da się złapać)
+  const maxActive = Math.min(1 + level, LAST);
+  if (gifts.length === 0 || (gifts.length < maxActive && Math.random() < .55)){
+    gifts.push({ track: Math.floor(Math.random()*4), step: 0, kind: Math.floor(Math.random()*ASSETS.gifts.length) });
+  }
+}
+
+// at = punkt, w którym prezent dotknął futra worka (złapany wcześniej, w locie)
+function resolve(g, now, at){
+  if (at || g.track === poseTrack()){
+    caught++; lvlCaught++; score += CFG.pointsPer * level;
+    catchAt = at || [TRACKS[g.track].bag[0], TRACKS[g.track].bag[1] - 60];
+    catchFx = now + 260; beep(1320, .09, 'square', .06);
+    if (lvlCaught >= levelNeed()){                       // pasek pełny -> następny poziom, nowa prędkość
+      level++; lvlCaught = 0; barShown = 0; tickMs = levelTick(); levelFx = now;
+      [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, .14, 'square', .06), i * 90));
+      gainLife(now, 500);                                // nagroda za poziom: +1 życie
+    }
+    if (score > best){ best = score; try { localStorage.setItem(BEST_KEY, best); } catch(e){} }
+  } else {
+    lives--; beep(140, .4, 'sawtooth', .07);
+    // leci dalej po tej samej paraboli i w tym samym tempie co w locie do worka
+    const t = TRACKS[g.track], p = giftPose(g.track, LAST);
+    breakFx = { track: g.track, kind: g.kind, t0: now, until: now + CFG.missPause,
+                rate: t.T / FLY_STEPS / (tickMs / 1000), ang0: p.ang, flip: p.flip };
+    freezeUntil = now + CFG.missPause;
+    if (lives <= 0){ state = 'over'; musicStop(); gameOverSound(); sendScore(); }
+  }
+}
+
+/* ---------- WSPÓLNY RANKING ----------
+   Każda kartka ma swoją grę, ranking jest jeden dla wszystkich: najlepszy wynik każdej kartki,
+   imię i główka bohatera biorą się z kartki na serwerze. Bez serwera (plik) – po prostu go nie ma. */
+let RANK = null;
+const AVA = {};
+const ava = src => AVA[src] || (AVA[src] = load(src));
+function sendScore(){
+  const req = CARD ? fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ card: CARD.id, score, level }) })
+                   : fetch('/api/top');
+  req.then(r => r.ok ? r.json() : null).then(d => { if (d && d.top) RANK = d; }).catch(() => {});
+}
+function drawRanking(){
+  const R = RANK; if (!R || !R.top.length) return;
+  const x = 1400, w = 470, rowH = 62, y0 = 110, mine = CARD && CARD.id;
+  const extra = R.me && !R.top.some(r => r.card === R.me.card);
+  const h = 96 + R.top.length * rowH + (extra ? rowH + 18 : 0) + 18;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 246, 216, .95)'; rr(x, y0, w, h, 36); ctx.fill();
+  ctx.font = `800 40px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#26397E';
+  ctx.fillText('RANKING', x + w/2, y0 + 52);
+  const row = (r, y) => {
+    const me = r.card === mine;
+    if (me){ ctx.fillStyle = '#ffd84a'; rr(x + 12, y + 3, w - 24, rowH - 6, 28); ctx.fill(); }
+    ctx.fillStyle = '#26397E'; ctx.textBaseline = 'middle';
+    ctx.font = `800 28px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(r.rank, x + 62, y + rowH/2 + 2);
+    const a = ava(r.avatar); if (a.ok){ const k = 50 / a.height; ctx.drawImage(a, x + 74, y + 6, a.width * k, 50); }
+    ctx.textAlign = 'left'; ctx.font = `700 28px ${FONT}`;
+    let n = r.name; while (n.length > 3 && ctx.measureText(n).width > 210) n = n.slice(0, -1);
+    ctx.fillText(n === r.name ? n : n + '…', x + 136, y + rowH/2 + 2);
+    ctx.textAlign = 'right'; ctx.font = `800 30px ${FONT}`; ctx.fillStyle = '#e2382b';
+    ctx.fillText(r.score, x + w - 28, y + rowH/2 + 2);
+  };
+  R.top.forEach((r, i) => row(r, y0 + 96 + i * rowH));
+  if (extra){
+    const y = y0 + 96 + R.top.length * rowH;
+    ctx.fillStyle = '#26397E'; ctx.textAlign = 'center'; ctx.font = `800 28px ${FONT}`; ctx.fillText('…', x + w/2, y + 4);
+    row(R.me, y + 18);
+  }
+  ctx.restore();
+}
+
+/* ---------- UDOSTĘPNIANIE WYNIKU ----------
+   Po przegranej: obrazek 1080×1080 (chmura z bohaterem i imieniem + wynik). Telefon: systemowe "udostępnij"
+   (Facebook, Messenger, WhatsApp…) z obrazkiem i linkiem do gry. Komputer: obrazek się zapisuje, a Facebook
+   otwiera się z linkiem do gry (Facebook nie przyjmuje obrazka z innej strony – tylko link). */
+let shareOpen = false, shareBlob = null;
+function shareImage(){
+  const S = 1080, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  if (IMG.bg.ok){ const k = S / IMG.bg.height, w = IMG.bg.width * k; g.drawImage(IMG.bg, (S - w) / 2, 0, w, S); }
+  else { g.fillStyle = '#ffc800'; g.fillRect(0, 0, S, S); }
+  const yl = g.createLinearGradient(0, 0, 0, S);
+  yl.addColorStop(0, 'rgba(255,200,0,.55)'); yl.addColorStop(.7, 'rgba(255,200,0,.25)'); yl.addColorStop(1, 'rgba(255,200,0,.1)');
+  g.fillStyle = yl; g.fillRect(0, 0, S, S);
+  g.fillStyle = 'rgba(255,255,255,.85)';                        // śnieg
+  for (let i = 0; i < 90; i++){ const x = (i * 397) % S, y = (i * 613) % S, r = 2 + (i % 4); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  if (IMG.logo.ok){                                           // chmura z bohaterem (jak na starcie)
+    const L = IMG.logo, k = Math.min(900 / L.width, 640 / L.height), w = L.width * k, h = L.height * k;
+    g.drawImage(L, (S - w) / 2, 30 + (640 - h) / 2, w, h);
+  }
+  const say = (t, y, size, fill, stroke) => {
+    g.font = `800 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = size * .22; g.strokeStyle = stroke; g.strokeText(t, S/2, y);
+    g.fillStyle = fill; g.fillText(t, S/2, y);
+  };
+  // tabliczka z wynikiem
+  g.save(); g.shadowColor = 'rgba(90,30,10,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 10;
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(170, 690, S - 340, 250, 125); g.fill(); g.restore();
+  say('MÓJ WYNIK', 745, 48, '#26397E', '#fffaf0');
+  say(String(score), 840, 150, '#e2382b', '#fff');
+  say(`${STR.level} ${level}`, 915, 36, '#26397E', '#fffaf0');
+  say('Zagraj i pobij mój wynik!', 1000, 50, '#fff', '#7d1610');
+  if (CARD && CARD.ai){ g.font = `600 20px ${FONT}`; g.fillStyle = 'rgba(38,57,126,.8)'; g.fillText('Postać stworzona przez AI', S/2, 1058); }
+  return c;
+}
+const shareBox = document.getElementById('shareBox'), shareImgEl = document.getElementById('shareImg');
+const shareFile = () => new File([shareBlob], 'lap-prezenty-wynik.png', { type: 'image/png' });
+const shareText = () => `Mój wynik w grze Łap prezenty: ${score}! Zagraj i pobij mój wynik 🎁`;
+function openShare(){
+  const c = shareImage();
+  c.toBlob(b => { shareBlob = b; shareImgEl.src = URL.createObjectURL(b); }, 'image/png');
+  shareOpen = true; shareBox.classList.add('on');
+}
+function closeShare(){ shareOpen = false; shareBox.classList.remove('on'); }
+function saveShare(){
+  if (!shareBlob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(shareBlob); a.download = 'lap-prezenty-wynik.png'; a.click();
+}
+async function goShare(){
+  if (!shareBlob) return;
+  const url = location.href.split('#')[0];
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [shareFile()] })){
+      await navigator.share({ files: [shareFile()], text: shareText() + ' ' + url, url }); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  saveShare();                                                 // komputer: obrazek do wrzucenia + Facebook z linkiem
+  open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url), '_blank', 'noopener,width=640,height=560');
+}
+document.getElementById('share').addEventListener('click', e => { e.stopPropagation(); openShare(); });
+document.getElementById('againBtn').addEventListener('click', () => { if (state === 'over') startGame(performance.now()); });
+document.getElementById('shareGo').addEventListener('click', goShare);
+document.getElementById('shareSave').addEventListener('click', saveShare);
+document.getElementById('shareClose').addEventListener('click', () => { closeShare(); startGame(performance.now()); });
+shareBox.addEventListener('click', e => { if (e.target === shareBox) closeShare(); });
+
+/* ---------- EKRAN STARTOWY: Graj / Ranking / Udostępnij grę / Zrób kolejną ---------- */
+let rankOpen = false;
+const rankBox = document.getElementById('rankBox');
+function openRank(){
+  rankOpen = true; rankBox.classList.add('on');
+  const list = document.getElementById('rankList');
+  list.innerHTML = '<div class="empty">Wczytuję…</div>';
+  fetch('/api/top' + (CARD ? '?card=' + encodeURIComponent(CARD.id) : '')).then(r => r.json()).then(d => {
+    const rows = d.top.slice();
+    if (d.me && !rows.some(r => r.card === d.me.card)) rows.push(d.me);
+    list.innerHTML = '';
+    if (!rows.length){ list.innerHTML = '<div class="empty">Na razie pusto – zagraj pierwszy!</div>'; return; }
+    for (const r of rows){
+      const el = document.createElement('div'); el.className = 'r' + (CARD && r.card === CARD.id ? ' me' : '');
+      const b = document.createElement('b'); b.textContent = r.rank;
+      const im = document.createElement('img'); im.src = r.avatar; im.alt = '';
+      const n = document.createElement('span'); n.textContent = r.name;
+      const sc = document.createElement('i'); sc.textContent = r.score;
+      el.append(b, im, n, sc); list.append(el);
+    }
+  }).catch(() => { list.innerHTML = '<div class="empty">Ranking jest teraz niedostępny.</div>'; });
+}
+function closeRank(){ rankOpen = false; rankBox.classList.remove('on'); }
+document.getElementById('rankBtn').addEventListener('click', openRank);
+document.getElementById('rankClose').addEventListener('click', closeRank);
+rankBox.addEventListener('click', e => { if (e.target === rankBox) closeRank(); });
+document.getElementById('playBtn').addEventListener('click', () => { if (state === 'title' && cardReady) startGame(performance.now()); });
+document.getElementById('linkBtn').addEventListener('click', async () => {
+  const url = location.href.split('#')[0], lbl = document.querySelector('#linkBtn span');
+  try {
+    if (navigator.share){ await navigator.share({ title: document.title, text: 'Zagraj w moją świąteczną grę! 🎁', url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); lbl.textContent = 'Skopiowano link!'; }
+  catch (e) { prompt('Skopiuj link do gry:', url); }
+  setTimeout(() => lbl.textContent = 'Udostępnij grę', 2500);
+});
+// "Zrób kolejną kartkę" – tylko dla osoby, która właśnie zrobiła kartkę (strona tworzenia dodaje &made=…),
+// nie dla znajomych z udostępnionego linku. Parametr znika z adresu, żeby nie trafił do udostępnianego linku.
+(() => {
+  const q = new URLSearchParams(location.search), made = q.get('made');
+  let back = null;
+  try { if (made) sessionStorage.setItem('kartkiBack', made); back = sessionStorage.getItem('kartkiBack'); } catch (e) { back = made; }
+  if (made){ q.delete('made'); history.replaceState(null, '', location.pathname + '?' + q.toString()); }
+  if (back && /^(https?:\/\/[^/]+)?\/(\?k=[\w-]+)?$/.test(back)){ const a = document.getElementById('newBtn'); a.href = back; a.hidden = false; }
+})();
+
+/* ---------- STEROWANIE ---------- */
+/* telefon: 4 kółka-podpowiedzi „gdzie stukać” – każda ćwiartka ekranu = jedna poza bohatera */
+let tapFx = null, playStart = 0;
+function drawTouchHints(now){
+  if (!TOUCH || state !== 'play') return;
+  const intro = Math.max(0, 1 - (now - playStart) / 4000);          // pierwsze 4 s: wyraźniej i pulsują
+  const R = 70;
+  for (const side of [-1, 1]) for (const level of [0, 1]){
+    const x = side < 0 ? 150 : W - 150, y = level ? H * .74 : H * .36;
+    const cur = pose.side === side && pose.level === level;
+    const tap = tapFx && tapFx.side === side && tapFx.level === level ? Math.max(0, 1 - (now - tapFx.t) / 300) : 0;
+    const pulse = intro ? 1 + Math.sin(now / 180) * .08 * intro : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(pulse + tap * .15, pulse + tap * .15);
+    ctx.globalAlpha = Math.min(1, .38 + .45 * intro + (cur ? .2 : 0) + tap * .5);
+    ctx.fillStyle = cur || tap ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.1)';
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+    ctx.lineWidth = cur ? 8 : 6; ctx.strokeStyle = '#fff'; ctx.shadowColor = 'rgba(38,57,126,.6)'; ctx.shadowBlur = 8; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill();   // „stuknij tu”
+    ctx.restore();
+  }
+}
+function setPose(side, level){ if (side != null) pose.side = side; if (level != null) pose.level = level; }
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), now = performance.now();
+  if (shareOpen){ if (k === 'escape') closeShare(); return; }      // okno udostępniania: gra stoi
+  if (rankOpen){ if (k === 'escape' || k === 'enter' || k === ' ') closeRank(); return; }
+  if ([' ','enter'].includes(k)){ e.preventDefault(); if (state !== 'play') { if (state === 'pause') state = 'play'; else startGame(now); } return; }
+  if (k === 'escape'){ if (state === 'play') state = 'pause'; else if (state === 'pause') state = 'play'; return; }
+  if (k === 'm'){ muted = !muted; if (music.out) music.out.gain.value = muted ? 0 : 1; return; }
+  const map = {
+    arrowleft:[-1,null], a:[-1,null], arrowright:[1,null], d:[1,null],
+    arrowup:[null,0], w:[null,0], arrowdown:[null,1], s:[null,1],
+    q:[-1,0], z:[-1,1], p:[1,0], l:[1,1],
+    '7':[-1,0], '1':[-1,1], '9':[1,0], '3':[1,1],
+  };
+  // A jest już "w lewo"; Q/Z/P/L ustawiają od razu całą pozę
+  if (map[k]){ e.preventDefault(); setPose(...map[k]); }
+});
+// obrót do pionu w trakcie gry -> pauza (ekran "obróć telefon" zasłania grę)
+const onPortrait = () => { if (PORTRAIT.matches && state === 'play') state = 'pause'; };
+PORTRAIT.addEventListener('change', onPortrait);
+cv.addEventListener('pointerdown', e => {
+  if (PORTRAIT.matches) return;
+  const r = cv.getBoundingClientRect(), now = performance.now();
+  if (state === 'over') return;                    // po przegranej tylko przyciski (palec jeszcze stuka w ekran)
+  if (state !== 'play'){ if (state === 'pause') state = 'play'; else startGame(now); return; }
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  setPose(x < .5 ? -1 : 1, y < .5 ? 0 : 1);
+  tapFx = { side: x < .5 ? -1 : 1, level: y < .5 ? 0 : 1, t: now };
+});
+
+/* ---------- RYSOWANIE (placeholdery pikselowe) ---------- */
+const snap = v => Math.round(v / PX) * PX;
+function px(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(snap(x), snap(y), snap(w) || PX, snap(h) || PX); }
+function pline(x1, y1, x2, y2, c, t = PX){
+  const n = Math.ceil(Math.hypot(x2-x1, y2-y1) / (PX/2));
+  ctx.fillStyle = c;
+  for (let i = 0; i <= n; i++){ const x = x1 + (x2-x1)*i/n, y = y1 + (y2-y1)*i/n; ctx.fillRect(snap(x - t/2), snap(y - t/2), t, t); }
+}
+/* s = pozycja ciągła: 0..steps-1 na półce (s<0 = wjeżdża zza krawędzi ekranu),
+   steps-1..LAST = dojeżdża do końca deski, zsuwa się z niej i spada do worka.
+   front = prezent już prawie zszedł z deski -> rysujemy go przed półką */
+function giftPose(tr, s){
+  const t = TRACKS[tr], n = CFG.steps - 1;
+  const dx = t.b[0] - t.a[0], dy = t.b[1] - t.a[1];
+  const ang = Math.atan2(dy, Math.abs(dx));            // nachylenie półki (w układzie lewej strony)
+  const flip = t.side < 0 ? 1 : -1;                     // prawa strona = lustro
+  if (s <= n){ const k = s / n; return { x: t.a[0] + dx*k, y: t.a[1] + dy*k, ang, flip, front: false }; }
+  const tau = Math.min(FLY_STEPS, s - n) / FLY_STEPS * t.T;
+  const [x, y] = flyPos(t, tau), k = Math.max(0, tau - t.te) / (t.T - t.te);
+  return { x, y, ang: ang + k * 0.6, flip, front: (x - t.edge) * -t.side > GIFT * .45 };
+}
+
+function drawBg(){
+  if (IMG.bg.ok) return ctx.drawImage(IMG.bg, 0, 0, W, H);
+  const bands = ['#ffd84a','#ffcf3a','#ffc52c','#ffbb22','#ffb01a'];
+  for (let i = 0; i < bands.length; i++) px(0, i * H/bands.length, W, H/bands.length + PX, bands[i]);
+  // domki
+  const houses = [[0,560,180,'#7b4a3a'],[180,600,160,'#a35a48'],[340,630,140,'#5d6b7a'],[1120,620,150,'#5d6b7a'],[1270,590,170,'#a35a48'],[1440,560,160,'#7b4a3a']];
+  for (const [x,y,w,c] of houses){
+    px(x, y, w, GROUND - y, c); px(x - PX, y - 2*PX, w + 2*PX, 3*PX, '#fff');
+    for (let wx = x + 30; wx < x + w - 30; wx += 50) for (let wy = y + 40; wy < GROUND - 60; wy += 70) px(wx, wy, 20, 30, '#ffe58a');
+  }
+  // choinka
+  for (let i = 0; i < 6; i++) px(1000 - i*25, 520 + i*50, 50 + i*50, 50, '#1f8a3a');
+  px(1010, 820, 30, 30, '#5a3a1e'); px(1015, 500, 20, 20, '#ffd84a');
+  // śnieg
+  px(0, GROUND, W, H - GROUND, '#f4f8ff'); px(0, GROUND, W, PX, '#d8e4f5');
+}
+
+function drawShelf(i){
+  const im = IMG.shelves[i];
+  if (im.ok){
+    const [x, y] = SHELF_POS[i], side = TRACKS[i].side, k = SHELF_SLOPE[i], L = im.width * .55;
+    if (side < 0 ? x > 0 : x + im.width < W)               // widać ucięty koniec -> dorysuj przedłużenie
+      ctx.drawImage(im, x + side*L, y + side*L*k);
+    return ctx.drawImage(im, x, y);
+  }
+  const t = TRACKS[i], slope = (t.b[1]-t.a[1]) / (t.b[0]-t.a[0]);
+  const x0 = t.side < 0 ? 0 : t.b[0] - 40, x1 = t.side < 0 ? t.b[0] + 40 : W;
+  for (let x = x0; x < x1; x += PX){
+    const y = t.a[1] + (x - t.a[0]) * slope + 30;
+    px(x, y, PX, 40, '#8a5a32'); px(x, y + 30, PX, PX, '#5e3b1f'); px(x, y - PX, PX, PX, '#ffffff');
+  }
+}
+
+function drawGift(x, y, kind, ang = 0, flip = 1){
+  const im = IMG.gifts[kind], src = im && im.ok ? (im.cv || im) : null;
+  ctx.save(); ctx.translate(x, y); ctx.scale(flip, 1); ctx.rotate(ang);
+  if (src){
+    const h = GIFT, w = h * src.width / src.height;
+    ctx.drawImage(src, -w/2, -h/2, w, h);
+  } else {
+    const s = GIFT * .7, c = GIFT_COLORS[kind % GIFT_COLORS.length];
+    px(-s/2, -s/2, s, s, c);
+    px(-PX/2, -s/2, PX, s, '#ffe58a'); px(-s/2, -PX/2, s, PX, '#ffe58a');
+  }
+  ctx.restore();
+}
+const drawGiftAt = (g, s) => { const p = giftPose(g.track, s); drawGift(p.x, p.y, g.kind, p.ang, p.flip); };
+
+function drawHero(now){
+  const tr = poseTrack();
+  if (!cardReady || (CARD && !IMG.hero[tr].ok)) return;   // kartka jeszcze się wczytuje
+  if (IMG.hero[tr].ok){
+    ctx.drawImage(IMG.hero[tr], HERO_POS[tr][0], HERO_POS[tr][1]);
+    if (now < catchFx){                                  // pikselowe iskierki nad workiem przy złapaniu
+      const [bx, by] = catchAt, k = 1 - (catchFx - now) / 260;
+      ctx.globalAlpha = 1 - k * .6;
+      for (let i = 0; i < 10; i++){ const a = i * Math.PI/5 + .3; px(bx + Math.cos(a)*(20 + 70*k), by - 10 + Math.sin(a)*(14 + 50*k), PX, PX, i % 2 ? '#fff' : '#ffe58a'); }
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  const t = TRACKS[tr], lean = t.side * 20, BLUE = '#2aa8ff', DARK = '#1468b0', G = GROUND;
+  // nogi
+  pline(HERO_X - 15, G - 140, HERO_X - 20, G - 10, BLUE); pline(HERO_X + 15, G - 140, HERO_X + 20, G - 10, BLUE);
+  px(HERO_X - 50, G - 20, 40, 20, '#ddd'); px(HERO_X + 10, G - 20, 40, 20, '#ddd');
+  // tułów
+  px(HERO_X - 30, G - 200, 60, 60, BLUE); px(HERO_X - 10, G - 180, 20, 20, '#bff4ff');
+  // głowa
+  const hx = HERO_X - 50 + lean, hy = G - 310;
+  px(hx, hy, 100, 90, BLUE); px(hx, hy + 80, 100, PX, DARK);
+  const ex = t.side * 10;
+  px(hx + 25 + ex, hy + 25, 20, 20, '#fff'); px(hx + 55 + ex, hy + 25, 20, 20, '#fff');
+  px(hx + 30 + ex*1.5, hy + 30, PX, PX, '#000'); px(hx + 60 + ex*1.5, hy + 30, PX, PX, '#000');
+  px(hx + 30, hy + 60, 40, PX, '#0a2a4a');
+  // ręce do worka
+  const [bx, by] = t.bag;
+  pline(HERO_X - 30, G - 190, bx - 25, by + 10, BLUE); pline(HERO_X + 30, G - 190, bx + 25, by + 10, BLUE);
+  // worek
+  px(bx - 45, by - 20, 90, 70, '#d42a2a'); px(bx - 35, by - 30, 70, 20, '#8e1414'); px(bx - 45, by - 20, 90, PX, '#f0b429');
+  if (now < catchFx){ for (let i = 0; i < 6; i++){ const a = i * Math.PI/3; px(bx + Math.cos(a)*70, by - 20 + Math.sin(a)*50, PX, PX, '#fff'); } }
+}
+
+/* Zgubiony prezent: leci dalej łukiem, obraca się na bok, wbija w śnieg (dół ucięty),
+   a dookoła rozpryskują się pikselowe okruchy w kolorach prezentu. */
+function drawBreak(now){
+  const f = breakFx; if (!f || now > f.until) return;
+  const t = TRACKS[f.track], tt = (now - f.t0) / 1000;
+  const touchY = SNOW_Y - GIFT * .47;                   // środek prezentu, gdy bokiem dotyka śniegu
+  // ta sama parabola co lot do worka (tau = czas w "krokach"), więc ruch jest płynny od półki aż do śniegu
+  const tauL = flyTimeToY(t, touchY);
+  const tau = t.T + tt * f.rate;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, (f.until - now) / 400));   // na końcu znika
+  if (tau < tauL){
+    const k = (tau - t.T) / (tauL - t.T), [x, y] = flyPos(t, tau);
+    drawGift(x, y, f.kind, f.ang0 + (Math.PI/2 - f.ang0) * k, f.flip);
+  } else {
+    const lx = flyPos(t, tauL)[0], lt = (tau - tauL) / f.rate;
+    if (!f.crumbs){ f.crumbs = makeCrumbs(f.kind); beep(220, .15, 'square', .06); }
+    const sink = Math.min(1, lt / .08);                  // szybkie wbicie w zaspę
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SNOW_Y); ctx.clip();
+    drawGift(lx, touchY + (SNOW_Y - 15 - touchY) * sink, f.kind, Math.PI/2, f.flip);
+    ctx.restore();
+    drawCrumbs(f.crumbs, lx, lt);
+  }
+  ctx.restore();
+}
+
+function makeCrumbs(kind){
+  const im = IMG.gifts[kind], src = im && im.ok ? (im.cv || im) : null, list = [];
+  for (let i = 0; i < 24; i++){
+    const a = -Math.PI/2 + (Math.random() - .5) * 2.6, sp = 250 + Math.random() * 500;
+    list.push({
+      sx: src ? src.width * (.2 + Math.random()*.6) : 0, sy: src ? src.height * (.3 + Math.random()*.55) : 0,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: [6, 8, 10, 12][i % 4],
+      rest: SNOW_Y - 8 + Math.random() * 28,            // gdzie okruch ląduje na śniegu
+    });
+  }
+  return { src, list, color: GIFT_COLORS[kind % GIFT_COLORS.length] };
+}
+
+function drawCrumbs(cr, x0, t){
+  const y0 = SNOW_Y - 10;
+  ctx.imageSmoothingEnabled = false;
+  for (const c of cr.list){
+    const tr = (-c.vy + Math.sqrt(c.vy*c.vy + 2*FALL_G*(c.rest - y0))) / FALL_G, tc = Math.min(t, tr);
+    const X = Math.round((x0 + c.vx*tc) / 6) * 6, Y = Math.round((y0 + c.vy*tc + FALL_G*tc*tc/2) / 6) * 6;
+    if (cr.src) ctx.drawImage(cr.src, c.sx, c.sy, 2, 2, X, Y, c.s, c.s);   // kolor brany z samego prezentu
+    else { ctx.fillStyle = cr.color; ctx.fillRect(X, Y, c.s, c.s); }
+  }
+  ctx.imageSmoothingEnabled = true;
+}
+
+/* ---------- HUD ---------- */
+// Font: Baloo Bhaijaan 2 (lokalny plik w fonts/, wszystkie polskie znaki). Arial Rounded wyrzucony – nie ma ą, ę, ł…
+const FONT = 'Kartki, system-ui, sans-serif';
+document.fonts && document.fonts.load('700 40px Kartki');   // canvas nie czeka sam na font
+function outlined(s, x, y, size, fill = '#fff', stroke = '#5a1a0a', align = 'center'){
+  ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, size * .2); ctx.strokeStyle = stroke;
+  ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y);
+}
+const text = (s, x, y, size, c = '#fff', align = 'center') => outlined(s, x, y, size, c, '#4a1608', align);
+function rr(x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function grad(y0, y1, stops){ const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+// czerwona kapsuła z ciemną obwódką (jak na makiecie)
+function capsule(x, y, w, h){
+  ctx.save(); ctx.shadowColor = 'rgba(80,20,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+  rr(x, y, w, h, h/2); ctx.fillStyle = '#7d1610'; ctx.fill(); ctx.restore();
+  rr(x + 5, y + 5, w - 10, h - 10, h/2 - 5); ctx.fillStyle = grad(y, y + h, [[0,'#f25a40'],[1,'#b8241a']]); ctx.fill();
+  rr(x + 14, y + 8, w - 28, (h - 16) * .35, (h - 16) * .17); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+}
+function drawScoreBar(dt){
+  const x = 28, y = 24, w = 470, h = 84;
+  const target = Math.min(1, lvlCaught / levelNeed());
+  barShown += (target - barShown) * Math.min(1, dt / 120);      // płynne zapełnianie
+  capsule(x, y, w, h);
+  // tor paska
+  const tx = x + 18, ty = y + 17, tw = w - 18 - 96, th = h - 34;
+  rr(tx, ty, tw, th, th/2); ctx.fillStyle = '#7f150e'; ctx.fill();
+  rr(tx + 2, ty + 2, tw - 4, th - 4, th/2 - 2); ctx.fillStyle = '#9a2116'; ctx.fill();
+  if (barShown > .005){
+    const fw = Math.max(th, (tw - 4) * barShown);
+    rr(tx + 2, ty + 2, fw, th - 4, th/2 - 2); ctx.fillStyle = grad(ty, ty + th, [[0,'#fff48a'],[.45,'#ffd21e'],[1,'#f0a200']]); ctx.fill();
+    if (fw > th) { rr(tx + th*.35, ty + 6, fw - th*.7, th * .26, th * .13); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
+  }
+  outlined(String(score), tx + tw - 16, ty + th/2 + 2, 40, '#fff', '#5a1a0a', 'right');
+  // kółko z ikoną prezentu
+  const cx = x + w - 44, cy = y + h/2, cr = 54;
+  ctx.save(); ctx.shadowColor = 'rgba(80,20,0,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI*2); ctx.fillStyle = '#7d1610'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, cr - 6, 0, Math.PI*2);
+  const rg = ctx.createRadialGradient(cx - 12, cy - 16, 4, cx, cy, cr); rg.addColorStop(0, '#d8382b'); rg.addColorStop(1, '#8e1910');
+  ctx.fillStyle = rg; ctx.fill();
+  const ic = IMG.icon;
+  if (ic.ok){ const s = 64 / ic.height, bump = 1 + .25 * Math.max(0, (catchFx - performance.now()) / 180);
+    ctx.drawImage(ic, cx - ic.width*s*bump/2, cy - ic.height*s*bump/2, ic.width*s*bump, ic.height*s*bump); }
+  outlined(`${STR.best}: ${best}`, x + 24, y + h + 26, 24, '#fff', '#5a1a0a', 'left');
+  // poziom – zaraz na prawo od kółka z prezentem, sam tekst (biały z obwódką)
+  outlined(`${STR.level} ${level}`, cx + cr + 22, cy + 2, 42, '#fff', '#5a1a0a', 'left');
+}
+// życia w prawym górnym rogu: głowy bohatera (life_icon), zgubione – blade
+function drawLives(now){
+  const ic = IMG.life; if (!ic.ok) return;
+  const s = 70 / ic.height, w = ic.width*s, h = ic.height*s, step = 92, y = 26;
+  const slots = Math.max(CFG.lives, lives);                       // 3 miejsca, a gdy więcej żyć – więcej
+  const slotX = i => W/HUD_SCALE - 28 - w/2 - (slots - 1 - i) * step;   // środek miejsca (prawa krawędź stała)
+  const fx = lifeFx, ft = fx ? (now - fx.t0) / 1000 : 0;
+  if (fx && ft > LIFE_ANIM) lifeFx = null;
+  for (let i = 0; i < slots; i++){
+    if (fx && i === fx.slot && ft < LIFE_ANIM) continue;         // to miejsce rysuje animacja
+    ctx.globalAlpha = i < lives ? 1 : .25;
+    ctx.drawImage(ic, slotX(i) - w/2, y, w, h);
+  }
+  ctx.globalAlpha = 1;
+  if (!fx || ft < 0 || ft >= LIFE_ANIM) return;
+  // animacja: lot łukiem ze środka ekranu (z napisu poziomu) do miejsca, potem sprężynka + iskierki
+  const tx = slotX(fx.slot), ty = y + h/2, sx = W/2/HUD_SCALE, sy = H*.27/HUD_SCALE + 140;
+  let x, yy, sc;
+  if (ft < LIFE_FLY){
+    const k = ft / LIFE_FLY, e = 1 - Math.pow(1 - k, 3);              // ease-out
+    x = sx + (tx - sx) * e; yy = sy + (ty - sy) * e - Math.sin(Math.PI * e) * 160;
+    sc = 2.2 - 1.2 * e;
+  } else {
+    const k = (ft - LIFE_FLY) / (LIFE_ANIM - LIFE_FLY);
+    x = tx; yy = ty; sc = 1 + .45 * Math.exp(-6 * k) * Math.cos(k * 14);   // sprężynka
+    ctx.globalAlpha = 1 - k;
+    for (let j = 0; j < 12; j++){                                     // iskierki dookoła
+      const a = j * Math.PI / 6, r = 30 + 60 * k;
+      ctx.fillStyle = j % 2 ? '#fff' : '#ffe14a';
+      ctx.fillRect(Math.round(x + Math.cos(a) * r) - 5, Math.round(yy + Math.sin(a) * r * .8) - 5, 10, 10);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.drawImage(ic, x - w*sc/2, yy - h*sc/2, w*sc, h*sc);
+  if (ft < LIFE_FLY) outlined('+1', x + w*sc*.55, yy - h*sc*.45, 34 * Math.min(1.4, sc), '#fff', '#5a1a0a');
+}
+// duży napis po wejściu na nowy poziom
+function drawLevelUp(now){
+  const t = (now - levelFx) / 1600; if (t < 0 || t > 1) return;
+  const pop = t < .15 ? .6 + t / .15 * .5 : t < .25 ? 1.1 - (t - .15) / .1 * .1 : 1;
+  ctx.save(); ctx.globalAlpha = t > .8 ? (1 - t) / .2 : 1;
+  ctx.translate(W/2, H*.27); ctx.scale(pop, pop);
+  outlined(`${STR.level} ${level}!`, 0, 0, 110, '#ffe14a', '#7d1610');
+  outlined(STR.faster, 0, 90, 46, '#fff', '#7d1610');
+  ctx.restore();
+}
+const HUD_SCALE = .8;                 // cały HUD (pasek, poziom, życia) – 80% rozmiaru
+let HUDX = { t: 0, x: 104 };
+function hudX(){                                   // pasek zaczyna się za logo „na główną” (logo ma stały rozmiar w px ekranu)
+  const now = performance.now(); if (now - HUDX.t < 500) return HUDX.x; HUDX.t = now;
+  const hb = document.getElementById('homeBtn'), c = cv.getBoundingClientRect();
+  HUDX.x = 104;
+  if (hb && hb.getClientRects().length && c.width){ const r = hb.getBoundingClientRect(); HUDX.x = Math.max(104, (r.right - c.left + 14) * W / c.width); }
+  return HUDX.x;
+}
+function drawHud(dt, now){
+  ctx.save(); ctx.translate(hudX(), 0); ctx.scale(HUD_SCALE, HUD_SCALE);   // z lewej miejsce na logo EndlessPlay
+  drawScoreBar(dt); drawLives(now);
+  ctx.restore();
+  if (state === 'play') drawLevelUp(now);
+}
+
+function overlay(lines, y0 = H/2 - 120, dim = .55){
+  px(0, 0, W, H, `rgba(0,0,0,${dim})`);
+  lines.forEach(([s, size, c], i) => text(s, W/2, y0 + i * 80, size, c));
+}
+// Logo "Łap prezenty" (chmurka z Jutrkiem) – pozycja jak w makiecie 1920×1072
+// Logo (857×746 po przycięciu): na starcie na środku na żółtej tabliczce, po starcie zmniejsza się i jedzie do góry
+const LOGO_TITLE = { x: 661, y: 194, w: 597, h: 520 };
+const LOGO_PLAY  = { x: 755, y: 22,  w: 410, h: 357 };
+const PULSE_AMP = .025, PULSE_MS = 5000;    // w grze logo bardzo delikatnie "oddycha" (±2,5%, cykl 5 s)
+const VECTRA_YELLOW = '255, 200, 0';
+const LOGO_ANIM_MS = 800;
+let logoAnim = -1e9;                 // moment startu animacji logo (ms)
+function drawLogoAt(r){ if (IMG.logo.ok) ctx.drawImage(IMG.logo, r.x, r.y, r.w, r.h); }
+function drawPlate(alpha){
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = `rgba(${VECTRA_YELLOW}, .8)`;   // cały ekran przykryty żółtym Vectry zamiast przyciemnienia
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+// logo kartki ma margines na głowę osoby: przeliczamy prostokąt tak, by sama chmura była tam, gdzie oryginał
+function titleRect(){
+  if (!CARD || !CARD.logo) return LOGO_TITLE;
+  const L = CARD.logo, k = LOGO_TITLE.w / L.base[0];
+  return { x: LOGO_TITLE.x + L.x * k, y: LOGO_TITLE.y + L.y * k, w: L.w * k, h: L.h * k };
+}
+function drawTitle(){
+  drawPlate(1);
+  drawLogoAt(pulsed(titleRect(), performance.now(), 1));
+  // pod chmurą tylko dwie krótkie linijki, ten sam rozmiar, blisko siebie (imię jest już na chmurze)
+  // pod chmurą: przycisk "Graj!" (HTML, y≈800), podpowiedź sterowania, niżej rząd przycisków (y≈958)
+  outlined(PHONE ? STR.touch : STR.keys, W/2, 898, 26, '#26397E', 'rgba(255, 236, 160, .9)');
+  // AI Act: treść wygenerowana przez AI musi być oznaczona
+  if (CARD && CARD.ai) outlined('Postać stworzona przez AI na podstawie zdjęcia', W/2, H - 28, 18, '#26397E', 'rgba(255, 236, 160, .9)');
+}
+function drawPlayLogo(now){
+  const k = Math.max(0, Math.min(1, (now - logoAnim) / LOGO_ANIM_MS));
+  const e = 1 - Math.pow(1 - k, 3);
+  drawPlate(1 - Math.min(1, k * 2.5));
+  if (CARD){                         // kartka: logo tylko na starcie – po starcie gaśnie, w grze go nie ma
+    if (k >= 1) return;
+    ctx.save(); ctx.globalAlpha = 1 - e;
+    const r = titleRect(), s = 1 + .08 * e;
+    drawLogoAt({ x: r.x - r.w * (s - 1) / 2, y: r.y - r.h * (s - 1) / 2, w: r.w * s, h: r.h * s });
+    ctx.restore(); return;
+  }
+  const lerp = (a, b) => a + (b - a) * e;
+  let x = lerp(LOGO_TITLE.x, LOGO_PLAY.x), y = lerp(LOGO_TITLE.y, LOGO_PLAY.y),
+      w = lerp(LOGO_TITLE.w, LOGO_PLAY.w), h = lerp(LOGO_TITLE.h, LOGO_PLAY.h);
+  // pulsowanie: łagodnie się włącza po dojechaniu na miejsce
+  const since = now - logoAnim - LOGO_ANIM_MS;
+  drawLogoAt(since > 0 ? pulsed({ x, y, w, h }, since, Math.min(1, since / 1200)) : { x, y, w, h });
+}
+// skaluje prostokąt od środka: ±PULSE_AMP, cykl PULSE_MS
+function pulsed(r, t, ramp){
+  const s = 1 + PULSE_AMP * ramp * Math.sin(t / PULSE_MS * Math.PI * 2);
+  return { x: r.x - r.w * (s - 1) / 2, y: r.y - r.h * (s - 1) / 2, w: r.w * s, h: r.h * s };
+}
+
+/* ---------- PĘTLA ---------- */
+let lastNow = 0;
+function frame(now){
+  const dt = Math.min(100, now - (lastNow || now)); lastNow = now;
+  if (state === 'play' && now >= freezeUntil){
+    prog += dt / tickMs;
+    if (prog >= 1){
+      prog = Math.min(prog - 1, .5);
+      if (breakFx && now > breakFx.until) breakFx = null;
+      tick(now);
+    }
+  }
+  const p = Math.max(0, Math.min(1, prog));
+  updateSnow(dt);
+  drawBg();
+  if (state !== 'title') drawPlayLogo(now);
+  drawSnow(false);                   // dalszy śnieg – za półkami
+  // prezenty na półce i te, które dopiero zsuwają się z krawędzi – ZA półkami (dół chowa się za deską);
+  // te, które już zeszły z deski – przed półkami, ale POD bohaterem: wpadanie do worka zasłania sam worek
+  const loose = [], tr = poseTrack();
+  for (const g of gifts){
+    const gp = giftPose(g.track, g.step - 1 + p);
+    if (!gp.front) { drawGift(gp.x, gp.y, g.kind, gp.ang, gp.flip); continue; }
+    // dotknął futra podstawionego worka -> znika i od razu się liczy
+    if (state === 'play' && g.track === tr){
+      const ly = lipYAt(g.track, gp.x);
+      if (gp.y + GIFT * .42 >= ly){ g.gone = true; resolve(g, now, [gp.x, ly]); continue; }
+    }
+    loose.push([g, gp]);
+  }
+  if (gifts.some(g => g.gone)) gifts = gifts.filter(g => !g.gone);
+  for (let i = 0; i < 4; i++) drawShelf(i);
+  loose.forEach(([g, gp]) => drawGift(gp.x, gp.y, g.kind, gp.ang, gp.flip));
+  drawBreak(now);                     // zgubiony prezent i okruchy – POD bohaterem i workiem
+  drawHero(now);
+  drawSnow(true);                     // bliższy śnieg – przed bohaterem
+  drawTouchHints(now);
+  drawHud(dt, now);
+  if (state === 'title') {
+    // na ekranie startowym logo zastępuje tekstowy tytuł i świeci nad przyciemnieniem
+    if (IMG.logo.ok) drawTitle();
+    else overlay([[STR.title, 64, '#ffd84a'], [STR.start, 32, '#fff'], [STR.keys, 24, '#ccc']]);
+  }
+  if (state === 'pause') overlay([[STR.pause, 72, '#fff'], [STR.start, 28, '#ccc']]);
+  if (state === 'over'){                     // KONIEC GRY, pod nim mały wynik; niżej przyciski (HTML, y≈640)
+    px(0, 0, W, H, 'rgba(0,0,0,.55)');
+    text(STR.over, W/2, 430, 96, '#ff5a5a');
+    text(`${STR.yours}: ${score}`, W/2, 520, 40, '#ffd84a');
+    drawRanking();
+  }
+  document.documentElement.classList.toggle('over', state === 'over' && !shareOpen);
+  document.documentElement.classList.toggle('title', state === 'title' && cardReady && !rankOpen);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script src="ui/home.js"></script>
+</body>
+</html>
