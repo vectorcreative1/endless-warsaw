@@ -198,6 +198,22 @@ DATA.forEach(sec => sec.rows.forEach(row => {
   current[row.key]  = { options: row.options.map(o => o ? {...o, tip: o.tip||''} : null) };
 }));
 
+// Apply saved overrides so tree.html shows current state after refresh
+try {
+  const saved = JSON.parse(localStorage.getItem('jacek_tree_overrides') || '{}');
+  Object.entries(saved).forEach(([key, val]) => {
+    if (!current[key] || !Array.isArray(val.options)) return;
+    val.options.forEach((opt, i) => {
+      if (!opt) return;
+      if (current[key].options[i]) {
+        Object.assign(current[key].options[i], opt);
+      } else {
+        current[key].options[i] = { title: opt.title || '', url: opt.url || '', tip: opt.tip || '' };
+      }
+    });
+  });
+} catch(e) {}
+
 function countChanges() {
   let n = 0;
   Object.keys(defaults).forEach(k => {

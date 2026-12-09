@@ -1301,7 +1301,9 @@ try {
     if (TREE[key] && TREE[key].options) {
       if (Array.isArray(val.options)) {
         val.options.forEach((opt, i) => {
-          if (opt && TREE[key].options[i]) Object.assign(TREE[key].options[i], opt);
+          if (!opt) return;
+          if (TREE[key].options[i]) { Object.assign(TREE[key].options[i], opt); }
+          else { TREE[key].options[i] = { emoji:'🎬', title:opt.title||'', orig:'', tags:[], desc:'', tip:opt.tip||'', channel:'', badge:'', ...opt }; }
         });
       }
       // backward compat
