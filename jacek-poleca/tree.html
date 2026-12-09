@@ -476,9 +476,9 @@ DATA.forEach(section => {
       tbody.appendChild(subRow);
       lastSubcat = subcat;
     }
-    // 5 slots per result node
+    // 5 slots per result node — use current (may include localStorage overrides)
     for (let i = 0; i < 5; i++) {
-      const slotRow = makeRow(row.options[i], i, row.key, row.path);
+      const slotRow = makeRow(current[row.key].options[i], i, row.key, row.path);
       tbody.appendChild(slotRow);
       if (slotRow._tipTr) tbody.appendChild(slotRow._tipTr);
     }
